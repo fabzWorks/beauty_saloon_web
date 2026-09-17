@@ -1,0 +1,105 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { MapPin, Navigation } from "lucide-react";
+import salonPano from "@/assets/salon-pano.jpg";
+import bridalPano from "@/assets/bridal-room-pano.jpg";
+import { PanoViewer } from "@/components/site/PanoViewer";
+import { SALON } from "@/lib/salon";
+
+export const Route = createFileRoute("/tour")({
+  head: () => ({
+    meta: [
+      { title: "360° Salon Tour | Lush Beauty Salon Commercial Market Rawalpindi" },
+      {
+        name: "description",
+        content:
+          "Take a 360° virtual tour of Lush Beauty Salon in Commercial Market, Satellite Town, Rawalpindi — styling floor, bridal room and more.",
+      },
+      { property: "og:title", content: "360° Virtual Tour of Lush Beauty Salon Rawalpindi" },
+      {
+        property: "og:description",
+        content: "Look around our styling floor and private bridal room before you visit.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+    links: [{ rel: "canonical", href: "/tour" }],
+  }),
+  component: TourPage,
+});
+
+const SCENES = [
+  {
+    id: "floor",
+    label: "Styling Floor",
+    src: salonPano,
+    alt: "360 degree view of the Lush Beauty Salon styling floor with rose gold mirrors",
+    text: "Six styling stations, rose gold mirrors and warm lighting tuned for makeup accuracy.",
+  },
+  {
+    id: "bridal",
+    label: "Bridal Room",
+    src: bridalPano,
+    alt: "360 degree view of the private bridal makeup room at Lush Beauty Salon",
+    text: "A private room for brides and family, with vanity lighting and space for your party.",
+  },
+] as const;
+
+function TourPage() {
+  const [active, setActive] = useState<(typeof SCENES)[number]["id"]>("floor");
+  const scene = SCENES.find((s) => s.id === active)!;
+
+  return (
+    <section className="mx-auto page-shell py-14">
+      <div className="text-center">
+        <p className="font-script text-3xl text-primary">Step Inside</p>
+        <h1 className="mt-2 text-4xl">360° Salon Tour</h1>
+        <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">
+          Drag to look around our Commercial Market branch — the same space where every bridal look
+          comes together.
+        </p>
+      </div>
+
+      <div className="mt-8 flex justify-center gap-2">
+        {SCENES.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => setActive(s.id)}
+            className={`min-h-11 rounded-full px-5 text-sm transition-colors ${
+              active === s.id
+                ? "bg-primary text-primary-foreground"
+                : "border border-border hover:bg-accent"
+            }`}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-6">
+        <PanoViewer src={scene.src} alt={scene.alt} className="h-[300px] md:h-[460px]" />
+        <p className="mt-4 text-center text-sm text-muted-foreground">{scene.text}</p>
+      </div>
+
+      <div className="mt-10 flex flex-wrap justify-center gap-3">
+        <a
+          href={SALON.mapDirections}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground"
+        >
+          <Navigation className="size-4" aria-hidden />
+          Get directions
+        </a>
+        <Link
+          to="/booking"
+          className="inline-flex min-h-12 items-center gap-2 rounded-full border border-primary px-6 text-sm font-medium"
+        >
+          <MapPin className="size-4" aria-hidden />
+          Book a visit
+        </Link>
+      </div>
+    </section>
+  );
+}
