@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { ServicesSection } from "@/components/admin/ServicesSection";
 import { BranchesSection } from "@/components/admin/BranchesSection";
 import { CustomersSection } from "@/components/admin/CustomersSection";
+import { BridalPackagesSection } from "@/components/admin/BridalPackagesSection";
 import { SettingsSection } from "@/components/admin/SettingsSection";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -23,12 +24,12 @@ import {
   XCircle,
   LayoutDashboard,
   Scissors,
+  Gem,
   MapPin,
   Users,
   Settings,
   Menu,
   X,
-  Bell,
   ChevronRight,
   TrendingUp,
   CalendarCheck,
@@ -70,7 +71,10 @@ export const Route = createFileRoute("/_authenticated/admin")({
   }),
   component: AdminPage,
   errorComponent: ({ error }) => (
-    <div role="alert" className="mx-auto max-w-2xl px-4 py-20 text-center text-sm text-destructive">
+    <div
+      role="alert"
+      className="mx-auto max-w-2xl px-4 py-20 text-center text-sm text-destructive"
+    >
       {error.message}
     </div>
   ),
@@ -89,6 +93,7 @@ type AdminSection =
   | "dashboard"
   | "bookings"
   | "services"
+  | "bridal-events"
   | "branches"
   | "customers"
   | "settings";
@@ -101,6 +106,7 @@ const NAV_ITEMS: {
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "bookings", label: "Bookings", icon: CalendarDays },
   { id: "services", label: "Services", icon: Scissors },
+  { id: "bridal-events", label: "Bridal & Events", icon: Gem },
   { id: "branches", label: "Branches", icon: MapPin },
   { id: "customers", label: "Customers", icon: Users },
   { id: "settings", label: "Settings", icon: Settings },
@@ -237,11 +243,9 @@ function AdminPage() {
 
   return (
     <div className="min-h-screen bg-[#F7F8F6] text-[#26352F]">
-
       {/* ADMIN HEADER */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#203C32] text-white shadow-sm">
         <div className="flex h-[72px] items-center justify-between px-4 md:px-7">
-
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -277,7 +281,9 @@ function AdminPage() {
               </div>
               <div>
                 <p className="text-sm font-medium">Administrator</p>
-                <p className="text-[11px] text-white/60">Salon Management</p>
+                <p className="text-[11px] text-white/60">
+                  Salon Management
+                </p>
               </div>
             </div>
 
@@ -309,7 +315,6 @@ function AdminPage() {
       </header>
 
       <div className="flex min-h-[calc(100vh-72px)]">
-
         {/* MOBILE SIDEBAR BACKDROP */}
         {sidebarOpen && (
           <button
@@ -388,7 +393,6 @@ function AdminPage() {
 
         {/* MAIN CONTENT */}
         <main className="min-w-0 flex-1 px-4 py-7 md:px-7 md:py-9 lg:px-10">
-
           {section === "dashboard" && (
             <DashboardSection
               counts={counts}
@@ -444,12 +448,15 @@ function AdminPage() {
             />
           )}
 
-{section === "services" && <ServicesSection />}
-{section === "branches" && <BranchesSection />}
-{section === "customers" && <CustomersSection />}
-{section === "settings" && <SettingsSection />}
+          {section === "services" && <ServicesSection />}
 
+          {section === "bridal-events" && <BridalPackagesSection />}
 
+          {section === "branches" && <BranchesSection />}
+
+          {section === "customers" && <CustomersSection />}
+
+          {section === "settings" && <SettingsSection />}
         </main>
       </div>
     </div>
@@ -507,7 +514,6 @@ function DashboardSection({
 
   return (
     <div className="mx-auto max-w-[1400px]">
-
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-[#9A8B70]">
@@ -517,7 +523,7 @@ function DashboardSection({
             Dashboard Overview
           </h1>
           <p className="mt-2 text-sm text-[#89938C]">
-            Welcome back! Here is your salon's booking overview.
+            Welcome back! Here is your salon&apos;s booking overview.
           </p>
         </div>
 
@@ -543,7 +549,9 @@ function DashboardSection({
               className="rounded-2xl border border-[#E9EDE8] bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
             >
               <div className="flex items-center justify-between">
-                <div className={`flex size-11 items-center justify-center rounded-xl ${stat.color}`}>
+                <div
+                  className={`flex size-11 items-center justify-center rounded-xl ${stat.color}`}
+                >
                   <Icon className="size-5" />
                 </div>
                 <TrendingUp className="size-4 text-[#A5B0A8]" />
@@ -703,7 +711,6 @@ function BookingsSection({
 }) {
   return (
     <div className="mx-auto max-w-[1400px]">
-
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-[#9A8B70]">
@@ -741,32 +748,36 @@ function BookingsSection({
             onClick={onRefresh}
             className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#29483D] px-4 text-sm font-medium text-white hover:bg-[#203C32]"
           >
-            <RefreshCw className={`size-4 ${fetching ? "animate-spin" : ""}`} />
+            <RefreshCw
+              className={`size-4 ${fetching ? "animate-spin" : ""}`}
+            />
             Refresh
           </button>
         </div>
       </div>
 
       <div className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {(["all", "pending", "confirmed", "cancelled"] as const).map((key) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setFilter(key)}
-            className={`rounded-2xl border p-4 text-left transition ${
-              filter === key
-                ? "border-[#29483D] bg-[#EAF0EB]"
-                : "border-[#E9EDE8] bg-white hover:bg-[#F5F7F4]"
-            }`}
-          >
-            <p className="text-xs uppercase tracking-wide text-[#89938C]">
-              {key === "all" ? "Total bookings" : `${key} bookings`}
-            </p>
-            <p className="mt-2 text-2xl font-semibold text-[#29483D]">
-              {counts[key]}
-            </p>
-          </button>
-        ))}
+        {(["all", "pending", "confirmed", "cancelled"] as const).map(
+          (key) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setFilter(key)}
+              className={`rounded-2xl border p-4 text-left transition ${
+                filter === key
+                  ? "border-[#29483D] bg-[#EAF0EB]"
+                  : "border-[#E9EDE8] bg-white hover:bg-[#F5F7F4]"
+              }`}
+            >
+              <p className="text-xs uppercase tracking-wide text-[#89938C]">
+                {key === "all" ? "Total bookings" : `${key} bookings`}
+              </p>
+              <p className="mt-2 text-2xl font-semibold text-[#29483D]">
+                {counts[key]}
+              </p>
+            </button>
+          ),
+        )}
       </div>
 
       <div className="mt-6 flex items-center gap-3 rounded-xl border border-[#E4E9E3] bg-white px-4">
@@ -827,24 +838,26 @@ function BookingsSection({
           </p>
 
           <div className="mt-4 grid gap-4 md:grid-cols-3">
-            {(["pending", "confirmed", "cancelled"] as const).map((status) => (
-              <label key={status} className="block text-sm">
-                <span className="capitalize text-[#68766D]">
-                  {status}
-                </span>
-                <textarea
-                  value={templates[status]}
-                  onChange={(e) =>
-                    setTemplates((t) => ({
-                      ...t,
-                      [status]: e.target.value,
-                    }))
-                  }
-                  rows={6}
-                  className="mt-2 w-full rounded-xl border border-[#E4E9E3] bg-[#FAFBF9] p-3 text-sm outline-none focus:border-[#29483D]"
-                />
-              </label>
-            ))}
+            {(["pending", "confirmed", "cancelled"] as const).map(
+              (status) => (
+                <label key={status} className="block text-sm">
+                  <span className="capitalize text-[#68766D]">
+                    {status}
+                  </span>
+                  <textarea
+                    value={templates[status]}
+                    onChange={(e) =>
+                      setTemplates((t) => ({
+                        ...t,
+                        [status]: e.target.value,
+                      }))
+                    }
+                    rows={6}
+                    className="mt-2 w-full rounded-xl border border-[#E4E9E3] bg-[#FAFBF9] p-3 text-sm outline-none focus:border-[#29483D]"
+                  />
+                </label>
+              ),
+            )}
           </div>
 
           <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -920,7 +933,10 @@ function BookingsSection({
 function ComingSoonSection({
   section,
 }: {
-  section: Exclude<AdminSection, "dashboard" | "bookings">;
+  section: Exclude<
+    AdminSection,
+    "dashboard" | "bookings" | "bridal-events"
+  >;
 }) {
   const details = {
     services: {
@@ -968,7 +984,8 @@ function ComingSoonSection({
         </h2>
 
         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#89938C]">
-          {item.description} This section will be available in a future update.
+          {item.description} This section will be available in a future
+          update.
         </p>
       </div>
     </div>

@@ -1,6 +1,7 @@
 
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   Clock,
   MapPin,
@@ -14,6 +15,9 @@ import {
   Navigation,
   X,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  
 } from "lucide-react";
 
 import heroBride from "@/assets/hero-bride.jpg";
@@ -26,10 +30,22 @@ import softGlam from "@/assets/soft-glam.jpg";
 import salonPano from "@/assets/salon-pano.jpg";
 
 import { SALON, localBusinessSchema } from "@/lib/salon";
+import { supabase } from "@/integrations/supabase/client";
 import { WhatsAppButton, CallButton } from "@/components/site/WhatsAppButton";
 import { Reveal } from "@/components/site/Reveal";
 import { TeamSection } from "@/components/site/TeamSection";
 import { PanoViewer } from "@/components/site/PanoViewer";
+
+type PublicBranch = {
+  id: string;
+  name: string;
+  address: string;
+  phone: string;
+  phoneHref: string;
+  mapDirections: string;
+  mapEmbed: string;
+  hours: string;
+};
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -149,23 +165,79 @@ const trust = [
 function Home() {
   const [lightbox, setLightbox] = useState<number | null>(null);
 
-  // Default selected branch: Commercial Market
   const [selectedBranchName, setSelectedBranchName] = useState(
     SALON.branches[0]!.name,
   );
 
+  // Load active branches from Supabase
+  const { data: databaseBranches = [] } = useQuery({
+    queryKey: ["public-home-branches"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("branches")
+        .select("*")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true });
+
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  // Convert database branches
+  const branches: PublicBranch[] =
+    databaseBranches.length > 0
+      ? databaseBranches.map((branch) => ({
+          id: branch.id,
+          name: branch.name,
+          address: branch.address,
+          phone: branch.phone,
+          phoneHref:
+            branch.phone_href ||
+            `tel:${branch.phone.replace(/\s/g, "")}`,
+          mapDirections:
+            branch.map_directions ||
+            `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+              branch.address,
+            )}`,
+          mapEmbed:
+            branch.map_embed ||
+            `https://www.google.com/maps?q=${encodeURIComponent(
+              branch.address,
+            )}&output=embed`,
+          hours: branch.hours || SALON.hours,
+        }))
+      : SALON.branches.map((branch, index) => ({
+          id: `fallback-${index}`,
+          name: branch.name,
+          address: branch.address,
+          phone: branch.phone,
+          phoneHref: branch.phoneHref,
+          mapDirections: branch.mapDirections,
+          mapEmbed: `https://www.google.com/maps?q=${encodeURIComponent(
+            branch.address,
+          )}&output=embed`,
+          hours: SALON.hours,
+        }));
+
   const selectedBranch =
-    SALON.branches.find(
-      (branch) => branch.name === selectedBranchName,
-    ) ?? SALON.branches[0]!;
+    branches.find((branch) => branch.name === selectedBranchName) ??
+    branches[0]!;
 
-  const branchDirections = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
-    selectedBranch.address,
-  )}`;
+  const selectedBranchIndex = Math.max(
+    0,
+    branches.findIndex((branch) => branch.id === selectedBranch.id),
+  );
 
-  const branchMap = `https://www.google.com/maps?q=${encodeURIComponent(
-    selectedBranch.address,
-  )}&output=embed`;
+  const changeBranch = (direction: number) => {
+    if (branches.length <= 1) return;
+
+    const nextIndex =
+      (selectedBranchIndex + direction + branches.length) %
+      branches.length;
+
+    setSelectedBranchName(branches[nextIndex]!.name);
+  };
 
   return (
     <>
@@ -220,7 +292,7 @@ function Home() {
         <div className="mx-auto grid gap-4 page-shell py-6 text-sm md:grid-cols-4">
           <div className="flex items-center gap-2">
             <MapPin className="size-4 shrink-0 text-primary" />
-            <span>{SALON.branches.length} Branches Available</span>
+            <span>{branches.length} Branches Available</span>
           </div>
 
           <a
@@ -233,7 +305,7 @@ function Home() {
 
           <div className="flex items-center gap-2">
             <Clock className="size-4 shrink-0 text-primary" />
-            Open Daily: 10 AM – 7 PM
+            {selectedBranch.hours}
           </div>
 
           <div className="flex items-center gap-2">
@@ -410,8 +482,8 @@ function Home() {
         </div>
       </section>
 
-      {/* OUR BRANCHES */}
-      <section className="bg-card py-16">
+      {/* OUR BRANCHES - ANIMATED SLIDER */}
+      <section className="relative overflow-hidden bg-card py-16">
         <div className="mx-auto page-shell">
           <Reveal>
             <div className="text-center">
@@ -424,149 +496,195 @@ function Home() {
               </h2>
 
               <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
-                Choose your nearest branch to view its address,
-                contact number and location on the map.
+                Explore our branches and find the perfect location
+                for your next beauty experience.
               </p>
             </div>
           </Reveal>
 
-          {/* BRANCH SELECTOR CARDS */}
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
-            {SALON.branches.map((branch, index) => {
-              const isSelected =
-                selectedBranch.name === branch.name;
-
-              return (
-                <button
-                  key={branch.name}
-                  type="button"
-                  onClick={() => setSelectedBranchName(branch.name)}
-                  aria-pressed={isSelected}
-                  className={`relative rounded-2xl border p-6 text-left transition-all hover:-translate-y-1 hover:shadow-lift ${
-                    isSelected
-                      ? "border-primary bg-accent/60 shadow-soft"
-                      : "border-border bg-background hover:border-primary/50"
-                  }`}
+          {branches.length > 0 && (
+            <>
+              {/* BRANCH SLIDER */}
+              <div className="relative mx-auto mt-10 max-w-5xl">
+                <div
+                  key={selectedBranch.id}
+                  className="grid animate-rise gap-5 rounded-3xl border border-border bg-background p-5 shadow-soft md:grid-cols-2 md:gap-8 md:p-8"
                 >
-                  {isSelected && (
-                    <span className="absolute right-4 top-4 inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs text-primary-foreground">
-                      <CheckCircle2 className="size-3" />
-                      Selected
-                    </span>
-                  )}
+                  {/* BRANCH INFORMATION */}
+                  <div className="flex flex-col justify-center">
+                    <div className="flex items-center gap-2 text-primary">
+                      <MapPin className="size-5" />
 
-                  <div className="flex size-11 items-center justify-center rounded-full bg-accent">
-                    <MapPin className="size-5 text-primary" />
+                      <span className="text-sm font-medium">
+                        Branch {selectedBranchIndex + 1} of {branches.length}
+                      </span>
+                    </div>
+
+                    <h3 className="mt-4 text-2xl font-semibold md:text-3xl">
+                      {selectedBranch.name}
+                    </h3>
+
+                    <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                      Find us at your nearest Lush Beauty Salon
+                      location. Our team is ready to welcome you.
+                    </p>
+
+                    <div className="mt-7 space-y-5">
+                      <div className="flex items-start gap-3">
+                        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent">
+                          <MapPin className="size-5 text-primary" />
+                        </div>
+
+                        <div>
+                          <p className="text-sm font-medium">
+                            Branch Address
+                          </p>
+
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            {selectedBranch.address}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent">
+                          <Phone className="size-5 text-primary" />
+                        </div>
+
+                        <div>
+                          <p className="text-sm font-medium">
+                            Contact Number
+                          </p>
+
+                          <a
+                            href={selectedBranch.phoneHref}
+                            className="mt-1 text-sm text-muted-foreground hover:text-primary"
+                          >
+                            {selectedBranch.phone}
+                          </a>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent">
+                          <Clock className="size-5 text-primary" />
+                        </div>
+
+                        <div>
+                          <p className="text-sm font-medium">
+                            Opening Hours
+                          </p>
+
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            {selectedBranch.hours}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-8 flex flex-wrap gap-3">
+                      <a
+                        href={selectedBranch.mapDirections}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-all hover:-translate-y-0.5 hover:opacity-90"
+                      >
+                        <Navigation className="size-4" />
+                        Get Directions
+                      </a>
+
+                      <a
+                        href={selectedBranch.phoneHref}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary px-5 text-sm font-medium transition-colors hover:bg-accent"
+                      >
+                        <Phone className="size-4" />
+                        Call Branch
+                      </a>
+                    </div>
                   </div>
 
-                  <h3 className="mt-4 text-lg font-semibold">
-                    {branch.name}
-                  </h3>
+                  {/* BRANCH MAP */}
+                  <div className="relative min-h-[320px] overflow-hidden rounded-2xl border border-border bg-accent/30 md:min-h-[430px]">
+                    <iframe
+                      key={selectedBranch.id}
+                      title={`${selectedBranch.name} location on Google Maps`}
+                      src={selectedBranch.mapEmbed}
+                      loading="lazy"
+                      className="absolute inset-0 h-full w-full"
+                      referrerPolicy="no-referrer-when-downgrade"
+                      allowFullScreen
+                    />
 
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    {branch.address}
-                  </p>
-
-                  <p className="mt-4 flex items-center gap-2 text-sm font-medium">
-                    <Phone className="size-4 text-primary" />
-                    {branch.phone}
-                  </p>
-
-                  <p className="mt-4 text-sm font-medium text-primary">
-                    {isSelected ? "Currently viewing" : "View branch details"}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* SELECTED BRANCH DETAILS */}
-          <div className="mt-10 grid gap-8 rounded-3xl border border-border bg-background p-5 md:grid-cols-2 md:p-8">
-            <div>
-              <p className="font-script text-2xl text-primary">
-                Your Selected Location
-              </p>
-
-              <h3 className="mt-2 text-2xl font-semibold">
-                {selectedBranch.name}
-              </h3>
-
-              <div className="mt-6 space-y-4">
-                <div className="flex items-start gap-3">
-                  <MapPin className="mt-1 size-5 shrink-0 text-primary" />
-
-                  <div>
-                    <p className="text-sm font-medium">Branch Address</p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {selectedBranch.address}
-                    </p>
+                    <div className="absolute bottom-3 left-3 rounded-full border border-border bg-card/95 px-4 py-2 text-xs font-medium shadow-soft">
+                      <MapPin className="mr-1 inline size-3 text-primary" />
+                      {selectedBranch.name}
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <Phone className="size-5 shrink-0 text-primary" />
-
-                  <div>
-                    <p className="text-sm font-medium">Contact Number</p>
-                    <a
-                      href={selectedBranch.phoneHref}
-                      className="mt-1 text-sm text-muted-foreground hover:text-primary"
+                {/* PREVIOUS AND NEXT BUTTONS */}
+                {branches.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => changeBranch(-1)}
+                      aria-label="Previous branch"
+                      className="absolute -left-3 top-1/2 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card shadow-lift transition-all hover:scale-110 hover:bg-accent md:-left-6 md:size-12"
                     >
-                      {selectedBranch.phone}
-                    </a>
-                  </div>
-                </div>
+                      <ChevronLeft className="size-6 text-primary" />
+                    </button>
 
-                <div className="flex items-center gap-3">
-                  <Clock className="size-5 shrink-0 text-primary" />
-
-                  <div>
-                    <p className="text-sm font-medium">Opening Hours</p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {SALON.hours}
-                    </p>
-                  </div>
-                </div>
+                    <button
+                      type="button"
+                      onClick={() => changeBranch(1)}
+                      aria-label="Next branch"
+                      className="absolute -right-3 top-1/2 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card shadow-lift transition-all hover:scale-110 hover:bg-accent md:-right-6 md:size-12"
+                    >
+                      <ChevronRight className="size-6 text-primary" />
+                    </button>
+                  </>
+                )}
               </div>
 
-              <div className="mt-7 flex flex-wrap gap-3">
-                <a
-                  href={branchDirections}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
-                >
-                  <Navigation className="size-4" />
-                  Get Directions
-                </a>
-
-                <a
-                  href={selectedBranch.phoneHref}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary px-6 text-sm font-medium hover:bg-accent"
-                >
-                  <Phone className="size-4" />
-                  Call Branch
-                </a>
+              {/* SLIDER DOTS */}
+              <div className="mt-8 flex items-center justify-center gap-3">
+                {branches.map((branch, index) => (
+                  <button
+                    key={branch.id}
+                    type="button"
+                    onClick={() => setSelectedBranchName(branch.name)}
+                    aria-label={`Show ${branch.name}`}
+                    aria-current={
+                      selectedBranchIndex === index ? "true" : undefined
+                    }
+                    className={`h-2.5 rounded-full transition-all duration-300 ${
+                      selectedBranchIndex === index
+                        ? "w-9 bg-primary"
+                        : "w-2.5 bg-primary/25 hover:bg-primary/60"
+                    }`}
+                  />
+                ))}
               </div>
 
-              <p className="mt-5 text-xs text-muted-foreground">
-                Selected branch: {selectedBranch.name}
-              </p>
-            </div>
-
-            {/* DYNAMIC BRANCH MAP */}
-            <div className="overflow-hidden rounded-2xl border border-border">
-              <iframe
-                key={selectedBranch.name}
-                title={`${selectedBranch.name} location on Google Maps`}
-                src={branchMap}
-                loading="lazy"
-                className="h-[320px] w-full md:h-full md:min-h-[360px]"
-                referrerPolicy="no-referrer-when-downgrade"
-                allowFullScreen
-              />
-            </div>
-          </div>
+              {/* BRANCH NAME BUTTONS */}
+              <div className="mt-5 flex flex-wrap justify-center gap-2">
+                {branches.map((branch) => (
+                  <button
+                    key={branch.id}
+                    type="button"
+                    onClick={() => setSelectedBranchName(branch.name)}
+                    className={`rounded-full border px-4 py-2 text-xs transition-all ${
+                      selectedBranch.name === branch.name
+                        ? "border-primary bg-accent text-primary"
+                        : "border-border text-muted-foreground hover:border-primary hover:text-primary"
+                    }`}
+                  >
+                    {branch.name}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </section>
 

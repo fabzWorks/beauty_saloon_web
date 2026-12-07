@@ -89,6 +89,138 @@ export type Database = {
         Relationships: [];
       };
 
+      bridal_packages: {
+        Row: {
+          id: string;
+          title: string;
+          category: string;
+          description: string;
+          image_url: string;
+          price: number;
+          discounted_price: number | null;
+          included_services: string[];
+          duration: string;
+          offer_start_date: string | null;
+          offer_expiry_date: string | null;
+          is_active: boolean;
+          is_featured: boolean;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          category?: string;
+          description?: string;
+          image_url?: string;
+          price?: number;
+          discounted_price?: number | null;
+          included_services?: string[];
+          duration?: string;
+          offer_start_date?: string | null;
+          offer_expiry_date?: string | null;
+          is_active?: boolean;
+          is_featured?: boolean;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          category?: string;
+          description?: string;
+          image_url?: string;
+          price?: number;
+          discounted_price?: number | null;
+          included_services?: string[];
+          duration?: string;
+          offer_start_date?: string | null;
+          offer_expiry_date?: string | null;
+          is_active?: boolean;
+          is_featured?: boolean;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+
+      salon_events: {
+        Row: {
+          id: string;
+          title: string;
+          description: string;
+          image_url: string;
+          starts_at: string;
+          ends_at: string | null;
+          location: string;
+          is_free: boolean;
+          ticket_price: number | null;
+          registration_deadline: string | null;
+          registration_url: string;
+          whatsapp_phone: string;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          description?: string;
+          image_url?: string;
+          starts_at: string;
+          ends_at?: string | null;
+          location?: string;
+          is_free?: boolean;
+          ticket_price?: number | null;
+          registration_deadline?: string | null;
+          registration_url?: string;
+          whatsapp_phone?: string;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          description?: string;
+          image_url?: string;
+          starts_at?: string;
+          ends_at?: string | null;
+          location?: string;
+          is_free?: boolean;
+          ticket_price?: number | null;
+          registration_deadline?: string | null;
+          registration_url?: string;
+          whatsapp_phone?: string;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+
+      event_branches: {
+        Row: {
+          id: string;
+          event_id: string;
+          branch_id: string;
+        };
+        Insert: {
+          id?: string;
+          event_id: string;
+          branch_id: string;
+        };
+        Update: {
+          id?: string;
+          event_id?: string;
+          branch_id?: string;
+        };
+        Relationships: [];
+      };
+
       salon_settings: {
         Row: {
           id: number;
@@ -299,22 +431,42 @@ export type Tables<
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
-    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    ? keyof (
+        DatabaseWithoutInternals[
+          DefaultSchemaWithoutInternalsSchemaName<
+            DefaultSchemaTableNameOrOptions["schema"]
+          >
+        ]["Tables"] &
+          DatabaseWithoutInternals[
+            DefaultSchemaWithoutInternalsSchemaName<
+              DefaultSchemaTableNameOrOptions["schema"]
+            >
+          ]["Views"]
+      )
     : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
-  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+  ? (
+      DatabaseWithoutInternals[
+        DefaultSchemaWithoutInternalsSchemaName<
+          DefaultSchemaTableNameOrOptions["schema"]
+        >
+      ]["Tables"] &
+        DatabaseWithoutInternals[
+          DefaultSchemaWithoutInternalsSchemaName<
+            DefaultSchemaTableNameOrOptions["schema"]
+          >
+        ]["Views"]
+    )[TableName] extends {
       Row: infer R;
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof (
+        DefaultSchema["Tables"] & DefaultSchema["Views"]
+      )
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
         Row: infer R;
       }
       ? R
@@ -328,12 +480,20 @@ export type TablesInsert<
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    ? keyof DatabaseWithoutInternals[
+        DefaultSchemaWithoutInternalsSchemaName<
+          DefaultSchemaTableNameOrOptions["schema"]
+        >
+      ]["Tables"]
     : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+  ? DatabaseWithoutInternals[
+      DefaultSchemaWithoutInternalsSchemaName<
+        DefaultSchemaTableNameOrOptions["schema"]
+      >
+    ]["Tables"][TableName] extends {
       Insert: infer I;
     }
     ? I
@@ -353,12 +513,20 @@ export type TablesUpdate<
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    ? keyof DatabaseWithoutInternals[
+        DefaultSchemaWithoutInternalsSchemaName<
+          DefaultSchemaTableNameOrOptions["schema"]
+        >
+      ]["Tables"]
     : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
-  ? DatabaseWithoutInternals[DefaultSchemaWithoutInternalsSchemaName<DefaultSchemaTableNameOrOptions["schema"]>]["Tables"][TableName] extends {
+  ? DatabaseWithoutInternals[
+      DefaultSchemaWithoutInternalsSchemaName<
+        DefaultSchemaTableNameOrOptions["schema"]
+      >
+    ]["Tables"][TableName] extends {
       Update: infer U;
     }
     ? U
@@ -382,12 +550,20 @@ export type Enums<
   EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaWithoutInternalsSchemaName<DefaultSchemaEnumNameOrOptions["schema"]>]["Enums"]
+    ? keyof DatabaseWithoutInternals[
+        DefaultSchemaWithoutInternalsSchemaName<
+          DefaultSchemaEnumNameOrOptions["schema"]
+        >
+      ]["Enums"]
     : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
-  ? DatabaseWithoutInternals[DefaultSchemaWithoutInternalsSchemaName<DefaultSchemaEnumNameOrOptions["schema"]>]["Enums"][EnumName]
+  ? DatabaseWithoutInternals[
+      DefaultSchemaWithoutInternalsSchemaName<
+        DefaultSchemaEnumNameOrOptions["schema"]
+      >
+    ]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
     : never;
@@ -396,15 +572,25 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends (PublicCompositeNameOrOptionsSchema<PublicCompositeTypeNameOrOptions["schema"]> extends keyof DatabaseWithoutInternals
-      ? keyof DatabaseWithoutInternals[PublicCompositeNameOrOptionsSchema<PublicCompositeTypeNameOrOptions["schema"]>]["CompositeTypes"]
-      : never) = never,
+  CompositeTypeName extends (PublicCompositeNameOrOptionsSchema<
+    PublicCompositeTypeNameOrOptions["schema"]
+  > extends keyof DatabaseWithoutInternals
+    ? keyof DatabaseWithoutInternals[
+        PublicCompositeNameOrOptionsSchema<
+          PublicCompositeTypeNameOrOptions["schema"]
+        >
+      ]["CompositeTypes"]
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
-  ? DatabaseWithoutInternals[PublicCompositeNameOrOptionsSchema<PublicCompositeTypeNameOrOptions["schema"]>]["CompositeTypes"][CompositeTypeName]
+  ? DatabaseWithoutInternals[
+      PublicCompositeNameOrOptionsSchema<
+        PublicCompositeNameOrOptions["schema"]
+      >
+    ]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
-    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeNameOrOptions]
     : never;
 
 type PublicCompositeNameOrOptionsSchema<
