@@ -10,10 +10,10 @@ import {
   Navigation,
   Phone,
   Send,
+  CheckCircle2,
 } from "lucide-react";
 
 import { SALON, waLink } from "@/lib/salon";
-import { CallButton } from "@/components/site/WhatsAppButton";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
@@ -34,7 +34,7 @@ export const Route = createFileRoute("/contact")({
       {
         property: "og:description",
         content:
-          "Address, phone, WhatsApp booking and map for our Commercial Market branch.",
+          "Address, phone, WhatsApp booking and map for our three branches.",
       },
       { property: "og:url", content: "/contact" },
       { property: "og:type", content: "website" },
@@ -54,20 +54,57 @@ const SERVICES = [
 ];
 
 function ContactPage() {
+  const [selectedBranchName, setSelectedBranchName] = useState(
+    SALON.branches[0]!.name,
+  );
+
+  const selectedBranch =
+    SALON.branches.find(
+      (branch) => branch.name === selectedBranchName,
+    ) ?? SALON.branches[0]!;
+
   const [form, setForm] = useState({
     name: "",
     phone: "",
+    branch: SALON.branches[0]!.name,
     service: SERVICES[0]!,
     date: "",
     message: "",
   });
 
+  const branchDirections = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+    selectedBranch.address,
+  )}`;
+
+  const branchMap = `https://www.google.com/maps?q=${encodeURIComponent(
+    selectedBranch.address,
+  )}&output=embed`;
+
+  function selectBranch(branchName: string) {
+    setSelectedBranchName(branchName);
+    setForm((previous) => ({
+      ...previous,
+      branch: branchName,
+    }));
+  }
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
+    const bookingBranch =
+      SALON.branches.find(
+        (branch) => branch.name === form.branch,
+      ) ?? SALON.branches[0]!;
+
     const text = `Hi Lush Beauty Salon!
+
 Name: ${form.name}
 Phone: ${form.phone}
+
+Selected Branch: ${bookingBranch.name}
+Branch Address: ${bookingBranch.address}
+Branch Phone: ${bookingBranch.phone}
+
 Service: ${form.service}
 Preferred date: ${form.date}
 Message: ${form.message}`;
@@ -80,7 +117,8 @@ Message: ${form.message}`;
 
   return (
     <section className="mx-auto page-shell py-14">
-      {/* Page Heading */}
+
+      {/* PAGE HEADING */}
       <div className="text-center">
         <p className="font-script text-3xl text-primary">
           Say Hello
@@ -96,8 +134,9 @@ Message: ${form.message}`;
         </p>
       </div>
 
-      {/* Salon Branches */}
+      {/* SALON BRANCHES */}
       <section className="mt-12">
+
         <div className="mb-6 text-center">
           <p className="font-script text-2xl text-primary">
             Find Your Nearest Salon
@@ -108,63 +147,77 @@ Message: ${form.message}`;
           </h2>
 
           <p className="mt-2 text-sm text-muted-foreground">
-            Choose a branch to call or get directions.
+            Choose a branch to view its details and location.
           </p>
         </div>
 
+        {/* BRANCH CARDS */}
         <div className="grid gap-4 md:grid-cols-3">
-          {SALON.branches.map((branch) => (
-            <article
-              key={branch.name}
-              className="group rounded-2xl border border-border bg-card p-5 transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:shadow-lg"
-            >
-              <div className="mb-4 flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <MapPin className="size-5" aria-hidden />
-              </div>
+          {SALON.branches.map((branch) => {
+            const isSelected =
+              selectedBranch.name === branch.name;
 
-              <h3 className="text-lg font-semibold">
-                {branch.name}
-              </h3>
-
-              <p className="mt-2 min-h-12 text-sm leading-6 text-muted-foreground">
-                {branch.address}
-              </p>
-
-              <a
-                href={branch.phoneHref}
-                className="mt-4 inline-flex items-center gap-2 text-sm font-medium hover:text-primary"
+            return (
+              <button
+                key={branch.name}
+                type="button"
+                onClick={() => selectBranch(branch.name)}
+                aria-pressed={isSelected}
+                className={`group relative rounded-2xl border p-5 text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-lg ${
+                  isSelected
+                    ? "border-primary bg-accent/40 shadow-soft"
+                    : "border-border bg-card hover:border-primary/50"
+                }`}
               >
-                <Phone className="size-4" aria-hidden />
-                {branch.phone}
-              </a>
+                {isSelected && (
+                  <span className="absolute right-4 top-4 inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs text-primary-foreground">
+                    <CheckCircle2 className="size-3" />
+                    Selected
+                  </span>
+                )}
 
-              <a
-                href={branch.mapDirections}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-4 flex min-h-10 w-full items-center justify-center gap-2 rounded-full border border-primary/30 text-sm font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
-              >
-                <Navigation className="size-4" aria-hidden />
-                Get Directions
-              </a>
-            </article>
-          ))}
+                <div className="mb-4 flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <MapPin className="size-5" aria-hidden />
+                </div>
+
+                <h3 className="text-lg font-semibold">
+                  {branch.name}
+                </h3>
+
+                <p className="mt-2 min-h-12 text-sm leading-6 text-muted-foreground">
+                  {branch.address}
+                </p>
+
+                <span className="mt-4 inline-flex items-center gap-2 text-sm font-medium hover:text-primary">
+                  <Phone className="size-4" aria-hidden />
+                  {branch.phone}
+                </span>
+
+                <p className="mt-4 text-sm font-semibold text-primary">
+                  {isSelected
+                    ? "Currently Viewing"
+                    : "View Branch Details →"}
+                </p>
+              </button>
+            );
+          })}
         </div>
       </section>
 
-      {/* Booking Form and Contact Details */}
-      <div className="mt-12 grid gap-8 md:grid-cols-2">
+      {/* BOOKING FORM AND SELECTED BRANCH DETAILS */}
+      <div className="mt-12 grid items-stretch gap-8 md:grid-cols-2">
 
-        {/* WhatsApp Booking Form */}
+        {/* LEFT: REQUEST A BOOKING */}
         <form
           onSubmit={handleSubmit}
-          className="rounded-2xl border border-border bg-card p-6 md:p-8"
+          className="flex h-full flex-col rounded-2xl border border-border bg-card p-6 md:p-8"
         >
           <h2 className="text-2xl">
             Request a Booking
           </h2>
 
-          <div className="mt-5 space-y-4">
+          <div className="mt-5 flex-1 space-y-4">
+
             <label className="block text-sm">
               Name
 
@@ -192,6 +245,26 @@ Message: ${form.message}`;
                 className={field}
                 placeholder="03XX XXXXXXX"
               />
+            </label>
+
+            <label className="block text-sm">
+              Select Branch
+
+              <select
+                required
+                value={form.branch}
+                onChange={(e) => selectBranch(e.target.value)}
+                className={field}
+              >
+                {SALON.branches.map((branch) => (
+                  <option
+                    key={branch.name}
+                    value={branch.name}
+                  >
+                    {branch.name}
+                  </option>
+                ))}
+              </select>
             </label>
 
             <label className="block text-sm">
@@ -238,6 +311,7 @@ Message: ${form.message}`;
                 placeholder="Tell us about your event or look"
               />
             </label>
+
           </div>
 
           <button
@@ -253,68 +327,85 @@ Message: ${form.message}`;
           </p>
         </form>
 
-        {/* Salon Contact Details */}
-        <div className="space-y-6">
-          <div className="rounded-2xl border border-border bg-card p-6">
-            <h2 className="text-2xl">
+        {/* RIGHT: SALON DETAILS AND MAP */}
+        <div className="flex h-full flex-col gap-5">
+
+          {/* SELECTED BRANCH SALON DETAILS */}
+          <div className="flex-1 rounded-2xl border border-border bg-card p-6">
+
+            <p className="font-script text-2xl text-primary">
+              Your Selected Location
+            </p>
+
+            <h2 className="mt-2 text-2xl">
               Salon Details
             </h2>
 
-            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+            <h3 className="mt-3 font-semibold text-primary">
+              {selectedBranch.name}
+            </h3>
+
+            <ul className="mt-4 space-y-4 text-sm text-muted-foreground">
+
               <li className="flex gap-3">
                 <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
-                {SALON.address}
+
+                <span>
+                  {selectedBranch.address}
+                </span>
               </li>
 
               <li className="flex gap-3">
                 <Phone className="mt-0.5 size-4 shrink-0 text-primary" />
 
-                <span>
-                  <a
-                    href={SALON.phonePrimaryHref}
-                    className="hover:text-foreground"
-                  >
-                    {SALON.phonePrimary}
-                  </a>
-
-                  {" · "}
-
-                  <a
-                    href={SALON.phoneSecondaryHref}
-                    className="hover:text-foreground"
-                  >
-                    {SALON.phoneSecondary}
-                  </a>
-                </span>
+                <a
+                  href={selectedBranch.phoneHref}
+                  className="hover:text-foreground"
+                >
+                  {selectedBranch.phone}
+                </a>
               </li>
 
               <li className="flex gap-3">
                 <Mail className="mt-0.5 size-4 shrink-0 text-primary" />
-                {SALON.email}
+
+                <a href={`mailto:${SALON.email}`}>
+                  {SALON.email}
+                </a>
               </li>
 
               <li className="flex gap-3">
                 <Clock className="mt-0.5 size-4 shrink-0 text-primary" />
                 {SALON.hours}
               </li>
+
             </ul>
 
             <div className="mt-5 flex flex-wrap gap-3">
-              <CallButton />
 
               <a
-                href={SALON.mapDirections}
+                href={selectedBranch.phoneHref}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary px-5 text-sm font-medium hover:bg-accent"
+              >
+                <Phone className="size-4" />
+                Call Branch
+              </a>
+
+              <a
+                href={branchDirections}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground"
               >
-                <Navigation className="size-4" aria-hidden />
+                <Navigation className="size-4" />
                 Get Directions
               </a>
+
             </div>
 
-            {/* Social Links */}
+            {/* SOCIAL LINKS */}
             <div className="mt-5 flex gap-3">
+
               <a
                 href={SALON.social.instagram}
                 target="_blank"
@@ -334,22 +425,21 @@ Message: ${form.message}`;
               >
                 <Facebook className="size-4" />
               </a>
+
             </div>
           </div>
 
-          {/* Google Map */}
+          {/* SELECTED BRANCH GOOGLE MAP */}
           <iframe
-            title="Map to Lush Beauty Salon, Commercial Market Rawalpindi"
-            src={SALON.mapEmbed}
+            key={selectedBranch.name}
+            title={`${selectedBranch.name} Google Maps Location`}
+            src={branchMap}
             loading="lazy"
-            className="h-72 w-full rounded-2xl border border-border"
+            className="h-64 w-full rounded-2xl border border-border"
             referrerPolicy="no-referrer-when-downgrade"
+            allowFullScreen
           />
 
-          <p className="text-sm text-muted-foreground">
-            Landmark: near Commercial Market Mosque, B-Block
-            Satellite Town. Street parking available.
-          </p>
         </div>
       </div>
     </section>
