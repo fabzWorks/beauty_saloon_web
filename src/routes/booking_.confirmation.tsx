@@ -32,6 +32,9 @@ export const Route = createFileRoute("/booking_/confirmation")({
       plan: typeof search["plan"] === "string" ? (search["plan"] as PaymentPlan) : "advance50",
       methodId: typeof search["methodId"] === "string" ? search["methodId"] : "",
       txId: typeof search["txId"] === "string" ? search["txId"] : "",
+      branchName: typeof search["branchName"] === "string" ? search["branchName"] : "",
+      branchAddress: typeof search["branchAddress"] === "string" ? search["branchAddress"] : "",
+      branchPhone: typeof search["branchPhone"] === "string" ? search["branchPhone"] : "",
     };
   },
 
@@ -76,9 +79,22 @@ function BookingConfirmationPage() {
   const dateDisplay = !isNaN(dateObj.getTime()) ? formatLongDate(dateObj) : search.date;
   const due = svc ? payableAmount(svc.amount, search.plan) : 0;
 
+  const defaultBranch = SALON.branches[0]!;
+  const matchedBranch =
+    SALON.branches.find((branch) => branch.name === search.branchName) ??
+    defaultBranch;
+  const branchName = search.branchName || matchedBranch.name;
+  const branchAddress = search.branchAddress || matchedBranch.address;
+  const branchPhone = search.branchPhone || matchedBranch.phone;
+  const branchPhoneHref = matchedBranch.phoneHref || SALON.phonePrimaryHref;
+  const branchDirections = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(branchAddress)}`;
+
   const whatsAppMessage = `Hi Lush Beauty Salon! Booking ${search.ref}
 Name: ${search.name}
 Phone: ${search.phone}
+Branch: ${branchName}
+Branch address: ${branchAddress}
+Branch phone: ${branchPhone}
 Service: ${svc ? `${svc.name} (${svc.price})` : "—"}
 Date: ${dateDisplay}
 Time: ${search.slot || "flexible"}
@@ -139,6 +155,23 @@ Please confirm my appointment.`;
             <div className="mt-6 rounded-2xl border border-border bg-muted/30 p-5 md:p-6">
               <h2 className="text-lg font-medium">Booking summary</h2>
               <dl className="mt-4 grid gap-3 text-sm">
+                <div className="flex items-start justify-between gap-4">
+                  <dt className="inline-flex items-center gap-2 text-muted-foreground">
+                    <span className="inline-flex size-6 items-center justify-center rounded-full bg-primary/10">
+                      <MapPin className="size-3 text-primary" aria-hidden />
+                    </span>
+                    Branch
+                  </dt>
+                  <dd className="text-right font-medium">{branchName}</dd>
+                </div>
+                <div className="flex items-start justify-between gap-4">
+                  <dt className="text-muted-foreground">Branch address</dt>
+                  <dd className="max-w-[65%] text-right font-medium">{branchAddress}</dd>
+                </div>
+                <div className="flex items-start justify-between gap-4">
+                  <dt className="text-muted-foreground">Branch phone</dt>
+                  <dd className="text-right font-medium">{branchPhone}</dd>
+                </div>
                 <div className="flex items-start justify-between gap-4">
                   <dt className="inline-flex items-center gap-2 text-muted-foreground">
                     <span className="inline-flex size-6 items-center justify-center rounded-full bg-primary/10">
@@ -236,14 +269,14 @@ Please confirm my appointment.`;
 
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <a
-                  href={SALON.phonePrimaryHref}
+                  href={branchPhoneHref}
                   className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-primary px-5 text-sm font-medium transition-colors hover:bg-accent"
                 >
                   <Phone className="size-4" aria-hidden />
                   Call salon
                 </a>
                 <a
-                  href={SALON.mapDirections}
+                  href={branchDirections}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-primary px-5 text-sm font-medium transition-colors hover:bg-accent"
@@ -256,7 +289,8 @@ Please confirm my appointment.`;
 
             <div className="mt-6 text-center text-xs text-muted-foreground">
               <p>
-                <strong>Salon address:</strong> {SALON.shortAddress}
+                <strong>Selected branch:</strong> {branchName}<br />
+                <strong>Salon address:</strong> {branchAddress}
               </p>
               <p className="mt-1">Open {SALON.hours}</p>
             </div>

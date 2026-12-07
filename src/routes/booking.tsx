@@ -1,4 +1,3 @@
-
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
@@ -218,6 +217,9 @@ Please confirm this appointment.`;
           transactionId: txId.trim(),
           amountDue: due,
           totalAmount: svc.amount,
+          branchName: selectedBranch.name,
+          branchAddress: selectedBranch.address,
+          branchPhone: selectedBranch.phone,
         },
       });
     } catch {
@@ -238,6 +240,9 @@ Please confirm this appointment.`;
         plan,
         methodId,
         txId: txId.trim(),
+        branchName: selectedBranch.name,
+        branchAddress: selectedBranch.address,
+        branchPhone: selectedBranch.phone,
       },
     });
   }
@@ -499,7 +504,7 @@ Please confirm this appointment.`;
               </span>
 
               <a
-                href={selectedBranch.mapDirections}
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedBranch.address)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-2 inline-flex items-center gap-1 text-xs text-primary hover:underline"
