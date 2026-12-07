@@ -17,7 +17,7 @@ export const SALON = {
   mapDirections:
     "https://www.google.com/maps/dir/?api=1&destination=J3QF%2B64H+Commercial+Market+Road,+Satellite+Town,+Rawalpindi",
   social: {
-    instagram: "https://www.instagram.com/lushsalonofficial/",
+    instagram: "https://instagram.com/lushbeautyrawalpindi",
     facebook: "https://facebook.com/lushbeautyrawalpindi",
     tiktok: "https://tiktok.com/@lushbeauty_rwp",
   },

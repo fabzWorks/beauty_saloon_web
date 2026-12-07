@@ -1,5 +1,5 @@
 # Beauty Salon Web Application
-https://lushbeautyysaloon.netlify.app/
+
 A modern, responsive web application for our beauty salon, allowing clients to explore services, view pricing, meet the team, and book appointments seamlessly.
 
 ## Features
