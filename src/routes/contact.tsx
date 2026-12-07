@@ -428,6 +428,15 @@ Message: ${form.message}`;
 
             </div>
           </div>
+          <div className="mb-3">
+  <h3 className="font-semibold text-gray-900">
+    Lush Beauty Salon — {selectedBranch.name}
+  </h3>
+  <p className="text-sm text-gray-500">
+    <MapPin className="inline h-4 w-4 mr-1" />
+    {selectedBranch.address}
+  </p>
+</div>
 
           {/* SELECTED BRANCH GOOGLE MAP */}
           <iframe
