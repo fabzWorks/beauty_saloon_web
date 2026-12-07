@@ -32,18 +32,24 @@ export const SALON = {
         "Commercial Market Road, B-Block, Satellite Town, Rawalpindi",
       phone: "+92 51 4850544",
       phoneHref: "tel:+92514850544",
+      mapDirections:
+        "https://www.google.com/maps/dir/?api=1&destination=Commercial+Market+Road%2C+B-Block%2C+Satellite+Town%2C+Rawalpindi",
     },
     {
       name: "Bahria Town Branch",
       address: "Civic Center, Phase 4, Bahria Town, Rawalpindi",
       phone: "+92 51 5731690",
       phoneHref: "tel:+92515731690",
+      mapDirections:
+        "https://www.google.com/maps/dir/?api=1&destination=Civic+Center%2C+Phase+4%2C+Bahria+Town%2C+Rawalpindi",
     },
     {
       name: "PWD Branch",
       address: "Deen Plaza 7-A, Main PWD Road, Block A, Islamabad",
       phone: "+92 51 5421085",
       phoneHref: "tel:+92515421085",
+      mapDirections:
+        "https://www.google.com/maps/dir/?api=1&destination=Deen+Plaza+7-A%2C+Main+PWD+Road%2C+Block+A%2C+Islamabad",
     },
   ],
 

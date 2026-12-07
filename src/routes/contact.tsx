@@ -19,12 +19,13 @@ export const Route = createFileRoute("/contact")({
   head: () => ({
     meta: [
       {
-        title: "Contact & Locations | Lush Beauty Salon Rawalpindi",
+        title:
+          "Contact & Location | Lush Beauty Salon Commercial Market Rawalpindi",
       },
       {
         name: "description",
         content:
-          "Contact Lush Beauty Salon. Find our Commercial Market, Bahria Town and PWD branches. Call or WhatsApp us to book an appointment.",
+          "Call +92 333 5677334 or WhatsApp us to book. Find Lush Beauty Salon at Commercial Market Road, Satellite Town, Rawalpindi. Open daily 10 AM – 7 PM.",
       },
       {
         property: "og:title",
@@ -33,14 +34,13 @@ export const Route = createFileRoute("/contact")({
       {
         property: "og:description",
         content:
-          "Find all Lush Beauty Salon branches, contact numbers and booking information.",
+          "Address, phone, WhatsApp booking and map for our Commercial Market branch.",
       },
       { property: "og:url", content: "/contact" },
       { property: "og:type", content: "website" },
     ],
     links: [{ rel: "canonical", href: "/contact" }],
   }),
-
   component: ContactPage,
 });
 
@@ -70,13 +70,9 @@ Name: ${form.name}
 Phone: ${form.phone}
 Service: ${form.service}
 Preferred date: ${form.date}
-${form.message}`;
+Message: ${form.message}`;
 
-    window.open(
-      waLink(text),
-      "_blank",
-      "noopener,noreferrer"
-    );
+    window.open(waLink(text), "_blank", "noopener");
   }
 
   const field =
@@ -95,14 +91,71 @@ ${form.message}`;
         </h1>
 
         <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">
-          Send us your booking details and we'll confirm on
-          WhatsApp — usually within the hour during salon timings.
+          Send us your booking details and we'll confirm on WhatsApp
+          — usually within the hour during salon timings.
         </p>
       </div>
 
+      {/* Salon Branches */}
+      <section className="mt-12">
+        <div className="mb-6 text-center">
+          <p className="font-script text-2xl text-primary">
+            Find Your Nearest Salon
+          </p>
+
+          <h2 className="mt-1 text-3xl">
+            Our Branches
+          </h2>
+
+          <p className="mt-2 text-sm text-muted-foreground">
+            Choose a branch to call or get directions.
+          </p>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-3">
+          {SALON.branches.map((branch) => (
+            <article
+              key={branch.name}
+              className="group rounded-2xl border border-border bg-card p-5 transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:shadow-lg"
+            >
+              <div className="mb-4 flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <MapPin className="size-5" aria-hidden />
+              </div>
+
+              <h3 className="text-lg font-semibold">
+                {branch.name}
+              </h3>
+
+              <p className="mt-2 min-h-12 text-sm leading-6 text-muted-foreground">
+                {branch.address}
+              </p>
+
+              <a
+                href={branch.phoneHref}
+                className="mt-4 inline-flex items-center gap-2 text-sm font-medium hover:text-primary"
+              >
+                <Phone className="size-4" aria-hidden />
+                {branch.phone}
+              </a>
+
+              <a
+                href={branch.mapDirections}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 flex min-h-10 w-full items-center justify-center gap-2 rounded-full border border-primary/30 text-sm font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
+              >
+                <Navigation className="size-4" aria-hidden />
+                Get Directions
+              </a>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* Booking Form and Contact Details */}
       <div className="mt-12 grid gap-8 md:grid-cols-2">
 
-        {/* Booking Form */}
+        {/* WhatsApp Booking Form */}
         <form
           onSubmit={handleSubmit}
           className="rounded-2xl border border-border bg-card p-6 md:p-8"
@@ -112,7 +165,6 @@ ${form.message}`;
           </h2>
 
           <div className="mt-5 space-y-4">
-
             <label className="block text-sm">
               Name
 
@@ -152,8 +204,10 @@ ${form.message}`;
                 }
                 className={field}
               >
-                {SERVICES.map((s) => (
-                  <option key={s}>{s}</option>
+                {SERVICES.map((service) => (
+                  <option key={service} value={service}>
+                    {service}
+                  </option>
                 ))}
               </select>
             </label>
@@ -199,17 +253,14 @@ ${form.message}`;
           </p>
         </form>
 
-        {/* Contact Information */}
+        {/* Salon Contact Details */}
         <div className="space-y-6">
-
-          {/* Salon Details */}
           <div className="rounded-2xl border border-border bg-card p-6">
             <h2 className="text-2xl">
               Salon Details
             </h2>
 
             <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
-
               <li className="flex gap-3">
                 <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
                 {SALON.address}
@@ -286,84 +337,7 @@ ${form.message}`;
             </div>
           </div>
 
-          {/* All Branches */}
-          <div className="rounded-2xl border border-border bg-card p-6">
-
-            <div className="mb-6">
-              <p className="font-script text-2xl text-primary">
-                Our Locations
-              </p>
-
-              <h2 className="mt-1 text-2xl">
-                Visit Our Branches
-              </h2>
-
-              <p className="mt-2 text-sm text-muted-foreground">
-                Choose your nearest Lush Beauty Salon branch.
-              </p>
-            </div>
-
-            <div className="space-y-4">
-              {SALON.branches.map((branch, index) => {
-
-                const directionsUrl =
-                  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(branch.address)}`;
-
-                return (
-                  <div
-                    key={branch.name}
-                    className="rounded-xl border border-border p-5 transition-colors hover:border-primary/50"
-                  >
-                    <div className="flex items-start gap-3">
-
-                      {/* Branch Number */}
-                      <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 font-semibold text-primary">
-                        {index + 1}
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-
-                        <h3 className="text-lg font-semibold">
-                          {branch.name}
-                        </h3>
-
-                        {/* Address */}
-                        <p className="mt-2 flex gap-2 text-sm text-muted-foreground">
-                          <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
-                          <span>{branch.address}</span>
-                        </p>
-
-                        {/* Phone */}
-                        <a
-                          href={branch.phoneHref}
-                          className="mt-3 inline-flex items-center gap-2 text-sm font-medium hover:text-primary"
-                        >
-                          <Phone className="size-4 text-primary" />
-                          {branch.phone}
-                        </a>
-
-                        {/* Directions */}
-                        <div className="mt-4">
-                          <a
-                            href={directionsUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex min-h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
-                          >
-                            <Navigation className="size-4" />
-                            Get Directions
-                          </a>
-                        </div>
-
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Main Branch Map */}
+          {/* Google Map */}
           <iframe
             title="Map to Lush Beauty Salon, Commercial Market Rawalpindi"
             src={SALON.mapEmbed}
@@ -376,7 +350,6 @@ ${form.message}`;
             Landmark: near Commercial Market Mosque, B-Block
             Satellite Town. Street parking available.
           </p>
-
         </div>
       </div>
     </section>

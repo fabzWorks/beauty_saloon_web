@@ -1,3 +1,4 @@
+
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
@@ -11,8 +12,10 @@ import {
   Clock,
   CreditCard,
   MessageCircle,
+  Navigation,
   Phone,
 } from "lucide-react";
+
 import { SALON, waLink } from "@/lib/salon";
 import {
   TIME_SLOTS,
@@ -23,12 +26,19 @@ import {
   toKey,
 } from "@/lib/booking";
 import { ALL_SERVICES } from "@/lib/services";
-import { PAYMENT_METHODS, PAYMENT_PLANS, payableAmount, pkr } from "@/lib/payments";
+import {
+  PAYMENT_METHODS,
+  PAYMENT_PLANS,
+  payableAmount,
+  pkr,
+} from "@/lib/payments";
 import type { PaymentPlan } from "@/lib/payments";
 
 export const Route = createFileRoute("/booking")({
   validateSearch: (search: Record<string, unknown>): { service?: string } =>
-    typeof search['service'] === "string" ? { service: search['service'] as string } : {},
+    typeof search["service"] === "string"
+      ? { service: search["service"] as string }
+      : {},
 
   head: () => ({
     meta: [
@@ -36,19 +46,23 @@ export const Route = createFileRoute("/booking")({
       {
         name: "description",
         content:
-          "Check live slot availability at Lush Beauty Salon, Commercial Market Rawalpindi. Book online with EasyPaisa, JazzCash, bank transfer or cash — or confirm instantly on WhatsApp.",
+          "Book your appointment at Lush Beauty Salon. Select your preferred branch, service, date and time.",
       },
-      { property: "og:title", content: "Booking & Payment | Lush Beauty Salon Rawalpindi" },
+      {
+        property: "og:title",
+        content: "Booking & Payment | Lush Beauty Salon Rawalpindi",
+      },
       {
         property: "og:description",
         content:
-          "Pick a date and time, then pay 50% advance, full amount or on arrival — or book on WhatsApp.",
+          "Pick a date and time, then pay online or confirm on WhatsApp.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [{ rel: "canonical", href: "/booking" }],
   }),
+
   component: BookingPage,
 });
 
@@ -56,45 +70,91 @@ const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
 function makeReference(seed: string) {
   let h = 2166136261;
+
   for (let i = 0; i < seed.length; i++) {
     h ^= seed.charCodeAt(i);
     h = Math.imul(h, 16777619);
   }
+
   return `LB-${(Math.abs(h) % 100000).toString().padStart(5, "0")}`;
 }
 
 function BookingPage() {
   const { service: serviceParam } = Route.useSearch();
   const navigate = useNavigate({ from: "/booking" });
+
   const today = new Date();
-  const [cursor, setCursor] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
+
+  const [cursor, setCursor] = useState(
+    new Date(today.getFullYear(), today.getMonth(), 1),
+  );
+
   const [selected, setSelected] = useState<Date>(today);
   const [slot, setSlot] = useState<string | null>(null);
   const [mode, setMode] = useState<"online" | "whatsapp">("online");
+
   const [serviceId, setServiceId] = useState<string>(
-    ALL_SERVICES.find((s) => s.id === serviceParam)?.id ?? ALL_SERVICES[0]!.id,
+    ALL_SERVICES.find((s) => s.id === serviceParam)?.id ??
+      ALL_SERVICES[0]!.id,
   );
+
+  const [branchName, setBranchName] = useState<string>(
+    SALON.branches[0]!.name,
+  );
+
+  const selectedBranch =
+    SALON.branches.find((branch) => branch.name === branchName) ??
+    SALON.branches[0]!;
+
   const [plan, setPlan] = useState<PaymentPlan>("advance50");
-  const [methodId, setMethodId] = useState<string>(PAYMENT_METHODS[0]!.id);
+  const [methodId, setMethodId] = useState<string>(
+    PAYMENT_METHODS[0]!.id,
+  );
+
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [txId, setTxId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const saveBooking = useServerFn(createBooking);
 
+  const saveBooking = useServerFn(createBooking);
 
   const svc = ALL_SERVICES.find((s) => s.id === serviceId)!;
   const method = PAYMENT_METHODS.find((m) => m.id === methodId)!;
+
   const due = payableAmount(svc.amount, plan);
-  const needsTx = plan !== "onplace" && method.needsReference && method.id !== "cash";
+
+  const needsTx =
+    plan !== "onplace" &&
+    method.needsReference &&
+    method.id !== "cash";
 
   const days = useMemo(() => {
-    const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
+    const first = new Date(
+      cursor.getFullYear(),
+      cursor.getMonth(),
+      1,
+    );
+
     const lead = (first.getDay() + 6) % 7;
-    const total = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0).getDate();
-    const cells: (Date | null)[] = Array.from({ length: lead }, () => null);
-    for (let d = 1; d <= total; d++) cells.push(new Date(cursor.getFullYear(), cursor.getMonth(), d));
+
+    const total = new Date(
+      cursor.getFullYear(),
+      cursor.getMonth() + 1,
+      0,
+    ).getDate();
+
+    const cells: (Date | null)[] = Array.from(
+      { length: lead },
+      () => null,
+    );
+
+    for (let d = 1; d <= total; d++) {
+      cells.push(
+        new Date(cursor.getFullYear(), cursor.getMonth(), d),
+      );
+    }
+
     return cells;
   }, [cursor]);
 
@@ -102,22 +162,46 @@ function BookingPage() {
   const summary = dayStates(selectedKey);
 
   const waMessage = `Hi Lush Beauty Salon!
+
 Name: ${name || "—"}
 Phone: ${phone || "—"}
+
+Branch: ${selectedBranch.name}
+Address: ${selectedBranch.address}
+Branch Phone: ${selectedBranch.phone}
+
 Service: ${svc.name} (${svc.price})
 Date: ${formatLongDate(selected)}
 Time: ${slot ?? "flexible"}
+
 Please confirm this appointment.`;
 
   async function submitOnline() {
-    if (!name.trim()) return setError("Please enter your name.");
-    if (!/^[0-9+\s-]{10,}$/.test(phone.trim())) return setError("Please enter a valid phone number.");
-    if (!slot) return setError("Please pick a time slot.");
-    if (needsTx && txId.trim().length < 4) return setError("Enter the transaction ID / TID of your transfer.");
+    if (!name.trim()) {
+      return setError("Please enter your name.");
+    }
+
+    if (!/^[0-9+\s-]{10,}$/.test(phone.trim())) {
+      return setError("Please enter a valid phone number.");
+    }
+
+    if (!slot) {
+      return setError("Please pick a time slot.");
+    }
+
+    if (needsTx && txId.trim().length < 4) {
+      return setError(
+        "Enter the transaction ID / TID of your transfer.",
+      );
+    }
+
     setError(null);
     setSaving(true);
 
-    const reference = makeReference(`${name}|${phone}|${selectedKey}|${slot}|${serviceId}`);
+    const reference = makeReference(
+      `${name}|${phone}|${selectedKey}|${slot}|${serviceId}`,
+    );
+
     try {
       await saveBooking({
         data: {
@@ -137,7 +221,7 @@ Please confirm this appointment.`;
         },
       });
     } catch {
-      // Keep the customer moving: the WhatsApp step still confirms the booking.
+      // Existing fallback behavior preserved.
     } finally {
       setSaving(false);
     }
@@ -158,37 +242,69 @@ Please confirm this appointment.`;
     });
   }
 
-
   return (
     <section className="mx-auto page-shell py-14">
+      {/* Page Heading */}
+
       <div className="text-center">
-        <p className="font-script text-3xl text-primary">Reserve Your Seat</p>
-        <h1 className="mt-2 text-4xl">Booking Calendar</h1>
+        <p className="font-script text-3xl text-primary">
+          Reserve Your Seat
+        </p>
+
+        <h1 className="mt-2 text-4xl">
+          Booking Calendar
+        </h1>
+
         <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">
-          Pick a date and time at our Commercial Market branch, then either pay online with
-          EasyPaisa, JazzCash, bank transfer or cash — or confirm on WhatsApp. Open {SALON.hours}.
+          Choose your preferred branch, pick a date and time,
+          then either pay online with EasyPaisa, JazzCash,
+          bank transfer or cash — or confirm on WhatsApp.
+          Open {SALON.hours}.
         </p>
       </div>
 
       <div className="mt-10 grid gap-8 lg:grid-cols-[1.05fr_1fr]">
+
         {/* Calendar */}
+
         <div className="h-fit rounded-2xl border border-border bg-card p-5 md:p-7">
           <div className="flex items-center justify-between">
             <button
               type="button"
               aria-label="Previous month"
-              onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}
+              onClick={() =>
+                setCursor(
+                  new Date(
+                    cursor.getFullYear(),
+                    cursor.getMonth() - 1,
+                    1,
+                  ),
+                )
+              }
               className="inline-flex size-10 items-center justify-center rounded-full border border-border"
             >
               <ChevronLeft className="size-4" />
             </button>
+
             <h2 className="text-xl">
-              {cursor.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}
+              {cursor.toLocaleDateString("en-GB", {
+                month: "long",
+                year: "numeric",
+              })}
             </h2>
+
             <button
               type="button"
               aria-label="Next month"
-              onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}
+              onClick={() =>
+                setCursor(
+                  new Date(
+                    cursor.getFullYear(),
+                    cursor.getMonth() + 1,
+                    1,
+                  ),
+                )
+              }
               className="inline-flex size-10 items-center justify-center rounded-full border border-border"
             >
               <ChevronRight className="size-4" />
@@ -197,17 +313,21 @@ Please confirm this appointment.`;
 
           <div className="mt-5 grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground">
             {WEEKDAYS.map((w) => (
-              <div key={w} className="py-1">{w}</div>
+              <div key={w} className="py-1">
+                {w}
+              </div>
             ))}
           </div>
 
           <div className="mt-1 grid grid-cols-7 gap-1">
             {days.map((d, i) => {
               if (!d) return <div key={`e${i}`} />;
+
               const past = isPastDay(d);
               const info = dayStates(toKey(d));
               const isSelected = toKey(d) === selectedKey;
               const full = info.full;
+
               return (
                 <button
                   key={toKey(d)}
@@ -217,7 +337,13 @@ Please confirm this appointment.`;
                     setSelected(d);
                     setSlot(null);
                   }}
-                  aria-label={`${formatLongDate(d)} — ${past ? "past" : full ? "fully booked" : `${info.open} slots available`}`}
+                  aria-label={`${formatLongDate(d)} — ${
+                    past
+                      ? "past"
+                      : full
+                        ? "fully booked"
+                        : `${info.open} slots available`
+                  }`}
                   className={[
                     "relative flex aspect-square flex-col items-center justify-center rounded-xl text-sm transition-colors",
                     isSelected
@@ -228,9 +354,14 @@ Please confirm this appointment.`;
                   ].join(" ")}
                 >
                   {d.getDate()}
+
                   {!past && !full && !isSelected && (
                     <span
-                      className={`mt-1 size-1.5 rounded-full ${info.open <= 2 ? "bg-gold" : "bg-whatsapp"}`}
+                      className={`mt-1 size-1.5 rounded-full ${
+                        info.open <= 2
+                          ? "bg-gold"
+                          : "bg-whatsapp"
+                      }`}
                       aria-hidden
                     />
                   )}
@@ -241,26 +372,37 @@ Please confirm this appointment.`;
 
           <div className="mt-5 flex flex-wrap gap-4 border-t border-border pt-4 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-2">
-              <span className="size-2 rounded-full bg-whatsapp" /> Available
+              <span className="size-2 rounded-full bg-whatsapp" />
+              Available
             </span>
+
             <span className="inline-flex items-center gap-2">
-              <span className="size-2 rounded-full bg-gold" /> Filling fast
+              <span className="size-2 rounded-full bg-gold" />
+              Filling fast
             </span>
+
             <span className="inline-flex items-center gap-2">
-              <span className="size-2 rounded-full bg-muted-foreground/40" /> Fully booked
+              <span className="size-2 rounded-full bg-muted-foreground/40" />
+              Fully booked
             </span>
           </div>
 
           <div className="mt-6 border-t border-border pt-5">
             <p className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-              <CalendarDays className="size-4 text-primary" aria-hidden />
-              {formatLongDate(selected)} · {summary.open} of {TIME_SLOTS.length} slots open
+              <CalendarDays
+                className="size-4 text-primary"
+                aria-hidden
+              />
+              {formatLongDate(selected)} · {summary.open} of{" "}
+              {TIME_SLOTS.length} slots open
             </p>
+
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
               {TIME_SLOTS.map((t) => {
                 const state = slotState(selectedKey, t);
                 const disabled = state === "booked";
                 const active = slot === t;
+
                 return (
                   <button
                     key={t}
@@ -280,8 +422,13 @@ Please confirm this appointment.`;
                       <Clock className="size-4" aria-hidden />
                       {t}
                     </span>
+
                     <span className="text-xs">
-                      {disabled ? "Booked" : state === "limited" ? "1 left" : "Available"}
+                      {disabled
+                        ? "Booked"
+                        : state === "limited"
+                          ? "1 left"
+                          : "Available"}
                     </span>
                   </button>
                 );
@@ -290,13 +437,19 @@ Please confirm this appointment.`;
           </div>
         </div>
 
-        {/* Booking paths */}
+        {/* Booking Details */}
+
         <div className="rounded-2xl border border-border bg-card p-5 md:p-7">
-          <div className="grid grid-cols-2 gap-2 rounded-full bg-muted p-1" role="tablist">
-            {([
-              ["online", "Book & pay online", CreditCard],
-              ["whatsapp", "Book on WhatsApp", MessageCircle],
-            ] as const).map(([id, label, Icon]) => (
+          <div
+            className="grid grid-cols-2 gap-2 rounded-full bg-muted p-1"
+            role="tablist"
+          >
+            {(
+              [
+                ["online", "Book & pay online", CreditCard],
+                ["whatsapp", "Book on WhatsApp", MessageCircle],
+              ] as const
+            ).map(([id, label, Icon]) => (
               <button
                 key={id}
                 type="button"
@@ -305,7 +458,9 @@ Please confirm this appointment.`;
                 onClick={() => setMode(id)}
                 className={[
                   "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-3 text-sm font-medium transition-colors",
-                  mode === id ? "bg-background text-foreground shadow-soft" : "text-muted-foreground",
+                  mode === id
+                    ? "bg-background text-foreground shadow-soft"
+                    : "text-muted-foreground",
                 ].join(" ")}
               >
                 <Icon className="size-4" aria-hidden />
@@ -314,10 +469,49 @@ Please confirm this appointment.`;
             ))}
           </div>
 
-          {/* Shared details */}
+          {/* Shared Details */}
+
           <div className="mt-6 space-y-4">
+
+            {/* Branch Selection */}
+
+            <label className="block text-sm">
+              Select Salon Branch
+
+              <select
+                value={branchName}
+                onChange={(e) => setBranchName(e.target.value)}
+                className="mt-1 w-full min-h-11 rounded-xl border border-input bg-background px-4 text-sm outline-none focus:border-primary"
+              >
+                {SALON.branches.map((branch) => (
+                  <option
+                    key={branch.name}
+                    value={branch.name}
+                  >
+                    {branch.name}
+                  </option>
+                ))}
+              </select>
+
+              <span className="mt-2 block text-xs text-muted-foreground">
+                <MapPinIcon />
+                {selectedBranch.address}
+              </span>
+
+              <a
+                href={selectedBranch.mapDirections}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-flex items-center gap-1 text-xs text-primary hover:underline"
+              >
+                <Navigation className="size-3" />
+                Get branch directions
+              </a>
+            </label>
+
             <label className="block text-sm">
               Your name
+
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -325,8 +519,10 @@ Please confirm this appointment.`;
                 className="mt-1 w-full min-h-11 rounded-xl border border-input bg-background px-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/30"
               />
             </label>
+
             <label className="block text-sm">
               WhatsApp number
+
               <input
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -335,8 +531,10 @@ Please confirm this appointment.`;
                 className="mt-1 w-full min-h-11 rounded-xl border border-input bg-background px-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/30"
               />
             </label>
+
             <label className="block text-sm">
               Service
+
               <select
                 value={serviceId}
                 onChange={(e) => setServiceId(e.target.value)}
@@ -351,12 +549,17 @@ Please confirm this appointment.`;
             </label>
           </div>
 
+          {/* WhatsApp Booking */}
+
           {mode === "whatsapp" ? (
             <div className="mt-6">
               <p className="text-sm text-muted-foreground">
-                Send us your details on WhatsApp and our team replies with confirmation, usually
-                within 15 minutes during salon hours. No online payment needed.
+                Send us your details on WhatsApp and our team
+                replies with confirmation, usually within 15
+                minutes during salon hours. No online payment
+                needed.
               </p>
+
               <div className="mt-5 flex flex-wrap gap-3">
                 <a
                   href={waLink(waMessage)}
@@ -367,21 +570,27 @@ Please confirm this appointment.`;
                   <MessageCircle className="size-4" aria-hidden />
                   Confirm on WhatsApp
                 </a>
+
                 <a
-                  href={SALON.phonePrimaryHref}
+                  href={selectedBranch.phoneHref}
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-primary px-6 text-sm font-medium"
                 >
                   <Phone className="size-4" aria-hidden />
-                  Call
+                  Call Branch
                 </a>
               </div>
+
               <p className="mt-3 text-xs text-muted-foreground">
-                Slots shown are indicative — our team confirms the final timing on WhatsApp.
+                Slots shown are indicative — our team confirms
+                the final timing on WhatsApp.
               </p>
             </div>
           ) : (
             <div className="mt-6">
-              <h3 className="text-lg">Payment plan</h3>
+              <h3 className="text-lg">
+                Payment plan
+              </h3>
+
               <div className="mt-3 grid gap-2">
                 {PAYMENT_PLANS.map((p) => (
                   <button
@@ -390,21 +599,32 @@ Please confirm this appointment.`;
                     onClick={() => setPlan(p.id)}
                     className={[
                       "rounded-xl border px-4 py-3 text-left text-sm transition-colors",
-                      plan === p.id ? "border-primary bg-accent/60" : "border-border hover:border-primary",
+                      plan === p.id
+                        ? "border-primary bg-accent/60"
+                        : "border-border hover:border-primary",
                     ].join(" ")}
                   >
                     <span className="flex items-center justify-between gap-3 font-medium">
                       {p.label}
+
                       <span className="text-primary">
-                        {p.id === "onplace" ? "Rs. 0 now" : pkr(payableAmount(svc.amount, p.id))}
+                        {p.id === "onplace"
+                          ? "Rs. 0 now"
+                          : pkr(payableAmount(svc.amount, p.id))}
                       </span>
                     </span>
-                    <span className="mt-1 block text-xs text-muted-foreground">{p.description}</span>
+
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      {p.description}
+                    </span>
                   </button>
                 ))}
               </div>
 
-              <h3 className="mt-6 text-lg">Payment method</h3>
+              <h3 className="mt-6 text-lg">
+                Payment method
+              </h3>
+
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 {PAYMENT_METHODS.map((m) => (
                   <button
@@ -413,38 +633,72 @@ Please confirm this appointment.`;
                     onClick={() => setMethodId(m.id)}
                     className={[
                       "rounded-xl border px-4 py-3 text-left text-sm transition-colors",
-                      methodId === m.id ? "border-primary bg-accent/60" : "border-border hover:border-primary",
+                      methodId === m.id
+                        ? "border-primary bg-accent/60"
+                        : "border-border hover:border-primary",
                     ].join(" ")}
                   >
-                    <span className="font-medium">{m.name}</span>
-                    <span className="mt-1 block text-xs text-muted-foreground">{m.account}</span>
+                    <span className="font-medium">
+                      {m.name}
+                    </span>
+
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      {m.account}
+                    </span>
                   </button>
                 ))}
               </div>
 
               <div className="mt-4 rounded-xl bg-muted/60 p-4 text-sm">
                 <p className="inline-flex items-center gap-2 font-medium">
-                  <BadgeCheck className="size-4 text-primary" aria-hidden /> {method.name}
+                  <BadgeCheck
+                    className="size-4 text-primary"
+                    aria-hidden
+                  />
+                  {method.name}
                 </p>
-                <p className="mt-1 text-xs text-muted-foreground">{method.note}</p>
+
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {method.note}
+                </p>
+
                 <dl className="mt-3 grid gap-1 text-xs">
                   <div className="flex justify-between gap-3">
-                    <dt className="text-muted-foreground">Account</dt>
-                    <dd className="font-medium">{method.account}</dd>
-                  </div>
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-muted-foreground">Title</dt>
-                    <dd className="font-medium">{method.accountTitle}</dd>
-                  </div>
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-muted-foreground">Amount to send now</dt>
-                    <dd className="font-medium text-primary">
-                      {plan === "onplace" ? "Rs. 0 — pay at the salon" : pkr(due)}
+                    <dt className="text-muted-foreground">
+                      Account
+                    </dt>
+                    <dd className="font-medium">
+                      {method.account}
                     </dd>
                   </div>
+
                   <div className="flex justify-between gap-3">
-                    <dt className="text-muted-foreground">Balance at salon</dt>
-                    <dd className="font-medium">{pkr(svc.amount - due)}</dd>
+                    <dt className="text-muted-foreground">
+                      Title
+                    </dt>
+                    <dd className="font-medium">
+                      {method.accountTitle}
+                    </dd>
+                  </div>
+
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-muted-foreground">
+                      Amount to send now
+                    </dt>
+                    <dd className="font-medium text-primary">
+                      {plan === "onplace"
+                        ? "Rs. 0 — pay at the salon"
+                        : pkr(due)}
+                    </dd>
+                  </div>
+
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-muted-foreground">
+                      Balance at salon
+                    </dt>
+                    <dd className="font-medium">
+                      {pkr(svc.amount - due)}
+                    </dd>
                   </div>
                 </dl>
               </div>
@@ -452,6 +706,7 @@ Please confirm this appointment.`;
               {needsTx && (
                 <label className="mt-4 block text-sm">
                   Transaction ID / TID
+
                   <input
                     value={txId}
                     onChange={(e) => setTxId(e.target.value)}
@@ -461,7 +716,11 @@ Please confirm this appointment.`;
                 </label>
               )}
 
-              {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
+              {error && (
+                <p className="mt-4 text-sm text-destructive">
+                  {error}
+                </p>
+              )}
 
               <button
                 type="button"
@@ -470,19 +729,33 @@ Please confirm this appointment.`;
                 className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground transition-transform hover:scale-[1.01] disabled:opacity-60"
               >
                 <CreditCard className="size-4" aria-hidden />
+
                 {saving
                   ? "Saving booking…"
-                  : `Confirm booking · ${plan === "onplace" ? "Pay on place" : pkr(due)}`}
+                  : `Confirm booking · ${
+                      plan === "onplace"
+                        ? "Pay on place"
+                        : pkr(due)
+                    }`}
               </button>
 
               <p className="mt-3 text-xs text-muted-foreground">
-                Payments are verified manually by our team. You'll get a booking reference to share
-                on WhatsApp along with your transaction ID.
+                Payments are verified manually by our team.
+                You'll get a booking reference to share on
+                WhatsApp along with your transaction ID.
               </p>
             </div>
           )}
         </div>
       </div>
     </section>
+  );
+}
+
+function MapPinIcon() {
+  return (
+    <span className="mr-1 inline-block">
+      <Navigation className="inline size-3" aria-hidden />
+    </span>
   );
 }
