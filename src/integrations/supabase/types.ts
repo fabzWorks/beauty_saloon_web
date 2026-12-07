@@ -1,3 +1,4 @@
+
 export type Json =
   | string
   | number
@@ -7,8 +8,6 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "14.15"
   }
@@ -18,6 +17,9 @@ export type Database = {
         Row: {
           amount_due: number
           booking_date: string
+          branch_name: string | null
+          branch_address: string | null
+          branch_phone: string | null
           created_at: string
           customer_name: string
           id: string
@@ -39,6 +41,9 @@ export type Database = {
         Insert: {
           amount_due?: number
           booking_date: string
+          branch_name?: string | null
+          branch_address?: string | null
+          branch_phone?: string | null
           created_at?: string
           customer_name: string
           id?: string
@@ -60,6 +65,9 @@ export type Database = {
         Update: {
           amount_due?: number
           booking_date?: string
+          branch_name?: string | null
+          branch_address?: string | null
+          branch_phone?: string | null
           created_at?: string
           customer_name?: string
           id?: string
@@ -194,7 +202,7 @@ export type TablesUpdate<
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+  ? DatabaseWithoutInternals[DefaultSchemaWithoutInternalsSchemaName<DefaultSchemaTableNameOrOptions["schema"]>]["Tables"][TableName] extends {
       Update: infer U
     }
     ? U
@@ -206,6 +214,10 @@ export type TablesUpdate<
       ? U
       : never
     : never
+
+type DefaultSchemaWithoutInternalsSchemaName<
+  SchemaName extends keyof DatabaseWithoutInternals,
+> = SchemaName
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
@@ -236,10 +248,14 @@ export type CompositeTypes<
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  ? DatabaseWithoutInternals[PublicCompositeNameOrOptionsSchema<PublicCompositeTypeNameOrOptions["schema"]>]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
     : never
+
+type PublicCompositeNameOrOptionsSchema<
+  SchemaName extends keyof DatabaseWithoutInternals,
+> = SchemaName
 
 export const Constants = {
   public: {
