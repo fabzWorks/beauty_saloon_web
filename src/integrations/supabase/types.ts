@@ -1,3 +1,4 @@
+
 export type Json =
   | string
   | number
@@ -88,6 +89,25 @@ export type Database = {
         Relationships: [];
       };
 
+      salon_settings: {
+        Row: {
+          id: number;
+          settings: Json;
+          updated_at: string;
+        };
+        Insert: {
+          id?: number;
+          settings?: Json;
+          updated_at?: string;
+        };
+        Update: {
+          id?: number;
+          settings?: Json;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+
       services: {
         Row: {
           id: string;
@@ -143,8 +163,12 @@ export type Database = {
           name: string;
           address: string;
           phone: string;
-          phone_href: string;
-          map_directions: string;
+          phone_href: string | null;
+          map_directions: string | null;
+          whatsapp: string;
+          email: string;
+          hours: string;
+          map_embed: string;
           is_active: boolean;
           sort_order: number;
           created_at: string;
@@ -155,8 +179,12 @@ export type Database = {
           name: string;
           address: string;
           phone: string;
-          phone_href: string;
-          map_directions: string;
+          phone_href?: string | null;
+          map_directions?: string | null;
+          whatsapp?: string;
+          email?: string;
+          hours?: string;
+          map_embed?: string;
           is_active?: boolean;
           sort_order?: number;
           created_at?: string;
@@ -167,8 +195,12 @@ export type Database = {
           name?: string;
           address?: string;
           phone?: string;
-          phone_href?: string;
-          map_directions?: string;
+          phone_href?: string | null;
+          map_directions?: string | null;
+          whatsapp?: string;
+          email?: string;
+          hours?: string;
+          map_embed?: string;
           is_active?: boolean;
           sort_order?: number;
           created_at?: string;
@@ -256,7 +288,7 @@ export type Database = {
 type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
 
 type DefaultSchema = DatabaseWithoutInternals[Extract<
-  keyof Database,
+  keyof DatabaseWithoutInternals,
   "public"
 >];
 
@@ -350,12 +382,12 @@ export type Enums<
   EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    ? keyof DatabaseWithoutInternals[DefaultSchemaWithoutInternalsSchemaName<DefaultSchemaEnumNameOrOptions["schema"]>]["Enums"]
     : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
-  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  ? DatabaseWithoutInternals[DefaultSchemaWithoutInternalsSchemaName<DefaultSchemaEnumNameOrOptions["schema"]>]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
     : never;
@@ -364,11 +396,9 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
-  }
-    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never) = never,
+  CompositeTypeName extends (PublicCompositeNameOrOptionsSchema<PublicCompositeTypeNameOrOptions["schema"]> extends keyof DatabaseWithoutInternals
+      ? keyof DatabaseWithoutInternals[PublicCompositeNameOrOptionsSchema<PublicCompositeTypeNameOrOptions["schema"]>]["CompositeTypes"]
+      : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }

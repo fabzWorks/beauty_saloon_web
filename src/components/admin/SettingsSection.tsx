@@ -1,0 +1,513 @@
+
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Save,
+  Loader2,
+  Building2,
+  Phone,
+  MapPin,
+  Globe,
+  CheckCircle2,
+  ChevronDown,
+} from "lucide-react";
+
+import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
+
+type GlobalSettings = {
+  name: string;
+  owner: string;
+  social: {
+    instagram: string;
+    facebook: string;
+    tiktok: string;
+  };
+};
+
+type BranchSettings = {
+  address: string;
+  phone: string;
+  phone_href: string;
+  whatsapp: string;
+  email: string;
+  hours: string;
+  map_directions: string;
+  map_embed: string;
+};
+
+const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
+  name: "Lush Beauty Salon",
+  owner: "Hira Azhar",
+  social: {
+    instagram: "https://www.instagram.com/lushsalonofficial/",
+    facebook: "https://facebook.com/lushbeautyrawalpindi",
+    tiktok: "https://tiktok.com/@lushbeauty_rwp",
+  },
+};
+
+const DEFAULT_BRANCH_SETTINGS: BranchSettings = {
+  address: "",
+  phone: "",
+  phone_href: "",
+  whatsapp: "",
+  email: "",
+  hours: "Daily 10:00 AM – 7:00 PM",
+  map_directions: "",
+  map_embed: "",
+};
+
+const inputClass =
+  "w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10";
+
+function Field({
+  label,
+  value,
+  onChange,
+  type = "text",
+  placeholder,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  type?: string;
+  placeholder?: string;
+}) {
+  return (
+    <label className="block space-y-2">
+      <span className="text-sm font-medium text-foreground">{label}</span>
+      <input
+        type={type}
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        className={inputClass}
+      />
+    </label>
+  );
+}
+
+function SectionCard({
+  title,
+  description,
+  icon,
+  children,
+}: {
+  title: string;
+  description: string;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="overflow-hidden rounded-2xl border border-border bg-card">
+      <div className="flex items-center gap-3 border-b border-border p-5">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          {icon}
+        </div>
+        <div>
+          <h3 className="font-semibold text-foreground">{title}</h3>
+          <p className="mt-1 text-xs text-muted-foreground">{description}</p>
+        </div>
+      </div>
+
+      <div className="grid gap-4 p-5 sm:grid-cols-2">{children}</div>
+    </section>
+  );
+}
+
+export function SettingsSection() {
+  const queryClient = useQueryClient();
+
+  const [selectedBranchId, setSelectedBranchId] = useState("");
+  const [globalForm, setGlobalForm] = useState<GlobalSettings>(
+    DEFAULT_GLOBAL_SETTINGS,
+  );
+  const [branchForm, setBranchForm] = useState<BranchSettings>(
+    DEFAULT_BRANCH_SETTINGS,
+  );
+  const [saved, setSaved] = useState(false);
+
+  // Load all branches
+  const {
+    data: branches = [],
+    isLoading: branchesLoading,
+    error: branchesError,
+  } = useQuery({
+    queryKey: ["admin-settings-branches"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("branches")
+        .select("*")
+        .order("sort_order", { ascending: true });
+
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  // Load common salon settings
+  const {
+    data: settingsData,
+    isLoading: settingsLoading,
+    error: settingsError,
+  } = useQuery({
+    queryKey: ["admin-salon-settings"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("salon_settings")
+        .select("settings")
+        .eq("id", 1)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data?.settings;
+    },
+  });
+
+  // Select first branch automatically
+  useEffect(() => {
+    if (branches.length > 0 && !selectedBranchId) {
+      setSelectedBranchId(branches[0].id);
+    }
+  }, [branches, selectedBranchId]);
+
+  // Load common settings into form
+  useEffect(() => {
+    if (
+      settingsData &&
+      typeof settingsData === "object" &&
+      !Array.isArray(settingsData)
+    ) {
+      const settings = settingsData as Partial<GlobalSettings>;
+
+      setGlobalForm({
+        ...DEFAULT_GLOBAL_SETTINGS,
+        ...settings,
+        social: {
+          ...DEFAULT_GLOBAL_SETTINGS.social,
+          ...(settings.social ?? {}),
+        },
+      });
+    }
+  }, [settingsData]);
+
+  // Load selected branch settings
+  useEffect(() => {
+    const branch = branches.find((item) => item.id === selectedBranchId);
+
+    if (!branch) return;
+
+    setBranchForm({
+      address: branch.address ?? "",
+      phone: branch.phone ?? "",
+      phone_href: branch.phone_href ?? "",
+      whatsapp: branch.whatsapp ?? "",
+      email: branch.email ?? "",
+      hours: branch.hours ?? "Daily 10:00 AM – 7:00 PM",
+      map_directions: branch.map_directions ?? "",
+      map_embed: branch.map_embed ?? "",
+    });
+
+    setSaved(false);
+  }, [branches, selectedBranchId]);
+
+  const updateGlobal = (key: "name" | "owner", value: string) => {
+    setSaved(false);
+    setGlobalForm((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const updateSocial = (
+    key: keyof GlobalSettings["social"],
+    value: string,
+  ) => {
+    setSaved(false);
+    setGlobalForm((prev) => ({
+      ...prev,
+      social: {
+        ...prev.social,
+        [key]: value,
+      },
+    }));
+  };
+
+  const updateBranch = (key: keyof BranchSettings, value: string) => {
+    setSaved(false);
+    setBranchForm((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedBranchId) {
+        throw new Error("Please select a branch first.");
+      }
+
+      // Save selected branch only
+      const { error: branchError } = await supabase
+        .from("branches")
+        .update({
+          address: branchForm.address,
+          phone: branchForm.phone,
+          phone_href: branchForm.phone_href,
+          whatsapp: branchForm.whatsapp,
+          email: branchForm.email,
+          hours: branchForm.hours,
+          map_directions: branchForm.map_directions,
+          map_embed: branchForm.map_embed,
+        })
+        .eq("id", selectedBranchId);
+
+      if (branchError) throw branchError;
+
+      // Save common salon information
+      const { error: settingsError } = await supabase
+        .from("salon_settings")
+        .upsert(
+          {
+            id: 1,
+            settings: globalForm as unknown as Json,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "id" },
+        );
+
+      if (settingsError) throw settingsError;
+    },
+
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["admin-settings-branches"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["admin-branches"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["admin-salon-settings"],
+        }),
+      ]);
+
+      setSaved(true);
+    },
+  });
+
+  if (branchesLoading || settingsLoading) {
+    return (
+      <div className="flex min-h-60 items-center justify-center">
+        <Loader2 className="h-7 w-7 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (branchesError || settingsError) {
+    return (
+      <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive">
+        Could not load settings:{" "}
+        {(branchesError || settingsError as Error)?.message}
+      </div>
+    );
+  }
+
+  if (branches.length === 0) {
+    return (
+      <div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
+        No branches found. Please add a branch from the Branches section first.
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h2 className="text-2xl font-bold text-foreground">
+            Salon Settings
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Manage common salon information and individual branch settings.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => saveMutation.mutate()}
+          disabled={saveMutation.isPending || !selectedBranchId}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {saveMutation.isPending ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Save className="h-4 w-4" />
+          )}
+          {saveMutation.isPending ? "Saving..." : "Save Changes"}
+        </button>
+      </div>
+
+      {saved && (
+        <div className="flex items-center gap-2 rounded-xl border border-green-500/30 bg-green-500/10 p-3 text-sm text-green-700">
+          <CheckCircle2 className="h-5 w-5" />
+          Settings saved successfully.
+        </div>
+      )}
+
+      {saveMutation.isError && (
+        <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+          Save failed: {saveMutation.error.message}
+        </div>
+      )}
+
+      {/* Branch selector */}
+      <section className="rounded-2xl border border-border bg-card p-5">
+        <div className="mb-3 flex items-center gap-2">
+          <Building2 className="h-5 w-5 text-primary" />
+          <h3 className="font-semibold text-foreground">Select Branch</h3>
+        </div>
+
+        <div className="relative">
+          <select
+            value={selectedBranchId}
+            onChange={(e) => setSelectedBranchId(e.target.value)}
+            className={`${inputClass} appearance-none pr-10`}
+          >
+            {branches.map((branch) => (
+              <option key={branch.id} value={branch.id}>
+                {branch.name}
+                {!branch.is_active ? " (Inactive)" : ""}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        </div>
+
+        <p className="mt-2 text-xs text-muted-foreground">
+          Changes below will apply only to the selected branch.
+        </p>
+      </section>
+
+      {/* Common salon information */}
+      <SectionCard
+        title="Salon Information"
+        description="These details are common to all branches."
+        icon={<Building2 className="h-5 w-5" />}
+      >
+        <Field
+          label="Salon Name"
+          value={globalForm.name}
+          onChange={(v) => updateGlobal("name", v)}
+        />
+        <Field
+          label="Owner Name"
+          value={globalForm.owner}
+          onChange={(v) => updateGlobal("owner", v)}
+        />
+      </SectionCard>
+
+      {/* Selected branch contact details */}
+      <SectionCard
+        title="Branch Contact Information"
+        description="Contact details for the selected branch."
+        icon={<Phone className="h-5 w-5" />}
+      >
+        <Field
+          label="Phone Number"
+          value={branchForm.phone}
+          onChange={(v) => updateBranch("phone", v)}
+        />
+        <Field
+          label="Phone Link"
+          value={branchForm.phone_href}
+          onChange={(v) => updateBranch("phone_href", v)}
+          placeholder="tel:+923001234567"
+        />
+        <Field
+          label="WhatsApp Number (country code)"
+          value={branchForm.whatsapp}
+          onChange={(v) => updateBranch("whatsapp", v)}
+          placeholder="923001234567"
+        />
+        <Field
+          label="Email Address"
+          type="email"
+          value={branchForm.email}
+          onChange={(v) => updateBranch("email", v)}
+        />
+        <div className="sm:col-span-2">
+          <label className="block space-y-2">
+            <span className="text-sm font-medium text-foreground">
+              Full Address
+            </span>
+            <textarea
+              rows={3}
+              value={branchForm.address}
+              onChange={(e) => updateBranch("address", e.target.value)}
+              className={inputClass}
+            />
+          </label>
+        </div>
+      </SectionCard>
+
+      {/* Branch location and timing */}
+      <SectionCard
+        title="Location & Timing"
+        description="Map links and opening hours for this branch."
+        icon={<MapPin className="h-5 w-5" />}
+      >
+        <Field
+          label="Opening Hours"
+          value={branchForm.hours}
+          onChange={(v) => updateBranch("hours", v)}
+        />
+        <Field
+          label="Google Maps Directions URL"
+          value={branchForm.map_directions}
+          onChange={(v) => updateBranch("map_directions", v)}
+        />
+        <div className="sm:col-span-2">
+          <Field
+            label="Google Maps Embed URL"
+            value={branchForm.map_embed}
+            onChange={(v) => updateBranch("map_embed", v)}
+          />
+        </div>
+      </SectionCard>
+
+      {/* Common social media */}
+      <SectionCard
+        title="Social Media"
+        description="These social links are common to all branches."
+        icon={<Globe className="h-5 w-5" />}
+      >
+        <Field
+          label="Instagram URL"
+          value={globalForm.social.instagram}
+          onChange={(v) => updateSocial("instagram", v)}
+        />
+        <Field
+          label="Facebook URL"
+          value={globalForm.social.facebook}
+          onChange={(v) => updateSocial("facebook", v)}
+        />
+        <Field
+          label="TikTok URL"
+          value={globalForm.social.tiktok}
+          onChange={(v) => updateSocial("tiktok", v)}
+        />
+      </SectionCard>
+
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={() => saveMutation.mutate()}
+          disabled={saveMutation.isPending || !selectedBranchId}
+          className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
+        >
+          {saveMutation.isPending ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Save className="h-4 w-4" />
+          )}
+          {saveMutation.isPending ? "Saving..." : "Save Changes"}
+        </button>
+      </div>
+    </div>
+  );
+}

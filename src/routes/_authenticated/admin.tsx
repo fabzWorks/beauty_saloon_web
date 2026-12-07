@@ -2,6 +2,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ServicesSection } from "@/components/admin/ServicesSection";
+import { BranchesSection } from "@/components/admin/BranchesSection";
+import { CustomersSection } from "@/components/admin/CustomersSection";
+import { SettingsSection } from "@/components/admin/SettingsSection";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -442,12 +445,10 @@ function AdminPage() {
           )}
 
 {section === "services" && <ServicesSection />}
+{section === "branches" && <BranchesSection />}
+{section === "customers" && <CustomersSection />}
+{section === "settings" && <SettingsSection />}
 
-{(section === "branches" ||
-  section === "customers" ||
-  section === "settings") && (
-  <ComingSoonSection section={section} />
-)}
 
         </main>
       </div>
