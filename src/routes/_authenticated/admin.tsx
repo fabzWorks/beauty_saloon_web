@@ -10,6 +10,7 @@ import { BranchesSection } from "@/components/admin/BranchesSection";
 import { CustomersSection } from "@/components/admin/CustomersSection";
 import { BridalPackagesSection } from "@/components/admin/BridalPackagesSection";
 import { SettingsSection } from "@/components/admin/SettingsSection";
+import { NotificationsSection } from "@/components/admin/NotificationsSection";
 import {
   useMutation,
   useQuery,
@@ -44,6 +45,7 @@ import {
   TrendingUp,
   CalendarCheck,
   AlertCircle,
+  Bell,
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -67,6 +69,7 @@ import {
 } from "@/lib/wa-templates";
 import { waLink } from "@/lib/salon";
 import { NotificationsBell } from "@/components/site/NotificationsBell";
+import type { AppNotification } from "@/lib/notifications";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -108,7 +111,8 @@ type AdminSection =
   | "customers"
   | "expenses"
   | "monthly-analytics"
-  | "settings";
+  | "settings"
+  | "notifications";
 
 type BookingUpdateVariables = {
   id: string;
@@ -132,11 +136,8 @@ const NAV_ITEMS: {
   { id: "bookings", label: "Bookings", icon: CalendarDays },
   { id: "services", label: "Services", icon: Scissors },
   { id: "bridal-events", label: "Bridal & Events", icon: Gem },
-  {
-    id: "expenses",
-    label: "Expenses & Profit",
-    icon: Wallet,
-  },
+  { id: "notifications", label: "Notifications", icon: Bell },
+  { id: "expenses", label: "Expenses & Profit", icon: Wallet },
   { id: "monthly-analytics", label: "Monthly Analytics", icon: TrendingUp },
   { id: "branches", label: "Branches", icon: MapPin },
   { id: "customers", label: "Customers", icon: Users },
@@ -158,6 +159,14 @@ function AdminPage() {
   const [filter, setFilter] = useState<"all" | BookingStatus>("all");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+
+  const [selectedBookingId, setSelectedBookingId] =
+    useState<string | null>(null);
+
+  const [selectedCustomerId, setSelectedCustomerId] =
+    useState<string | null>(null);
+
+  const [customerOpenKey, setCustomerOpenKey] = useState(0);
 
   const [showTemplates, setShowTemplates] = useState(false);
   const [templates, setTemplates] =
@@ -230,8 +239,42 @@ function AdminPage() {
   }
 
   function openSection(nextSection: AdminSection) {
+    if (nextSection !== "bookings") {
+      setSelectedBookingId(null);
+    }
+
+    if (nextSection !== "customers") {
+      setSelectedCustomerId(null);
+    }
+
     setSection(nextSection);
     setSidebarOpen(false);
+  }
+
+  function handleOpenNotification(notification: AppNotification) {
+    if (notification.bookingId) {
+      setSelectedBookingId(notification.bookingId);
+      setSelectedCustomerId(null);
+
+      setQuery("");
+      setFilter("all");
+      setFrom("");
+      setTo("");
+
+      openSection("bookings");
+      return;
+    }
+
+    if (notification.customerId) {
+      setSelectedCustomerId(notification.customerId);
+      setSelectedBookingId(null);
+      setCustomerOpenKey((current) => current + 1);
+
+      openSection("customers");
+      return;
+    }
+
+    openSection("notifications");
   }
 
   if (adminQuery.isLoading) {
@@ -319,7 +362,9 @@ function AdminPage() {
 
             <div className="flex items-center gap-2">
               <div className="rounded-full bg-white/10 p-2">
-                <NotificationsBell />
+                <NotificationsBell
+                  onOpenNotification={handleOpenNotification}
+                />
               </div>
 
               <button
@@ -472,6 +517,7 @@ function AdminPage() {
                 )
               }
               mutation={mutation}
+              selectedBookingId={selectedBookingId}
             />
           )}
 
@@ -483,7 +529,18 @@ function AdminPage() {
 
           {section === "expenses" && <ExpensesSection />}
 
-          {section === "customers" && <CustomersSection />}
+          {section === "customers" && (
+            <CustomersSection
+              key={customerOpenKey}
+              initialCustomerId={selectedCustomerId}
+            />
+          )}
+
+          {section === "notifications" && (
+            <NotificationsSection
+              onOpenNotification={handleOpenNotification}
+            />
+          )}
 
           {section === "monthly-analytics" && (
             <MonthlyAnalyticsSection
@@ -720,6 +777,7 @@ function BookingsSection({
   onResetTemplates,
   onExport,
   mutation,
+  selectedBookingId,
 }: {
   bookings: BookingRow[];
   allBookings: BookingRow[];
@@ -753,7 +811,21 @@ function BookingsSection({
   onResetTemplates: () => void;
   onExport: () => void;
   mutation: BookingMutation;
+  selectedBookingId: string | null;
 }) {
+  useEffect(() => {
+    if (!selectedBookingId || loading) return;
+
+    const element = document.getElementById(
+      `booking-${selectedBookingId}`,
+    );
+
+    element?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }, [selectedBookingId, loading, bookings]);
+
   return (
     <div className="mx-auto max-w-[1400px]">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -960,6 +1032,7 @@ function BookingsSection({
               key={booking.id}
               booking={booking}
               template={templates[booking.status]}
+              selected={booking.id === selectedBookingId}
               busy={
                 mutation.isPending &&
                 mutation.variables?.id === booking.id
@@ -979,11 +1052,13 @@ function BookingCard({
   booking,
   template,
   busy,
+  selected,
   onUpdate,
 }: {
   booking: BookingRow;
   template: string;
   busy: boolean;
+  selected: boolean;
   onUpdate: (vars: {
     status?: BookingStatus;
     whatsappSent?: boolean;
@@ -995,7 +1070,14 @@ function BookingCard({
   );
 
   return (
-    <article className="rounded-2xl border border-[#E9EDE8] bg-white p-5 shadow-sm md:p-6">
+    <article
+      id={`booking-${booking.id}`}
+      className={`rounded-2xl border bg-white p-5 shadow-sm transition md:p-6 ${
+        selected
+          ? "border-[#29483D] ring-2 ring-[#29483D]/30"
+          : "border-[#E9EDE8]"
+      }`}
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-3">

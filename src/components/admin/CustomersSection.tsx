@@ -1,4 +1,5 @@
-import { useState } from "react";
+
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Plus,
@@ -27,13 +28,19 @@ type CustomerForm = {
 
 type ModalType = "add" | "edit" | "view" | null;
 
+type CustomersSectionProps = {
+  initialCustomerId?: string | null;
+};
+
 const EMPTY_FORM: CustomerForm = {
   name: "",
   phone: "",
   notes: "",
 };
 
-export function CustomersSection() {
+export function CustomersSection({
+  initialCustomerId,
+}: CustomersSectionProps) {
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState("");
@@ -41,6 +48,8 @@ export function CustomersSection() {
   const [selectedCustomer, setSelectedCustomer] =
     useState<Customer | null>(null);
   const [form, setForm] = useState<CustomerForm>(EMPTY_FORM);
+
+  const openedCustomerId = useRef<string | null>(null);
 
   const customersQuery = useQuery({
     queryKey: ["admin-customers"],
@@ -54,6 +63,28 @@ export function CustomersSection() {
       return data as Customer[];
     },
   });
+
+  // Open customer details when navigated from a notification.
+  useEffect(() => {
+    if (!initialCustomerId) {
+      openedCustomerId.current = null;
+      return;
+    }
+
+    if (!customersQuery.data) return;
+
+    if (openedCustomerId.current === initialCustomerId) return;
+
+    const customer = customersQuery.data.find(
+      (item) => item.id === initialCustomerId
+    );
+
+    if (customer) {
+      openedCustomerId.current = initialCustomerId;
+      setSelectedCustomer(customer);
+      setModal("view");
+    }
+  }, [initialCustomerId, customersQuery.data]);
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -82,6 +113,7 @@ export function CustomersSection() {
       await queryClient.invalidateQueries({
         queryKey: ["admin-customers"],
       });
+
       setModal(null);
       setSelectedCustomer(null);
       setForm(EMPTY_FORM);
@@ -126,11 +158,13 @@ export function CustomersSection() {
 
   function openEditModal(customer: Customer) {
     setSelectedCustomer(customer);
+
     setForm({
       name: customer.name,
       phone: customer.phone,
       notes: customer.notes ?? "",
     });
+
     saveMutation.reset();
     setModal("edit");
   }
@@ -157,7 +191,7 @@ export function CustomersSection() {
 
   function handleDelete(customer: Customer) {
     const confirmed = window.confirm(
-      `Are you sure you want to delete ${customer.name}?`,
+      `Are you sure you want to delete ${customer.name}?`
     );
 
     if (confirmed) {

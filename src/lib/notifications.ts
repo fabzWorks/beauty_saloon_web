@@ -3,10 +3,16 @@ import { supabase } from "@/integrations/supabase/client";
 
 export const NOTIFICATIONS_CONFIG = {
   enabled: true,
-  pollSeconds: Number(import.meta.env["VITE_NOTIFICATIONS_POLL_SECONDS"] ?? 30) || 30,
+  pollSeconds:
+    Number(import.meta.env["VITE_NOTIFICATIONS_POLL_SECONDS"] ?? 30) || 30,
 };
 
-export type NotificationKind = "booking" | "payment" | "reminder" | "system";
+export type NotificationKind =
+  | "booking"
+  | "payment"
+  | "reminder"
+  | "customer"
+  | "system";
 
 export type AppNotification = {
   id: string;
@@ -15,6 +21,8 @@ export type AppNotification = {
   body: string;
   createdAt: string;
   read: boolean;
+  bookingId: string | null;
+  customerId: string | null;
 };
 
 type NotificationRow = {
@@ -24,23 +32,35 @@ type NotificationRow = {
   type: string;
   is_read: boolean;
   created_at: string;
+  booking_id: string | null;
+  customer_id: string | null;
 };
 
 const mapNotification = (row: NotificationRow): AppNotification => ({
   id: row.id,
-  kind: ["booking", "payment", "reminder", "system"].includes(row.type)
+  kind: [
+    "booking",
+    "payment",
+    "reminder",
+    "customer",
+    "system",
+  ].includes(row.type)
     ? (row.type as NotificationKind)
     : "system",
   title: row.title,
   body: row.message,
   createdAt: row.created_at,
   read: row.is_read,
+  bookingId: row.booking_id,
+  customerId: row.customer_id,
 });
 
 export async function fetchNotifications(): Promise<AppNotification[]> {
   const { data, error } = await supabase
     .from("notifications")
-    .select("id, title, message, type, is_read, created_at")
+    .select(
+      "id, title, message, type, is_read, created_at, booking_id, customer_id"
+    )
     .order("created_at", { ascending: false })
     .limit(50);
 
@@ -54,7 +74,9 @@ export async function fetchNotifications(): Promise<AppNotification[]> {
   );
 }
 
-export async function markNotificationRead(id: string): Promise<boolean> {
+export async function markNotificationRead(
+  id: string
+): Promise<boolean> {
   const { error } = await supabase
     .from("notifications")
     .update({ is_read: true })

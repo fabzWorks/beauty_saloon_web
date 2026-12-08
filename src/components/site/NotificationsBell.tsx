@@ -7,6 +7,8 @@ import {
   CreditCard,
   Info,
   Clock,
+  Users,
+  ChevronRight,
 } from "lucide-react";
 
 import {
@@ -23,10 +25,17 @@ const ICONS: Record<NotificationKind, typeof Bell> = {
   booking: CalendarCheck,
   payment: CreditCard,
   reminder: Clock,
+  customer: Users,
   system: Info,
 };
 
-export function NotificationsBell() {
+type NotificationsBellProps = {
+  onOpenNotification?: (notification: AppNotification) => void;
+};
+
+export function NotificationsBell({
+  onOpenNotification,
+}: NotificationsBellProps) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
@@ -35,12 +44,6 @@ export function NotificationsBell() {
   const wrapRef = useRef<HTMLDivElement>(null);
 
   // Database se notifications load karna
-  const load = async () => {
-    const data = await fetchNotifications();
-    setItems(data);
-    setLoading(false);
-  };
-
   useEffect(() => {
     let alive = true;
 
@@ -126,6 +129,19 @@ export function NotificationsBell() {
     }
   };
 
+  // Notification click par related details open karna
+  const handleNotificationClick = async (
+    notification: AppNotification
+  ) => {
+    if (!notification.read) {
+      await markRead(notification.id);
+    }
+
+    setOpen(false);
+
+    onOpenNotification?.(notification);
+  };
+
   return (
     <div className="relative" ref={wrapRef}>
       <button
@@ -148,7 +164,12 @@ export function NotificationsBell() {
       {open && (
         <div className="absolute right-0 z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border bg-card shadow-lg">
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
-            <p className="text-sm font-medium">Notifications</p>
+            <div>
+              <p className="text-sm font-medium">Notifications</p>
+              <p className="text-[11px] text-muted-foreground">
+                {unread} unread notifications
+              </p>
+            </div>
 
             <button
               type="button"
@@ -161,13 +182,14 @@ export function NotificationsBell() {
             </button>
           </div>
 
-          <ul className="max-h-80 divide-y divide-border overflow-y-auto">
+          <ul className="max-h-96 divide-y divide-border overflow-y-auto">
             {loading ? (
               <li className="px-4 py-8 text-center text-sm text-muted-foreground">
                 Loading notifications...
               </li>
             ) : items.length === 0 ? (
               <li className="px-4 py-8 text-center text-sm text-muted-foreground">
+                <Bell className="mx-auto mb-2 size-7 opacity-40" />
                 No notifications yet.
               </li>
             ) : (
@@ -178,35 +200,47 @@ export function NotificationsBell() {
                   <li key={notification.id}>
                     <button
                       type="button"
-                      onClick={() => void markRead(notification.id)}
-                      className={`flex w-full gap-3 px-4 py-3 text-left transition-colors hover:bg-accent/40 ${
-                        notification.read ? "opacity-70" : ""
+                      onClick={() =>
+                        void handleNotificationClick(notification)
+                      }
+                      className={`group flex w-full gap-3 px-4 py-3 text-left transition-colors hover:bg-accent/50 ${
+                        notification.read ? "opacity-70" : "bg-primary/[0.03]"
                       }`}
                     >
-                      <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
+                      <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10">
                         <Icon
                           className="size-4 text-primary"
                           aria-hidden
                         />
                       </span>
 
-                      <span className="min-w-0">
+                      <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
                           <span className="truncate text-sm font-medium">
                             {notification.title}
                           </span>
 
                           {!notification.read && (
-                            <span className="size-1.5 shrink-0 rounded-full bg-primary" aria-hidden />
+                            <span
+                              className="size-1.5 shrink-0 rounded-full bg-primary"
+                              aria-label="Unread"
+                            />
                           )}
                         </span>
 
-                        <span className="mt-0.5 block text-xs text-muted-foreground">
+                        <span className="mt-1 block text-xs leading-5 text-muted-foreground">
                           {notification.body}
                         </span>
 
-                        <span className="mt-1 block text-[11px] text-muted-foreground">
-                          {timeAgo(notification.createdAt)}
+                        <span className="mt-2 flex items-center justify-between">
+                          <span className="text-[11px] text-muted-foreground">
+                            {timeAgo(notification.createdAt)}
+                          </span>
+
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-primary opacity-0 transition group-hover:opacity-100">
+                            View details
+                            <ChevronRight className="size-3" />
+                          </span>
                         </span>
                       </span>
                     </button>
@@ -215,6 +249,12 @@ export function NotificationsBell() {
               })
             )}
           </ul>
+
+          <div className="border-t border-border px-4 py-3 text-center">
+            <p className="text-[11px] text-muted-foreground">
+              Showing latest {items.length} notifications
+            </p>
+          </div>
         </div>
       )}
     </div>
