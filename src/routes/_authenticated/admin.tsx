@@ -2,13 +2,23 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ServicesSection } from "@/components/admin/ServicesSection";
+import { MonthlyAnalyticsSection } from "@/components/admin/MonthlyAnalyticsSection";
+import { ExpensesSection } from "@/components/admin/ExpensesSection";
+import { AppointmentCalendar } from "@/components/admin/AppointmentCalendar";
+import { DashboardInsights } from "@/components/admin/DashboardInsights";
 import { BranchesSection } from "@/components/admin/BranchesSection";
 import { CustomersSection } from "@/components/admin/CustomersSection";
 import { BridalPackagesSection } from "@/components/admin/BridalPackagesSection";
 import { SettingsSection } from "@/components/admin/SettingsSection";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseMutationResult,
+} from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import {
+  Wallet,
   CalendarDays,
   CheckCircle2,
   Clock,
@@ -96,7 +106,22 @@ type AdminSection =
   | "bridal-events"
   | "branches"
   | "customers"
+  | "expenses"
+  | "monthly-analytics"
   | "settings";
+
+type BookingUpdateVariables = {
+  id: string;
+  status?: BookingStatus;
+  whatsappSent?: boolean;
+};
+
+type BookingMutation = UseMutationResult<
+  Awaited<ReturnType<typeof updateBooking>>,
+  Error,
+  BookingUpdateVariables,
+  unknown
+>;
 
 const NAV_ITEMS: {
   id: AdminSection;
@@ -107,6 +132,12 @@ const NAV_ITEMS: {
   { id: "bookings", label: "Bookings", icon: CalendarDays },
   { id: "services", label: "Services", icon: Scissors },
   { id: "bridal-events", label: "Bridal & Events", icon: Gem },
+  {
+    id: "expenses",
+    label: "Expenses & Profit",
+    icon: Wallet,
+  },
+  { id: "monthly-analytics", label: "Monthly Analytics", icon: TrendingUp },
   { id: "branches", label: "Branches", icon: MapPin },
   { id: "customers", label: "Customers", icon: Users },
   { id: "settings", label: "Settings", icon: Settings },
@@ -150,12 +181,12 @@ function AdminPage() {
     enabled: isAdmin,
   });
 
-  const mutation = useMutation({
-    mutationFn: (vars: {
-      id: string;
-      status?: BookingStatus;
-      whatsappSent?: boolean;
-    }) => saveBooking({ data: vars }),
+  const mutation = useMutation<
+    Awaited<ReturnType<typeof updateBooking>>,
+    Error,
+    BookingUpdateVariables
+  >({
+    mutationFn: (vars) => saveBooking({ data: vars }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bookings"] });
     },
@@ -243,7 +274,6 @@ function AdminPage() {
 
   return (
     <div className="min-h-screen bg-[#F7F8F6] text-[#26352F]">
-      {/* ADMIN HEADER */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#203C32] text-white shadow-sm">
         <div className="flex h-[72px] items-center justify-between px-4 md:px-7">
           <div className="flex items-center gap-3">
@@ -315,7 +345,6 @@ function AdminPage() {
       </header>
 
       <div className="flex min-h-[calc(100vh-72px)]">
-        {/* MOBILE SIDEBAR BACKDROP */}
         {sidebarOpen && (
           <button
             type="button"
@@ -325,7 +354,6 @@ function AdminPage() {
           />
         )}
 
-        {/* SIDEBAR */}
         <aside
           className={`fixed bottom-0 left-0 top-[72px] z-30 flex w-[260px] flex-col border-r border-[#E8EBE6] bg-white transition-transform duration-200 lg:sticky lg:top-[72px] lg:h-[calc(100vh-72px)] lg:translate-x-0 ${
             sidebarOpen ? "translate-x-0" : "-translate-x-full"
@@ -391,7 +419,6 @@ function AdminPage() {
           </div>
         </aside>
 
-        {/* MAIN CONTENT */}
         <main className="min-w-0 flex-1 px-4 py-7 md:px-7 md:py-9 lg:px-10">
           {section === "dashboard" && (
             <DashboardSection
@@ -454,7 +481,16 @@ function AdminPage() {
 
           {section === "branches" && <BranchesSection />}
 
+          {section === "expenses" && <ExpensesSection />}
+
           {section === "customers" && <CustomersSection />}
+
+          {section === "monthly-analytics" && (
+            <MonthlyAnalyticsSection
+              bookings={bookings}
+              loading={bookingsQuery.isLoading}
+            />
+          )}
 
           {section === "settings" && <SettingsSection />}
         </main>
@@ -568,6 +604,15 @@ function DashboardSection({
           );
         })}
       </div>
+
+      <DashboardInsights
+        bookings={bookings}
+        loading={loading}
+        onOpenBookings={onOpenBookings}
+        onOpenPending={() => onFilter("pending")}
+      />
+
+      <AppointmentCalendar bookings={bookings} loading={loading} />
 
       <div className="mt-8 rounded-2xl border border-[#E9EDE8] bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF0EC] px-5 py-5 md:px-7">
@@ -707,7 +752,7 @@ function BookingsSection({
   onSaveTemplates: () => void;
   onResetTemplates: () => void;
   onExport: () => void;
-  mutation: ReturnType<typeof useMutation>;
+  mutation: BookingMutation;
 }) {
   return (
     <div className="mx-auto max-w-[1400px]">
@@ -926,68 +971,6 @@ function BookingsSection({
           ))}
         </div>
       )}
-    </div>
-  );
-}
-
-function ComingSoonSection({
-  section,
-}: {
-  section: Exclude<
-    AdminSection,
-    "dashboard" | "bookings" | "bridal-events"
-  >;
-}) {
-  const details = {
-    services: {
-      title: "Services Management",
-      description: "Manage salon services, prices and service details.",
-      icon: Scissors,
-    },
-    branches: {
-      title: "Branches Management",
-      description: "Manage salon branches and their contact information.",
-      icon: MapPin,
-    },
-    customers: {
-      title: "Customers",
-      description: "View and manage your salon customers.",
-      icon: Users,
-    },
-    settings: {
-      title: "Settings",
-      description: "Manage your salon dashboard settings.",
-      icon: Settings,
-    },
-  };
-
-  const item = details[section];
-  const Icon = item.icon;
-
-  return (
-    <div className="mx-auto max-w-[1400px]">
-      <p className="text-sm font-medium text-[#9A8B70]">
-        Administration
-      </p>
-
-      <h1 className="mt-1 text-3xl font-semibold text-[#29483D]">
-        {item.title}
-      </h1>
-
-      <div className="mt-8 rounded-2xl border border-[#E9EDE8] bg-white px-6 py-16 text-center shadow-sm">
-        <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-[#EAF0EB] text-[#29483D]">
-          <Icon className="size-7" />
-        </div>
-
-        <h2 className="mt-5 text-xl font-semibold text-[#29483D]">
-          Coming Soon
-        </h2>
-
-        <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#89938C]">
-          {item.description} This section will be available in a future
-          update.
-        </p>
-      </div>
     </div>
   );
 }

@@ -390,6 +390,43 @@ export type Database = {
         };
         Relationships: [];
       };
+
+      notifications: {
+        Row: {
+          id: string;
+          recipient_id: string;
+          title: string;
+          message: string;
+          type: string;
+          booking_id: string | null;
+          customer_id: string | null;
+          is_read: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          recipient_id: string;
+          title: string;
+          message: string;
+          type?: string;
+          booking_id?: string | null;
+          customer_id?: string | null;
+          is_read?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          recipient_id?: string;
+          title?: string;
+          message?: string;
+          type?: string;
+          booking_id?: string | null;
+          customer_id?: string | null;
+          is_read?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
 
     Views: {
@@ -428,35 +465,29 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
-  }
-    ? keyof (
-        DatabaseWithoutInternals[
-          DefaultSchemaWithoutInternalsSchemaName<
-            DefaultSchemaTableNameOrOptions["schema"]
-          >
-        ]["Tables"] &
+  TableName extends (
+    DefaultSchemaTableNameOrOptions extends {
+      schema: keyof DatabaseWithoutInternals;
+    }
+      ? keyof (
           DatabaseWithoutInternals[
-            DefaultSchemaWithoutInternalsSchemaName<
+            DefaultSchemaTableNameOrOptions["schema"]
+          ]["Tables"] &
+            DatabaseWithoutInternals[
               DefaultSchemaTableNameOrOptions["schema"]
-            >
-          ]["Views"]
-      )
-    : never) = never,
+            ]["Views"]
+        )
+      : never
+  ) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
   ? (
       DatabaseWithoutInternals[
-        DefaultSchemaWithoutInternalsSchemaName<
-          DefaultSchemaTableNameOrOptions["schema"]
-        >
+        DefaultSchemaTableNameOrOptions["schema"]
       ]["Tables"] &
         DatabaseWithoutInternals[
-          DefaultSchemaWithoutInternalsSchemaName<
-            DefaultSchemaTableNameOrOptions["schema"]
-          >
+          DefaultSchemaTableNameOrOptions["schema"]
         ]["Views"]
     )[TableName] extends {
       Row: infer R;
@@ -477,22 +508,20 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
-  }
-    ? keyof DatabaseWithoutInternals[
-        DefaultSchemaWithoutInternalsSchemaName<
+  TableName extends (
+    DefaultSchemaTableNameOrOptions extends {
+      schema: keyof DatabaseWithoutInternals;
+    }
+      ? keyof DatabaseWithoutInternals[
           DefaultSchemaTableNameOrOptions["schema"]
-        >
-      ]["Tables"]
-    : never) = never,
+        ]["Tables"]
+      : never
+  ) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[
-      DefaultSchemaWithoutInternalsSchemaName<
-        DefaultSchemaTableNameOrOptions["schema"]
-      >
+      DefaultSchemaTableNameOrOptions["schema"]
     ]["Tables"][TableName] extends {
       Insert: infer I;
     }
@@ -510,22 +539,20 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
-  }
-    ? keyof DatabaseWithoutInternals[
-        DefaultSchemaWithoutInternalsSchemaName<
+  TableName extends (
+    DefaultSchemaTableNameOrOptions extends {
+      schema: keyof DatabaseWithoutInternals;
+    }
+      ? keyof DatabaseWithoutInternals[
           DefaultSchemaTableNameOrOptions["schema"]
-        >
-      ]["Tables"]
-    : never) = never,
+        ]["Tables"]
+      : never
+  ) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[
-      DefaultSchemaWithoutInternalsSchemaName<
-        DefaultSchemaTableNameOrOptions["schema"]
-      >
+      DefaultSchemaTableNameOrOptions["schema"]
     ]["Tables"][TableName] extends {
       Update: infer U;
     }
@@ -539,30 +566,24 @@ export type TablesUpdate<
       : never
     : never;
 
-type DefaultSchemaWithoutInternalsSchemaName<
-  SchemaName extends keyof DatabaseWithoutInternals,
-> = SchemaName;
-
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
-  }
-    ? keyof DatabaseWithoutInternals[
-        DefaultSchemaWithoutInternalsSchemaName<
+  EnumName extends (
+    DefaultSchemaEnumNameOrOptions extends {
+      schema: keyof DatabaseWithoutInternals;
+    }
+      ? keyof DatabaseWithoutInternals[
           DefaultSchemaEnumNameOrOptions["schema"]
-        >
-      ]["Enums"]
-    : never) = never,
+        ]["Enums"]
+      : never
+  ) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[
-      DefaultSchemaWithoutInternalsSchemaName<
-        DefaultSchemaEnumNameOrOptions["schema"]
-      >
+      DefaultSchemaEnumNameOrOptions["schema"]
     ]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
@@ -572,30 +593,24 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends (PublicCompositeNameOrOptionsSchema<
-    PublicCompositeTypeNameOrOptions["schema"]
-  > extends keyof DatabaseWithoutInternals
-    ? keyof DatabaseWithoutInternals[
-        PublicCompositeNameOrOptionsSchema<
+  CompositeTypeName extends (
+    PublicCompositeTypeNameOrOptions extends {
+      schema: keyof DatabaseWithoutInternals;
+    }
+      ? keyof DatabaseWithoutInternals[
           PublicCompositeTypeNameOrOptions["schema"]
-        >
-      ]["CompositeTypes"]
-    : never) = never,
+        ]["CompositeTypes"]
+      : never
+  ) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[
-      PublicCompositeNameOrOptionsSchema<
-        PublicCompositeNameOrOptions["schema"]
-      >
+      PublicCompositeTypeNameOrOptions["schema"]
     ]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
-    ? DefaultSchema["CompositeTypes"][PublicCompositeNameOrOptions]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
     : never;
-
-type PublicCompositeNameOrOptionsSchema<
-  SchemaName extends keyof DatabaseWithoutInternals,
-> = SchemaName;
 
 export const Constants = {
   public: {

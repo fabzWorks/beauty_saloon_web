@@ -17,7 +17,10 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  
+  Gem,
+  ArrowRight,
+  CalendarDays,
+  Tag,
 } from "lucide-react";
 
 import heroBride from "@/assets/hero-bride.jpg";
@@ -162,6 +165,9 @@ const trust = [
   "Strict Hygiene & Safety Protocols",
 ];
 
+const formatPrice = (price: number) =>
+  `Rs. ${Number(price).toLocaleString("en-PK")}`;
+
 function Home() {
   const [lightbox, setLightbox] = useState<number | null>(null);
 
@@ -169,7 +175,7 @@ function Home() {
     SALON.branches[0]!.name,
   );
 
-  // Load active branches from Supabase
+  // Active branches
   const { data: databaseBranches = [] } = useQuery({
     queryKey: ["public-home-branches"],
     queryFn: async () => {
@@ -184,7 +190,26 @@ function Home() {
     },
   });
 
-  // Convert database branches
+  // Active bridal packages
+  const {
+    data: bridalPackages = [],
+    isLoading: packagesLoading,
+    isError: packagesError,
+  } = useQuery({
+    queryKey: ["public-home-bridal-packages"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("bridal_packages")
+        .select("*")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true });
+
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  // Convert branches
   const branches: PublicBranch[] =
     databaseBranches.length > 0
       ? databaseBranches.map((branch) => ({
@@ -237,6 +262,23 @@ function Home() {
       branches.length;
 
     setSelectedBranchName(branches[nextIndex]!.name);
+  };
+
+  // Check whether package discount is currently valid
+  const isDiscountValid = (pkg: (typeof bridalPackages)[number]) => {
+    if (pkg.discounted_price === null) return false;
+
+    const today = new Date().toISOString().slice(0, 10);
+
+    if (pkg.offer_start_date && pkg.offer_start_date > today) {
+      return false;
+    }
+
+    if (pkg.offer_expiry_date && pkg.offer_expiry_date < today) {
+      return false;
+    }
+
+    return Number(pkg.discounted_price) < Number(pkg.price);
   };
 
   return (
@@ -350,6 +392,173 @@ function Home() {
           ))}
         </div>
       </section>
+
+      {/* BRIDAL PACKAGES */}
+      {(packagesLoading || packagesError || bridalPackages.length > 0) && (
+        <section className="relative overflow-hidden bg-accent/40 py-16">
+          <div className="mx-auto page-shell">
+            <Reveal>
+              <div className="text-center">
+                <p className="font-script text-3xl text-primary">
+                  Your Dream Wedding Look
+                </p>
+
+                <h2 className="mt-2 text-3xl md:text-4xl">
+                  Our Bridal Packages
+                </h2>
+
+                <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
+                  Discover our specially designed bridal packages.
+                  From mehndi to walima, let our experts make your
+                  special moments unforgettable.
+                </p>
+              </div>
+            </Reveal>
+
+            {packagesLoading && (
+              <div className="mt-10 text-center text-sm text-muted-foreground">
+                Loading bridal packages...
+              </div>
+            )}
+
+            {packagesError && (
+              <div className="mt-10 rounded-xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
+                Bridal packages are temporarily unavailable.
+              </div>
+            )}
+
+            {!packagesLoading && !packagesError && (
+              <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {bridalPackages.map((pkg, index) => {
+                  const hasDiscount = isDiscountValid(pkg);
+
+                  return (
+                    <Reveal key={pkg.id} delay={index * 90}>
+                      <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-soft transition-all duration-500 hover:-translate-y-2 hover:shadow-lift">
+                        {/* PACKAGE IMAGE */}
+                        <div className="relative h-64 overflow-hidden bg-blush">
+                          <img
+                            src={pkg.image_url || heroBride}
+                            alt={pkg.title}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                          />
+
+                          <div className="absolute inset-0 bg-gradient-to-t from-foreground/50 to-transparent" />
+
+                          {pkg.is_featured && (
+                            <div className="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-md">
+                              <Star className="size-3 fill-current" />
+                              Featured
+                            </div>
+                          )}
+
+                          {hasDiscount && (
+                            <div className="absolute right-4 top-4 rounded-full bg-destructive px-3 py-1.5 text-xs font-semibold text-white shadow-md">
+                              Special Offer
+                            </div>
+                          )}
+
+                          <div className="absolute bottom-4 left-5 right-5">
+                            <p className="text-xs font-medium uppercase tracking-[0.2em] text-white/80">
+                              {pkg.category.replaceAll("_", " ")}
+                            </p>
+
+                            <h3 className="mt-1 text-2xl font-semibold text-white">
+                              {pkg.title}
+                            </h3>
+                          </div>
+                        </div>
+
+                        {/* PACKAGE DETAILS */}
+                        <div className="flex flex-1 flex-col p-6">
+                          <p className="text-sm leading-6 text-muted-foreground">
+                            {pkg.description || "A beautiful experience crafted especially for your special day."}
+                          </p>
+
+                          {/* PRICE */}
+                          <div className="mt-5 flex flex-wrap items-center gap-3">
+                            {hasDiscount ? (
+                              <>
+                                <span className="text-2xl font-bold text-primary">
+                                  {formatPrice(Number(pkg.discounted_price))}
+                                </span>
+
+                                <span className="text-sm text-muted-foreground line-through">
+                                  {formatPrice(Number(pkg.price))}
+                                </span>
+                              </>
+                            ) : (
+                              <span className="text-2xl font-bold text-primary">
+                                {formatPrice(Number(pkg.price))}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* OFFER EXPIRY */}
+                          {hasDiscount && pkg.offer_expiry_date && (
+                            <p className="mt-2 flex items-center gap-2 text-xs text-destructive">
+                              <CalendarDays className="size-3.5" />
+                              Offer ends: {new Date(
+                                `${pkg.offer_expiry_date}T00:00:00`,
+                              ).toLocaleDateString("en-PK", {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              })}
+                            </p>
+                          )}
+
+                          {/* DURATION */}
+                          {pkg.duration && (
+                            <div className="mt-5 flex items-center gap-2 text-sm text-muted-foreground">
+                              <Clock className="size-4 text-primary" />
+                              {pkg.duration}
+                            </div>
+                          )}
+
+                          {/* INCLUDED SERVICES */}
+                          {pkg.included_services?.length > 0 && (
+                            <div className="mt-5 border-t border-border pt-4">
+                              <p className="mb-3 text-sm font-semibold">
+                                Package Includes
+                              </p>
+
+                              <ul className="space-y-2">
+                                {pkg.included_services.map((service, i) => (
+                                  <li
+                                    key={`${pkg.id}-${i}`}
+                                    className="flex items-start gap-2 text-sm text-muted-foreground"
+                                  >
+                                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />
+                                    {service}
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+
+                          {/* BOOK BUTTON */}
+                          <div className="mt-auto pt-6">
+                            <WhatsAppButton
+                              block
+                              message={`Hi Lush Beauty Salon, I am interested in the ${pkg.title} bridal package priced at ${formatPrice(
+                                hasDiscount
+                                  ? Number(pkg.discounted_price)
+                                  : Number(pkg.price),
+                              )}. Please share more details.`}
+                            />
+                          </div>
+                        </div>
+                      </article>
+                    </Reveal>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* WHY CHOOSE US */}
       <section className="bg-accent/60 py-16">
@@ -504,7 +713,6 @@ function Home() {
 
           {branches.length > 0 && (
             <>
-              {/* BRANCH SLIDER */}
               <div className="relative mx-auto mt-10 max-w-5xl">
                 <div
                   key={selectedBranch.id}
