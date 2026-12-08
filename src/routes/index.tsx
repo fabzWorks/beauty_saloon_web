@@ -1,6 +1,6 @@
 
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Clock,
@@ -17,10 +17,13 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Gem,
   ArrowRight,
   CalendarDays,
-  Tag,
+  Heart,
+  ShieldCheck,
+  Award,
+  Camera,
+  Instagram,
 } from "lucide-react";
 
 import heroBride from "@/assets/hero-bride.jpg";
@@ -50,61 +53,40 @@ type PublicBranch = {
   hours: string;
 };
 
-export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "Lush Beauty Salon | Best Bridal Makeup in Rawalpindi" },
-      {
-        name: "description",
-        content:
-          "Bridal & party makeup, hair and skincare at Lush Beauty Salon. Visit our Commercial Market, Bahria Town and PWD branches. Book on WhatsApp.",
-      },
-      {
-        property: "og:title",
-        content: "Lush Beauty Salon | Bridal Makeup Rawalpindi",
-      },
-      {
-        property: "og:description",
-        content:
-          "Rawalpindi's premier bridal & party makeup destination. Visit our three branches.",
-      },
-      { property: "og:url", content: "/" },
-      { property: "og:type", content: "website" },
-    ],
-    links: [{ rel: "canonical", href: "/" }],
-    scripts: [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify(localBusinessSchema),
-      },
-    ],
-  }),
-  component: Home,
-});
+type PublicService = {
+  id: string;
+  name: string;
+  category?: string | null;
+  summary?: string | null;
+  price?: number | string | null;
+  amount?: number | string | null;
+  duration?: string | null;
+  image_url?: string | null;
+};
 
-const services = [
+const fallbackServices = [
   {
     icon: Crown,
     title: "Bridal Makeup",
-    copy: "Signature bridal, walima, mehndi & engagement looks that last all day.",
+    copy: "Signature bridal, walima, mehndi and engagement looks designed around your special day.",
     from: "From Rs. 12,000",
   },
   {
     icon: Sparkles,
     title: "Party Makeup",
-    copy: "Event, reception and photoshoot glam tailored to your outfit.",
+    copy: "Elegant event, reception and photoshoot glam tailored to your outfit.",
     from: "From Rs. 8,000",
   },
   {
     icon: Scissors,
     title: "Hair Styling & Treatments",
-    copy: "Bridal styling, keratin, botox, colouring, cuts and blow-dry.",
+    copy: "Professional styling, keratin, hair treatments, colouring and blow-dry.",
     from: "From Rs. 1,500",
   },
   {
     icon: Flower2,
     title: "Facials & Skincare",
-    copy: "Gold, diamond and classic facials plus targeted acne care.",
+    copy: "Relaxing facials and skincare treatments for a fresh, radiant look.",
     from: "From Rs. 3,500",
   },
 ];
@@ -158,11 +140,26 @@ const testimonials = [
 ];
 
 const trust = [
-  "15+ Years Experience",
-  "Certified Professional Stylists",
-  "Premium International Products",
-  "500+ Happy Brides",
-  "Strict Hygiene & Safety Protocols",
+  {
+    icon: Award,
+    title: "15+ Years",
+    copy: "Beauty industry experience",
+  },
+  {
+    icon: Heart,
+    title: "500+ Brides",
+    copy: "Beautiful memories created",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Hygiene First",
+    copy: "Careful beauty practices",
+  },
+  {
+    icon: Sparkles,
+    title: "Premium Products",
+    copy: "Quality beauty essentials",
+  },
 ];
 
 const formatPrice = (price: number) =>
@@ -170,12 +167,11 @@ const formatPrice = (price: number) =>
 
 function Home() {
   const [lightbox, setLightbox] = useState<number | null>(null);
-
   const [selectedBranchName, setSelectedBranchName] = useState(
-    SALON.branches[0]!.name,
+    SALON.branches[0]?.name ?? "",
   );
 
-  // Active branches
+  // Active branches managed from admin panel
   const { data: databaseBranches = [] } = useQuery({
     queryKey: ["public-home-branches"],
     queryFn: async () => {
@@ -190,7 +186,22 @@ function Home() {
     },
   });
 
-  // Active bridal packages
+  // Active services managed from admin panel
+  const { data: databaseServices = [] } = useQuery({
+    queryKey: ["public-home-services"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("services")
+        .select("*")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true });
+
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  // Active bridal packages managed from admin panel
   const {
     data: bridalPackages = [],
     isLoading: packagesLoading,
@@ -209,7 +220,6 @@ function Home() {
     },
   });
 
-  // Convert branches
   const branches: PublicBranch[] =
     databaseBranches.length > 0
       ? databaseBranches.map((branch) => ({
@@ -247,12 +257,14 @@ function Home() {
 
   const selectedBranch =
     branches.find((branch) => branch.name === selectedBranchName) ??
-    branches[0]!;
+    branches[0];
 
-  const selectedBranchIndex = Math.max(
-    0,
-    branches.findIndex((branch) => branch.id === selectedBranch.id),
-  );
+  const selectedBranchIndex = selectedBranch
+    ? Math.max(
+        0,
+        branches.findIndex((branch) => branch.id === selectedBranch.id),
+      )
+    : 0;
 
   const changeBranch = (direction: number) => {
     if (branches.length <= 1) return;
@@ -264,139 +276,362 @@ function Home() {
     setSelectedBranchName(branches[nextIndex]!.name);
   };
 
-  // Check whether package discount is currently valid
+  // Use admin services when available; otherwise use fallback services.
+  const publicServices = databaseServices as unknown as PublicService[];
+
   const isDiscountValid = (pkg: (typeof bridalPackages)[number]) => {
     if (pkg.discounted_price === null) return false;
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date();
+    const localToday = [
+      today.getFullYear(),
+      String(today.getMonth() + 1).padStart(2, "0"),
+      String(today.getDate()).padStart(2, "0"),
+    ].join("-");
 
-    if (pkg.offer_start_date && pkg.offer_start_date > today) {
+    if (pkg.offer_start_date && pkg.offer_start_date > localToday) {
       return false;
     }
 
-    if (pkg.offer_expiry_date && pkg.offer_expiry_date < today) {
+    if (pkg.offer_expiry_date && pkg.offer_expiry_date < localToday) {
       return false;
     }
 
     return Number(pkg.discounted_price) < Number(pkg.price);
   };
 
+  // Close gallery lightbox with Escape key
+  useEffect(() => {
+    if (lightbox === null) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setLightbox(null);
+      }
+
+      if (event.key === "ArrowRight") {
+        setLightbox((current) =>
+          current === null ? null : (current + 1) % gallery.length,
+        );
+      }
+
+      if (event.key === "ArrowLeft") {
+        setLightbox((current) =>
+          current === null
+            ? null
+            : (current - 1 + gallery.length) % gallery.length,
+        );
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [lightbox]);
+
   return (
     <>
-      {/* HERO SECTION */}
-      <section className="relative overflow-hidden bg-blush">
-        <div className="mx-auto grid items-center gap-10 page-shell py-14 md:grid-cols-2 md:py-20">
+      {/* HERO */}
+      <section className="relative isolate overflow-hidden bg-blush">
+        <div className="pointer-events-none absolute -right-32 -top-32 size-96 rounded-full bg-primary/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-32 -left-32 size-96 rounded-full bg-gold/10 blur-3xl" />
+
+        <div className="relative mx-auto grid items-center gap-12 page-shell py-14 md:grid-cols-2 md:py-20 lg:py-24">
           <div className="animate-rise">
-            <p className="font-script text-3xl text-primary">
+            <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-card/70 px-4 py-2 text-xs font-medium tracking-wide text-primary shadow-soft">
+              <Sparkles className="size-4" />
+              RAWALPINDI'S BEAUTY DESTINATION
+            </div>
+
+            <p className="mt-7 font-script text-3xl text-primary md:text-4xl">
               Bridal artistry since 2010
             </p>
 
-            <h1 className="mt-3 text-4xl leading-tight md:text-5xl">
-              Rawalpindi's Premier{" "}
-              <span className="text-gradient-gold">
-                Bridal &amp; Party Makeup
-              </span>{" "}
-              Destination
+            <h1 className="mt-3 max-w-xl text-4xl leading-[1.13] md:text-5xl lg:text-6xl">
+              Your Beauty,
+              <br />
+              Our <span className="text-gradient-gold">Passion.</span>
+              <br />
+              Your Special Day.
             </h1>
 
-            <p className="mt-4 max-w-lg text-muted-foreground">
-              Visit us at Commercial Market, Bahria Town and PWD.
-              Lush Beauty Salon by Hira Azhar — where every woman
-              leaves feeling confident and beautiful.
+            <p className="mt-6 max-w-lg text-base leading-7 text-muted-foreground">
+              From timeless bridal elegance to glamorous party looks,
+              experience personalised beauty services at Lush Beauty Salon
+              by Hira Azhar.
             </p>
 
-            <div className="mt-7 flex flex-wrap gap-3">
+            <div className="mt-8 flex flex-wrap gap-3">
               <WhatsAppButton message="Hi Lush Beauty Salon, I'd like to book an appointment." />
 
               <Link
                 to="/services"
-                className="inline-flex min-h-11 items-center justify-center rounded-full border border-primary px-6 py-3 text-sm font-medium text-secondary-foreground transition-colors hover:bg-accent"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary px-6 py-3 text-sm font-semibold text-secondary-foreground transition-all hover:bg-accent"
               >
-                View Our Services
+                Explore Services
+                <ArrowRight className="size-4" />
               </Link>
+            </div>
+
+            <div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-primary/15 pt-6">
+              <div>
+                <p className="text-2xl font-semibold text-primary">15+</p>
+                <p className="text-xs text-muted-foreground">
+                  Years of experience
+                </p>
+              </div>
+
+              <div className="h-9 w-px bg-primary/20" />
+
+              <div>
+                <p className="text-2xl font-semibold text-primary">500+</p>
+                <p className="text-xs text-muted-foreground">
+                  Happy brides
+                </p>
+              </div>
+
+              <div className="h-9 w-px bg-primary/20" />
+
+              <div>
+                <p className="text-2xl font-semibold text-primary">
+                  {branches.length}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Salon branches
+                </p>
+              </div>
             </div>
           </div>
 
-          <div className="relative">
-            <img
-              src={heroBride}
-              alt="Pakistani bride with signature bridal makeup by Lush Beauty Salon Rawalpindi"
-              width={1408}
-              height={1600}
-              className="w-full rounded-3xl object-cover shadow-lift"
-            />
+          <div className="relative mx-auto w-full max-w-lg">
+            <div className="absolute -inset-4 rotate-3 rounded-[2rem] border border-primary/20" />
+
+            <div className="relative overflow-hidden rounded-[2rem] shadow-lift">
+              <img
+                src={heroBride}
+                alt="Pakistani bride with signature bridal makeup by Lush Beauty Salon Rawalpindi"
+                width={1408}
+                height={1600}
+                fetchPriority="high"
+                className="aspect-[4/5] w-full object-cover"
+              />
+
+              <div className="absolute inset-0 bg-gradient-to-t from-foreground/55 via-transparent to-transparent" />
+
+              <div className="absolute bottom-0 left-0 right-0 p-6 text-white md:p-8">
+                <p className="font-script text-3xl">Feel Beautiful</p>
+                <p className="mt-1 text-sm text-white/85">
+                  Every look tells your story.
+                </p>
+              </div>
+
+              <div className="absolute right-4 top-4 flex items-center gap-2 rounded-full border border-white/30 bg-card/90 px-4 py-2 text-xs font-semibold text-foreground shadow-soft">
+                <Star className="size-4 fill-primary text-primary" />
+                Bridal Excellence
+              </div>
+            </div>
+
+            <div className="absolute -bottom-5 -left-5 hidden rounded-2xl border border-border bg-card p-4 shadow-lift sm:block">
+              <div className="flex items-center gap-3">
+                <div className="flex size-11 items-center justify-center rounded-full bg-accent">
+                  <Crown className="size-5 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold">Your Special Look</p>
+                  <p className="text-xs text-muted-foreground">
+                    Crafted with care
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
       {/* QUICK INFORMATION */}
-      <section className="border-y border-border bg-card">
-        <div className="mx-auto grid gap-4 page-shell py-6 text-sm md:grid-cols-4">
-          <div className="flex items-center gap-2">
-            <MapPin className="size-4 shrink-0 text-primary" />
-            <span>{branches.length} Branches Available</span>
+      <section className="relative z-10 border-y border-border bg-card">
+        <div className="mx-auto grid gap-5 page-shell py-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="flex items-center gap-3">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent">
+              <MapPin className="size-5 text-primary" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold">Our Locations</p>
+              <p className="text-xs text-muted-foreground">
+                {branches.length} branches available
+              </p>
+            </div>
           </div>
 
-          <a
-            href={selectedBranch.phoneHref}
-            className="flex items-center gap-2"
-          >
-            <Phone className="size-4 shrink-0 text-primary" />
-            {selectedBranch.phone}
-          </a>
-
-          <div className="flex items-center gap-2">
-            <Clock className="size-4 shrink-0 text-primary" />
-            {selectedBranch.hours}
+          <div className="flex items-center gap-3">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent">
+              <Clock className="size-5 text-primary" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold">Opening Hours</p>
+              <p className="text-xs text-muted-foreground">
+                {selectedBranch?.hours ?? SALON.hours}
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <MessageCircle className="size-4 shrink-0 text-primary" />
-            WhatsApp Booking Available
+          <div className="flex items-center gap-3">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent">
+              <Phone className="size-5 text-primary" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold">Call Us</p>
+              {selectedBranch ? (
+                <a
+                  href={selectedBranch.phoneHref}
+                  className="text-xs text-muted-foreground transition-colors hover:text-primary"
+                >
+                  {selectedBranch.phone}
+                </a>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Contact our salon
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent">
+              <MessageCircle className="size-5 text-primary" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold">Easy Booking</p>
+              <p className="text-xs text-muted-foreground">
+                Book directly on WhatsApp
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
       {/* SERVICES */}
-      <section className="mx-auto page-shell py-16">
+      <section className="mx-auto page-shell py-20">
         <Reveal>
-          <h2 className="text-center text-3xl">Our Services</h2>
-
-          <p className="mx-auto mt-3 max-w-2xl text-center text-muted-foreground">
-            From bridal makeup to party looks, hair treatments to facials
-            — a complete range of beauty services with premium products
-            and personalised attention.
-          </p>
+          <div className="text-center">
+            <p className="font-script text-3xl text-primary">
+              Beauty & Care
+            </p>
+            <h2 className="mt-2 text-3xl md:text-4xl">
+              Our Beauty Services
+            </h2>
+            <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">
+              Discover beauty services designed to make you feel confident,
+              refreshed and beautiful for every occasion.
+            </p>
+          </div>
         </Reveal>
 
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {services.map((s, i) => (
-            <Reveal key={s.title} delay={i * 80}>
-              <Link
-                to="/services"
-                className="block h-full rounded-2xl border border-border bg-card p-6 transition-shadow hover:shadow-lift"
-              >
-                <s.icon className="size-6 text-primary" aria-hidden />
+        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {publicServices.length > 0
+            ? publicServices.map((service, index) => {
+                const price = Number(service.price ?? service.amount ?? 0);
 
-                <h3 className="mt-4 text-xl">{s.title}</h3>
+                return (
+                  <Reveal key={service.id} delay={index * 70}>
+                    <Link
+                      to="/services"
+                      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:-translate-y-2 hover:shadow-lift"
+                    >
+                      <div className="relative h-48 overflow-hidden bg-accent">
+                        {service.image_url ? (
+                          <img
+                            src={service.image_url}
+                            alt={service.name}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                          />
+                        ) : (
+                          <div className="flex h-full items-center justify-center">
+                            <Sparkles className="size-12 text-primary/40" />
+                          </div>
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t from-foreground/35 to-transparent" />
+                        {service.category && (
+                          <span className="absolute bottom-3 left-3 rounded-full bg-card/90 px-3 py-1 text-xs font-medium text-foreground">
+                            {service.category.replaceAll("_", " ")}
+                          </span>
+                        )}
+                      </div>
 
-                <p className="mt-2 text-sm text-muted-foreground">
-                  {s.copy}
-                </p>
+                      <div className="flex flex-1 flex-col p-5">
+                        <h3 className="text-lg font-semibold transition-colors group-hover:text-primary">
+                          {service.name}
+                        </h3>
 
-                <p className="mt-4 text-sm font-medium text-secondary-foreground">
-                  {s.from}
-                </p>
-              </Link>
-            </Reveal>
-          ))}
+                        <p className="mt-2 flex-1 text-sm leading-6 text-muted-foreground">
+                          {service.summary ||
+                            "Discover this beauty service at Lush Beauty Salon."}
+                        </p>
+
+                        {service.duration && (
+                          <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+                            <Clock className="size-3.5 text-primary" />
+                            {service.duration}
+                          </p>
+                        )}
+
+                        <div className="mt-5 flex items-center justify-between border-t border-border pt-4">
+                          <span className="text-sm font-semibold text-primary">
+                            {price > 0 ? formatPrice(price) : "Ask for price"}
+                          </span>
+                          <ArrowRight className="size-4 text-primary transition-transform group-hover:translate-x-1" />
+                        </div>
+                      </div>
+                    </Link>
+                  </Reveal>
+                );
+              })
+            : fallbackServices.map((service, index) => (
+                <Reveal key={service.title} delay={index * 70}>
+                  <Link
+                    to="/services"
+                    className="group flex h-full flex-col rounded-2xl border border-border bg-card p-6 transition-all duration-300 hover:-translate-y-2 hover:shadow-lift"
+                  >
+                    <div className="flex size-14 items-center justify-center rounded-2xl bg-accent transition-colors group-hover:bg-primary">
+                      <service.icon className="size-7 text-primary transition-colors group-hover:text-primary-foreground" />
+                    </div>
+
+                    <h3 className="mt-5 text-xl font-semibold">
+                      {service.title}
+                    </h3>
+
+                    <p className="mt-3 flex-1 text-sm leading-6 text-muted-foreground">
+                      {service.copy}
+                    </p>
+
+                    <div className="mt-6 flex items-center justify-between border-t border-border pt-4">
+                      <span className="text-sm font-semibold text-primary">
+                        {service.from}
+                      </span>
+                      <ArrowRight className="size-4 text-primary transition-transform group-hover:translate-x-1" />
+                    </div>
+                  </Link>
+                </Reveal>
+              ))}
+        </div>
+
+        <div className="mt-10 text-center">
+          <Link
+            to="/services"
+            className="inline-flex min-h-12 items-center gap-2 rounded-full border border-primary px-7 text-sm font-semibold transition-all hover:bg-accent"
+          >
+            View All Services
+            <ArrowRight className="size-4" />
+          </Link>
         </div>
       </section>
 
       {/* BRIDAL PACKAGES */}
       {(packagesLoading || packagesError || bridalPackages.length > 0) && (
-        <section className="relative overflow-hidden bg-accent/40 py-16">
-          <div className="mx-auto page-shell">
+        <section className="relative overflow-hidden bg-accent/40 py-20">
+          <div className="pointer-events-none absolute -right-20 top-0 size-72 rounded-full bg-primary/10 blur-3xl" />
+
+          <div className="relative mx-auto page-shell">
             <Reveal>
               <div className="text-center">
                 <p className="font-script text-3xl text-primary">
@@ -404,13 +639,13 @@ function Home() {
                 </p>
 
                 <h2 className="mt-2 text-3xl md:text-4xl">
-                  Our Bridal Packages
+                  Bridal Packages
                 </h2>
 
-                <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
-                  Discover our specially designed bridal packages.
-                  From mehndi to walima, let our experts make your
-                  special moments unforgettable.
+                <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">
+                  Explore our specially designed bridal packages. From
+                  mehndi to walima, find the perfect beauty experience for
+                  your unforgettable moments.
                 </p>
               </div>
             </Reveal>
@@ -422,267 +657,339 @@ function Home() {
             )}
 
             {packagesError && (
-              <div className="mt-10 rounded-xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
+              <div className="mt-10 rounded-2xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
                 Bridal packages are temporarily unavailable.
               </div>
             )}
 
-            {!packagesLoading && !packagesError && (
-              <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {bridalPackages.map((pkg, index) => {
-                  const hasDiscount = isDiscountValid(pkg);
+            {!packagesLoading &&
+              !packagesError &&
+              bridalPackages.length > 0 && (
+                <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {bridalPackages.map((pkg, index) => {
+                    const hasDiscount = isDiscountValid(pkg);
 
-                  return (
-                    <Reveal key={pkg.id} delay={index * 90}>
-                      <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-soft transition-all duration-500 hover:-translate-y-2 hover:shadow-lift">
-                        {/* PACKAGE IMAGE */}
-                        <div className="relative h-64 overflow-hidden bg-blush">
-                          <img
-                            src={pkg.image_url || heroBride}
-                            alt={pkg.title}
-                            loading="lazy"
-                            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
-                          />
+                    return (
+                      <Reveal key={pkg.id} delay={index * 80}>
+                        <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-soft transition-all duration-500 hover:-translate-y-2 hover:shadow-lift">
+                          <div className="relative h-64 overflow-hidden bg-blush">
+                            <img
+                              src={pkg.image_url || heroBride}
+                              alt={pkg.title}
+                              loading="lazy"
+                              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                            />
 
-                          <div className="absolute inset-0 bg-gradient-to-t from-foreground/50 to-transparent" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-foreground/70 via-transparent to-transparent" />
 
-                          {pkg.is_featured && (
-                            <div className="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-md">
-                              <Star className="size-3 fill-current" />
-                              Featured
+                            {pkg.is_featured && (
+                              <div className="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-md">
+                                <Star className="size-3 fill-current" />
+                                Featured
+                              </div>
+                            )}
+
+                            {hasDiscount && (
+                              <div className="absolute right-4 top-4 rounded-full bg-destructive px-3 py-1.5 text-xs font-semibold text-white shadow-md">
+                                Special Offer
+                              </div>
+                            )}
+
+                            <div className="absolute bottom-5 left-5 right-5">
+                              <p className="text-xs font-medium uppercase tracking-[0.2em] text-white/80">
+                                {pkg.category.replaceAll("_", " ")}
+                              </p>
+                              <h3 className="mt-1 text-2xl font-semibold text-white">
+                                {pkg.title}
+                              </h3>
                             </div>
-                          )}
+                          </div>
 
-                          {hasDiscount && (
-                            <div className="absolute right-4 top-4 rounded-full bg-destructive px-3 py-1.5 text-xs font-semibold text-white shadow-md">
-                              Special Offer
-                            </div>
-                          )}
-
-                          <div className="absolute bottom-4 left-5 right-5">
-                            <p className="text-xs font-medium uppercase tracking-[0.2em] text-white/80">
-                              {pkg.category.replaceAll("_", " ")}
+                          <div className="flex flex-1 flex-col p-6">
+                            <p className="text-sm leading-6 text-muted-foreground">
+                              {pkg.description ||
+                                "A beautiful experience crafted especially for your special day."}
                             </p>
 
-                            <h3 className="mt-1 text-2xl font-semibold text-white">
-                              {pkg.title}
-                            </h3>
-                          </div>
-                        </div>
-
-                        {/* PACKAGE DETAILS */}
-                        <div className="flex flex-1 flex-col p-6">
-                          <p className="text-sm leading-6 text-muted-foreground">
-                            {pkg.description || "A beautiful experience crafted especially for your special day."}
-                          </p>
-
-                          {/* PRICE */}
-                          <div className="mt-5 flex flex-wrap items-center gap-3">
-                            {hasDiscount ? (
-                              <>
+                            <div className="mt-5 flex flex-wrap items-center gap-3">
+                              {hasDiscount ? (
+                                <>
+                                  <span className="text-2xl font-bold text-primary">
+                                    {formatPrice(
+                                      Number(pkg.discounted_price),
+                                    )}
+                                  </span>
+                                  <span className="text-sm text-muted-foreground line-through">
+                                    {formatPrice(Number(pkg.price))}
+                                  </span>
+                                </>
+                              ) : (
                                 <span className="text-2xl font-bold text-primary">
-                                  {formatPrice(Number(pkg.discounted_price))}
-                                </span>
-
-                                <span className="text-sm text-muted-foreground line-through">
                                   {formatPrice(Number(pkg.price))}
                                 </span>
-                              </>
-                            ) : (
-                              <span className="text-2xl font-bold text-primary">
-                                {formatPrice(Number(pkg.price))}
-                              </span>
-                            )}
-                          </div>
-
-                          {/* OFFER EXPIRY */}
-                          {hasDiscount && pkg.offer_expiry_date && (
-                            <p className="mt-2 flex items-center gap-2 text-xs text-destructive">
-                              <CalendarDays className="size-3.5" />
-                              Offer ends: {new Date(
-                                `${pkg.offer_expiry_date}T00:00:00`,
-                              ).toLocaleDateString("en-PK", {
-                                day: "numeric",
-                                month: "short",
-                                year: "numeric",
-                              })}
-                            </p>
-                          )}
-
-                          {/* DURATION */}
-                          {pkg.duration && (
-                            <div className="mt-5 flex items-center gap-2 text-sm text-muted-foreground">
-                              <Clock className="size-4 text-primary" />
-                              {pkg.duration}
+                              )}
                             </div>
-                          )}
 
-                          {/* INCLUDED SERVICES */}
-                          {pkg.included_services?.length > 0 && (
-                            <div className="mt-5 border-t border-border pt-4">
-                              <p className="mb-3 text-sm font-semibold">
-                                Package Includes
+                            {hasDiscount && pkg.offer_expiry_date && (
+                              <p className="mt-2 flex items-center gap-2 text-xs text-destructive">
+                                <CalendarDays className="size-3.5" />
+                                Offer ends:{" "}
+                                {new Date(
+                                  `${pkg.offer_expiry_date}T00:00:00`,
+                                ).toLocaleDateString("en-PK", {
+                                  day: "numeric",
+                                  month: "short",
+                                  year: "numeric",
+                                })}
                               </p>
+                            )}
 
-                              <ul className="space-y-2">
-                                {pkg.included_services.map((service, i) => (
-                                  <li
-                                    key={`${pkg.id}-${i}`}
-                                    className="flex items-start gap-2 text-sm text-muted-foreground"
-                                  >
-                                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />
-                                    {service}
-                                  </li>
-                                ))}
-                              </ul>
+                            {pkg.duration && (
+                              <div className="mt-5 flex items-center gap-2 text-sm text-muted-foreground">
+                                <Clock className="size-4 text-primary" />
+                                {pkg.duration}
+                              </div>
+                            )}
+
+                            {pkg.included_services?.length > 0 && (
+                              <div className="mt-5 border-t border-border pt-4">
+                                <p className="mb-3 text-sm font-semibold">
+                                  Package Includes
+                                </p>
+
+                                <ul className="space-y-2">
+                                  {pkg.included_services.map(
+                                    (service, i) => (
+                                      <li
+                                        key={`${pkg.id}-${i}`}
+                                        className="flex items-start gap-2 text-sm text-muted-foreground"
+                                      >
+                                        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />
+                                        {service}
+                                      </li>
+                                    ),
+                                  )}
+                                </ul>
+                              </div>
+                            )}
+
+                            <div className="mt-auto pt-6">
+                              <WhatsAppButton
+                                block
+                                message={`Hi Lush Beauty Salon, I am interested in the ${pkg.title} bridal package priced at ${formatPrice(
+                                  hasDiscount
+                                    ? Number(pkg.discounted_price)
+                                    : Number(pkg.price),
+                                )}. Please share more details.`}
+                              />
                             </div>
-                          )}
-
-                          {/* BOOK BUTTON */}
-                          <div className="mt-auto pt-6">
-                            <WhatsAppButton
-                              block
-                              message={`Hi Lush Beauty Salon, I am interested in the ${pkg.title} bridal package priced at ${formatPrice(
-                                hasDiscount
-                                  ? Number(pkg.discounted_price)
-                                  : Number(pkg.price),
-                              )}. Please share more details.`}
-                            />
                           </div>
-                        </div>
-                      </article>
-                    </Reveal>
-                  );
-                })}
-              </div>
-            )}
+                        </article>
+                      </Reveal>
+                    );
+                  })}
+                </div>
+              )}
           </div>
         </section>
       )}
 
       {/* WHY CHOOSE US */}
-      <section className="bg-accent/60 py-16">
+      <section className="bg-card py-20">
         <div className="mx-auto page-shell">
           <Reveal>
-            <h2 className="text-center text-3xl">
-              Why Brides Choose Lush
-            </h2>
+            <div className="text-center">
+              <p className="font-script text-3xl text-primary">
+                The Lush Experience
+              </p>
+              <h2 className="mt-2 text-3xl md:text-4xl">
+                Why Brides Choose Lush
+              </h2>
+              <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-muted-foreground">
+                We believe every woman deserves to feel special. Our team
+                focuses on quality, comfort and attention to every detail.
+              </p>
+            </div>
           </Reveal>
 
-          <ul className="mx-auto mt-8 grid max-w-4xl gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {trust.map((t, i) => (
-              <Reveal key={t} delay={i * 60}>
-                <li className="flex items-center gap-3 rounded-xl bg-card px-4 py-4 text-sm shadow-soft">
-                  <Sparkles
-                    className="size-4 shrink-0 text-primary"
-                    aria-hidden
-                  />
-                  {t}
-                </li>
+          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {trust.map((item, index) => (
+              <Reveal key={item.title} delay={index * 70}>
+                <div className="rounded-2xl border border-border bg-background p-6 text-center transition-all duration-300 hover:-translate-y-1 hover:shadow-lift">
+                  <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-accent">
+                    <item.icon className="size-7 text-primary" />
+                  </div>
+                  <h3 className="mt-5 text-lg font-semibold">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {item.copy}
+                  </p>
+                </div>
               </Reveal>
             ))}
-          </ul>
+          </div>
         </div>
       </section>
 
       {/* GALLERY */}
-      <section className="mx-auto page-shell py-16">
+      <section className="mx-auto page-shell py-20">
         <Reveal>
-          <h2 className="text-center text-3xl">Featured Work</h2>
+          <div className="flex flex-col items-center justify-between gap-4 text-center md:flex-row md:text-left">
+            <div>
+              <p className="font-script text-3xl text-primary">
+                Beauty in Every Detail
+              </p>
+              <h2 className="mt-2 text-3xl md:text-4xl">
+                Featured Work
+              </h2>
+              <p className="mt-3 max-w-xl text-sm leading-7 text-muted-foreground">
+                A glimpse of bridal transformations, party looks and
+                beautiful styling by our team.
+              </p>
+            </div>
 
-          <p className="mt-3 text-center text-muted-foreground">
-            A glimpse of recent brides and party looks.
-          </p>
+            <Link
+              to="/portfolio"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary px-5 text-sm font-semibold transition-colors hover:bg-accent"
+            >
+              <Camera className="size-4" />
+              Full Portfolio
+              <ArrowRight className="size-4" />
+            </Link>
+          </div>
         </Reveal>
 
         <div className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-3">
-          {gallery.map((img, i) => (
-            <button
-              key={img.alt}
-              type="button"
-              onClick={() => setLightbox(i)}
-              className="group overflow-hidden rounded-2xl"
-              aria-label={`View larger: ${img.alt}`}
-            >
-              <img
-                src={img.src}
-                alt={img.alt}
-                loading="lazy"
-                width={900}
-                height={1100}
-                className="h-64 w-full object-cover transition-transform duration-500 group-hover:scale-105 md:h-80"
-              />
-            </button>
+          {gallery.map((img, index) => (
+            <Reveal key={img.alt} delay={index * 50}>
+              <button
+                type="button"
+                onClick={() => setLightbox(index)}
+                className="group relative block w-full overflow-hidden rounded-2xl bg-accent text-left"
+                aria-label={`View larger: ${img.alt}`}
+              >
+                <img
+                  src={img.src}
+                  alt={img.alt}
+                  loading="lazy"
+                  width={900}
+                  height={1100}
+                  className="h-52 w-full object-cover transition-transform duration-700 group-hover:scale-110 md:h-80"
+                />
+                <div className="absolute inset-0 bg-foreground/0 transition-colors duration-300 group-hover:bg-foreground/20" />
+                <div className="absolute bottom-3 right-3 flex size-9 translate-y-2 items-center justify-center rounded-full bg-card/90 opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+                  <Camera className="size-4 text-primary" />
+                </div>
+              </button>
+            </Reveal>
           ))}
-        </div>
-
-        <div className="mt-8 text-center">
-          <Link
-            to="/portfolio"
-            className="inline-flex min-h-11 items-center rounded-full border border-primary px-6 text-sm font-medium"
-          >
-            View Full Portfolio
-          </Link>
         </div>
       </section>
 
       {/* IMAGE LIGHTBOX */}
       {lightbox !== null && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-foreground/80 p-4"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-foreground/90 p-4"
           role="dialog"
           aria-modal="true"
+          aria-label="Gallery image preview"
           onClick={() => setLightbox(null)}
         >
           <button
             type="button"
             aria-label="Close image"
             onClick={() => setLightbox(null)}
-            className="absolute top-5 right-5 inline-flex size-11 items-center justify-center rounded-full bg-card"
+            className="absolute right-5 top-5 z-10 inline-flex size-11 items-center justify-center rounded-full bg-card text-foreground transition-colors hover:bg-accent"
           >
             <X className="size-5" />
+          </button>
+
+          <button
+            type="button"
+            aria-label="Previous image"
+            onClick={(event) => {
+              event.stopPropagation();
+              setLightbox(
+                (lightbox - 1 + gallery.length) % gallery.length,
+              );
+            }}
+            className="absolute left-3 top-1/2 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-card/90 text-foreground md:left-6"
+          >
+            <ChevronLeft className="size-6" />
           </button>
 
           <img
             src={gallery[lightbox]!.src}
             alt={gallery[lightbox]!.alt}
-            className="max-h-[85vh] w-auto rounded-2xl object-contain"
+            onClick={(event) => event.stopPropagation()}
+            className="max-h-[85vh] max-w-full rounded-2xl object-contain shadow-lift"
           />
+
+          <button
+            type="button"
+            aria-label="Next image"
+            onClick={(event) => {
+              event.stopPropagation();
+              setLightbox((lightbox + 1) % gallery.length);
+            }}
+            className="absolute right-3 top-1/2 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-card/90 text-foreground md:right-6"
+          >
+            <ChevronRight className="size-6" />
+          </button>
         </div>
       )}
 
       {/* TESTIMONIALS */}
-      <section className="bg-blush py-16">
+      <section className="bg-blush py-20">
         <div className="mx-auto page-shell">
           <Reveal>
-            <h2 className="text-center text-3xl">
-              What Our Clients Say
-            </h2>
+            <div className="text-center">
+              <p className="font-script text-3xl text-primary">
+                Kind Words
+              </p>
+              <h2 className="mt-2 text-3xl md:text-4xl">
+                What Our Clients Say
+              </h2>
+              <p className="mt-3 text-sm text-muted-foreground">
+                Every smile and every special moment means a lot to us.
+              </p>
+            </div>
           </Reveal>
 
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
-            {testimonials.map((t, i) => (
-              <Reveal key={t.name} delay={i * 80}>
-                <figure className="h-full rounded-2xl bg-card p-6 shadow-soft">
+          <div className="mt-12 grid gap-5 md:grid-cols-3">
+            {testimonials.map((testimonial, index) => (
+              <Reveal key={testimonial.name} delay={index * 80}>
+                <figure className="flex h-full flex-col rounded-2xl border border-border/70 bg-card p-7 shadow-soft">
                   <div
                     className="flex gap-1 text-gold"
                     aria-label="5 out of 5 stars"
                   >
-                    {Array.from({ length: 5 }).map((_, s) => (
+                    {Array.from({ length: 5 }).map((_, starIndex) => (
                       <Star
-                        key={s}
+                        key={starIndex}
                         className="size-4 fill-current"
                         aria-hidden
                       />
                     ))}
                   </div>
 
-                  <blockquote className="mt-4 text-sm text-muted-foreground">
-                    "{t.quote}"
+                  <blockquote className="mt-5 flex-1 text-sm leading-7 text-muted-foreground">
+                    "{testimonial.quote}"
                   </blockquote>
 
-                  <figcaption className="mt-4 text-sm font-medium">
-                    {t.name} — {t.area}
+                  <figcaption className="mt-6 flex items-center gap-3 border-t border-border pt-5">
+                    <div className="flex size-10 items-center justify-center rounded-full bg-accent font-semibold text-primary">
+                      {testimonial.name.charAt(0)}
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold">
+                        {testimonial.name}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {testimonial.area}
+                      </p>
+                    </div>
                   </figcaption>
                 </figure>
               </Reveal>
@@ -691,39 +998,35 @@ function Home() {
         </div>
       </section>
 
-      {/* OUR BRANCHES - ANIMATED SLIDER */}
-      <section className="relative overflow-hidden bg-card py-16">
+      {/* BRANCHES */}
+      <section className="relative overflow-hidden bg-card py-20">
         <div className="mx-auto page-shell">
           <Reveal>
             <div className="text-center">
               <p className="font-script text-3xl text-primary">
                 Visit Lush Beauty Salon
               </p>
-
-              <h2 className="mt-2 text-3xl">
-                Our Branches
+              <h2 className="mt-2 text-3xl md:text-4xl">
+                Find Your Nearest Branch
               </h2>
-
-              <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
-                Explore our branches and find the perfect location
-                for your next beauty experience.
+              <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">
+                Choose your preferred location and plan your next visit.
+                Our team is ready to welcome you.
               </p>
             </div>
           </Reveal>
 
-          {branches.length > 0 && (
+          {selectedBranch && (
             <>
-              <div className="relative mx-auto mt-10 max-w-5xl">
+              <div className="relative mx-auto mt-12 max-w-5xl">
                 <div
                   key={selectedBranch.id}
-                  className="grid animate-rise gap-5 rounded-3xl border border-border bg-background p-5 shadow-soft md:grid-cols-2 md:gap-8 md:p-8"
+                  className="grid animate-rise overflow-hidden rounded-3xl border border-border bg-background shadow-soft md:grid-cols-2"
                 >
-                  {/* BRANCH INFORMATION */}
-                  <div className="flex flex-col justify-center">
+                  <div className="flex flex-col justify-center p-6 md:p-9">
                     <div className="flex items-center gap-2 text-primary">
                       <MapPin className="size-5" />
-
-                      <span className="text-sm font-medium">
+                      <span className="text-sm font-semibold">
                         Branch {selectedBranchIndex + 1} of {branches.length}
                       </span>
                     </div>
@@ -732,9 +1035,10 @@ function Home() {
                       {selectedBranch.name}
                     </h3>
 
-                    <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                      Find us at your nearest Lush Beauty Salon
-                      location. Our team is ready to welcome you.
+                    <p className="mt-3 text-sm leading-7 text-muted-foreground">
+                      Visit your nearest Lush Beauty Salon location for
+                      personalised beauty services and a welcoming salon
+                      experience.
                     </p>
 
                     <div className="mt-7 space-y-5">
@@ -742,13 +1046,11 @@ function Home() {
                         <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent">
                           <MapPin className="size-5 text-primary" />
                         </div>
-
                         <div>
-                          <p className="text-sm font-medium">
+                          <p className="text-sm font-semibold">
                             Branch Address
                           </p>
-
-                          <p className="mt-1 text-sm text-muted-foreground">
+                          <p className="mt-1 text-sm leading-6 text-muted-foreground">
                             {selectedBranch.address}
                           </p>
                         </div>
@@ -758,15 +1060,13 @@ function Home() {
                         <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent">
                           <Phone className="size-5 text-primary" />
                         </div>
-
                         <div>
-                          <p className="text-sm font-medium">
+                          <p className="text-sm font-semibold">
                             Contact Number
                           </p>
-
                           <a
                             href={selectedBranch.phoneHref}
-                            className="mt-1 text-sm text-muted-foreground hover:text-primary"
+                            className="mt-1 text-sm text-muted-foreground transition-colors hover:text-primary"
                           >
                             {selectedBranch.phone}
                           </a>
@@ -777,12 +1077,10 @@ function Home() {
                         <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent">
                           <Clock className="size-5 text-primary" />
                         </div>
-
                         <div>
-                          <p className="text-sm font-medium">
+                          <p className="text-sm font-semibold">
                             Opening Hours
                           </p>
-
                           <p className="mt-1 text-sm text-muted-foreground">
                             {selectedBranch.hours}
                           </p>
@@ -795,7 +1093,7 @@ function Home() {
                         href={selectedBranch.mapDirections}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-all hover:-translate-y-0.5 hover:opacity-90"
+                        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-all hover:-translate-y-0.5 hover:opacity-90"
                       >
                         <Navigation className="size-4" />
                         Get Directions
@@ -803,7 +1101,7 @@ function Home() {
 
                       <a
                         href={selectedBranch.phoneHref}
-                        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary px-5 text-sm font-medium transition-colors hover:bg-accent"
+                        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary px-5 text-sm font-semibold transition-colors hover:bg-accent"
                       >
                         <Phone className="size-4" />
                         Call Branch
@@ -811,26 +1109,23 @@ function Home() {
                     </div>
                   </div>
 
-                  {/* BRANCH MAP */}
-                  <div className="relative min-h-[320px] overflow-hidden rounded-2xl border border-border bg-accent/30 md:min-h-[430px]">
+                  <div className="relative min-h-[320px] overflow-hidden bg-accent/30 md:min-h-[480px]">
                     <iframe
                       key={selectedBranch.id}
                       title={`${selectedBranch.name} location on Google Maps`}
                       src={selectedBranch.mapEmbed}
                       loading="lazy"
-                      className="absolute inset-0 h-full w-full"
+                      className="absolute inset-0 size-full border-0"
                       referrerPolicy="no-referrer-when-downgrade"
                       allowFullScreen
                     />
-
-                    <div className="absolute bottom-3 left-3 rounded-full border border-border bg-card/95 px-4 py-2 text-xs font-medium shadow-soft">
-                      <MapPin className="mr-1 inline size-3 text-primary" />
+                    <div className="absolute bottom-4 left-4 rounded-full border border-border bg-card/95 px-4 py-2 text-xs font-semibold shadow-soft">
+                      <MapPin className="mr-1 inline size-3.5 text-primary" />
                       {selectedBranch.name}
                     </div>
                   </div>
                 </div>
 
-                {/* PREVIOUS AND NEXT BUTTONS */}
                 {branches.length > 1 && (
                   <>
                     <button
@@ -854,43 +1149,45 @@ function Home() {
                 )}
               </div>
 
-              {/* SLIDER DOTS */}
-              <div className="mt-8 flex items-center justify-center gap-3">
-                {branches.map((branch, index) => (
-                  <button
-                    key={branch.id}
-                    type="button"
-                    onClick={() => setSelectedBranchName(branch.name)}
-                    aria-label={`Show ${branch.name}`}
-                    aria-current={
-                      selectedBranchIndex === index ? "true" : undefined
-                    }
-                    className={`h-2.5 rounded-full transition-all duration-300 ${
-                      selectedBranchIndex === index
-                        ? "w-9 bg-primary"
-                        : "w-2.5 bg-primary/25 hover:bg-primary/60"
-                    }`}
-                  />
-                ))}
-              </div>
+              {branches.length > 1 && (
+                <>
+                  <div className="mt-8 flex items-center justify-center gap-3">
+                    {branches.map((branch, index) => (
+                      <button
+                        key={branch.id}
+                        type="button"
+                        onClick={() => setSelectedBranchName(branch.name)}
+                        aria-label={`Show ${branch.name}`}
+                        aria-current={
+                          selectedBranchIndex === index ? "true" : undefined
+                        }
+                        className={`h-2.5 rounded-full transition-all duration-300 ${
+                          selectedBranchIndex === index
+                            ? "w-9 bg-primary"
+                            : "w-2.5 bg-primary/25 hover:bg-primary/60"
+                        }`}
+                      />
+                    ))}
+                  </div>
 
-              {/* BRANCH NAME BUTTONS */}
-              <div className="mt-5 flex flex-wrap justify-center gap-2">
-                {branches.map((branch) => (
-                  <button
-                    key={branch.id}
-                    type="button"
-                    onClick={() => setSelectedBranchName(branch.name)}
-                    className={`rounded-full border px-4 py-2 text-xs transition-all ${
-                      selectedBranch.name === branch.name
-                        ? "border-primary bg-accent text-primary"
-                        : "border-border text-muted-foreground hover:border-primary hover:text-primary"
-                    }`}
-                  >
-                    {branch.name}
-                  </button>
-                ))}
-              </div>
+                  <div className="mt-5 flex flex-wrap justify-center gap-2">
+                    {branches.map((branch) => (
+                      <button
+                        key={branch.id}
+                        type="button"
+                        onClick={() => setSelectedBranchName(branch.name)}
+                        className={`rounded-full border px-4 py-2 text-xs font-medium transition-all ${
+                          selectedBranch.id === branch.id
+                            ? "border-primary bg-accent text-primary"
+                            : "border-border text-muted-foreground hover:border-primary hover:text-primary"
+                        }`}
+                      >
+                        {branch.name}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
             </>
           )}
         </div>
@@ -900,38 +1197,37 @@ function Home() {
       <TeamSection />
 
       {/* 360 TOUR */}
-      <section className="bg-accent/50 py-16">
+      <section className="bg-accent/50 py-20">
         <div className="mx-auto page-shell">
           <Reveal>
             <div className="text-center">
               <p className="font-script text-3xl text-primary">
                 Virtual Visit
               </p>
-
-              <h2 className="mt-2 text-3xl">
-                Take a 360° Tour of the Salon
+              <h2 className="mt-2 text-3xl md:text-4xl">
+                Explore Our Salon
               </h2>
-
-              <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
-                Explore our Commercial Market branch and take a
-                virtual look inside Lush Beauty Salon.
+              <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-muted-foreground">
+                Take a virtual look inside our Commercial Market branch
+                and experience the Lush Beauty Salon atmosphere.
               </p>
             </div>
 
-            <div className="mt-8">
+            <div className="mt-10 overflow-hidden rounded-3xl shadow-lift">
               <PanoViewer
                 src={salonPano}
                 alt="360 degree panorama of Lush Beauty Salon styling floor in Rawalpindi"
-                className="h-[280px] md:h-[420px]"
+                className="h-[280px] md:h-[440px]"
               />
             </div>
 
-            <div className="mt-6 text-center">
+            <div className="mt-7 text-center">
               <Link
                 to="/tour"
-                className="inline-flex min-h-12 items-center rounded-full border border-primary px-6 text-sm font-medium"
+                className="inline-flex min-h-12 items-center gap-2 rounded-full border border-primary px-6 text-sm font-semibold transition-colors hover:bg-card"
               >
-                Explore full tour
+                Explore Full Tour
+                <ArrowRight className="size-4" />
               </Link>
             </div>
           </Reveal>
@@ -946,24 +1242,36 @@ function Home() {
           loading="lazy"
           width={1408}
           height={1008}
-          className="h-80 w-full object-cover"
+          className="h-[380px] w-full object-cover md:h-[420px]"
         />
 
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-foreground/55 px-4 text-center">
-          <h2 className="text-3xl text-background">
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-foreground/65 px-4 text-center">
+          <p className="font-script text-3xl text-white">
+            Your Beauty Journey Starts Here
+          </p>
+
+          <h2 className="mt-3 text-3xl font-semibold text-white md:text-5xl">
             Ready to Look Your Best?
           </h2>
 
-          <p className="mt-2 text-sm text-background/85">
-            Walk-ins welcome · Bridal bookings 2–3 months in advance
+          <p className="mt-4 max-w-xl text-sm leading-6 text-white/85">
+            Book your appointment with Lush Beauty Salon and let our
+            team create a look you will always remember.
           </p>
 
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <WhatsAppButton />
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <WhatsAppButton message="Hi Lush Beauty Salon, I'd like to book an appointment." />
             <CallButton className="bg-card" />
           </div>
+
+          <p className="mt-5 text-xs text-white/75">
+            Walk-ins welcome · Bridal bookings recommended in advance
+          </p>
         </div>
       </section>
     </>
   );
 }
+export const Route = createFileRoute("/")({
+  component: Home,
+});
