@@ -167,7 +167,7 @@ const formatPrice = (price: number) =>
 
 function Home() {
   const [lightbox, setLightbox] = useState<number | null>(null);
-  const [selectedBranchName, setSelectedBranchName] = useState(
+  const [selectedBranchName, setSelectedBranchName] = useState<String>(
     SALON.branches[0]?.name ?? "",
   );
 
@@ -277,7 +277,11 @@ function Home() {
   };
 
   // Use admin services when available; otherwise use fallback services.
-  const publicServices = databaseServices as unknown as PublicService[];
+  // All active services from database
+const publicServices = databaseServices as unknown as PublicService[];
+
+// Home page par maximum 4 services show hongi
+const homeServices = publicServices.slice(0, 4);
 
   const isDiscountValid = (pkg: (typeof bridalPackages)[number]) => {
     if (pkg.discounted_price === null) return false;
@@ -299,6 +303,8 @@ function Home() {
 
     return Number(pkg.discounted_price) < Number(pkg.price);
   };
+  // Home page par maximum 4 bridal packages show hongay
+const homeBridalPackages = bridalPackages.slice(0, 4);
 
   // Close gallery lightbox with Escape key
   useEffect(() => {
@@ -527,8 +533,8 @@ function Home() {
         </Reveal>
 
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {publicServices.length > 0
-            ? publicServices.map((service, index) => {
+        {homeServices.length > 0
+  ? homeServices.map((service, index) => {
                 const price = Number(service.price ?? service.amount ?? 0);
 
                 return (
@@ -627,8 +633,10 @@ function Home() {
       </section>
 
       {/* BRIDAL PACKAGES */}
+     
+      {/* BRIDAL PACKAGES */}
       {(packagesLoading || packagesError || bridalPackages.length > 0) && (
-        <section className="relative overflow-hidden bg-accent/40 py-20">
+        <section className="relative overflow-hidden bg-accent/40 py-16">
           <div className="pointer-events-none absolute -right-20 top-0 size-72 rounded-full bg-primary/10 blur-3xl" />
 
           <div className="relative mx-auto page-shell">
@@ -642,22 +650,22 @@ function Home() {
                   Bridal Packages
                 </h2>
 
-                <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">
+                <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
                   Explore our specially designed bridal packages. From
-                  mehndi to walima, find the perfect beauty experience for
-                  your unforgettable moments.
+                  mehndi to walima, find the perfect beauty experience
+                  for your unforgettable moments.
                 </p>
               </div>
             </Reveal>
 
             {packagesLoading && (
-              <div className="mt-10 text-center text-sm text-muted-foreground">
+              <div className="mt-8 text-center text-sm text-muted-foreground">
                 Loading bridal packages...
               </div>
             )}
 
             {packagesError && (
-              <div className="mt-10 rounded-2xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
+              <div className="mt-8 rounded-2xl border border-border bg-card p-5 text-center text-sm text-muted-foreground">
                 Bridal packages are temporarily unavailable.
               </div>
             )}
@@ -665,14 +673,22 @@ function Home() {
             {!packagesLoading &&
               !packagesError &&
               bridalPackages.length > 0 && (
-                <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                  {bridalPackages.map((pkg, index) => {
+                <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                  {bridalPackages.slice(0, 4).map((pkg, index) => {
                     const hasDiscount = isDiscountValid(pkg);
 
+                    const finalPrice = hasDiscount
+                      ? Number(pkg.discounted_price)
+                      : Number(pkg.price);
+
+                    const whatsappMessage = `Hi Lush Beauty Salon, I am interested in the ${pkg.title} bridal package priced at ${formatPrice(finalPrice)}. Please share more details and booking availability.`;
+
                     return (
-                      <Reveal key={pkg.id} delay={index * 80}>
-                        <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-soft transition-all duration-500 hover:-translate-y-2 hover:shadow-lift">
-                          <div className="relative h-64 overflow-hidden bg-blush">
+                      <Reveal key={pkg.id} delay={index * 70}>
+                        <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:-translate-y-1 hover:shadow-lift">
+
+                          {/* Image */}
+                          <div className="relative h-36 overflow-hidden bg-accent sm:h-40">
                             <img
                               src={pkg.image_url || heroBride}
                               alt={pkg.title}
@@ -680,59 +696,56 @@ function Home() {
                               className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
                             />
 
-                            <div className="absolute inset-0 bg-gradient-to-t from-foreground/70 via-transparent to-transparent" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-foreground/45 to-transparent" />
 
                             {pkg.is_featured && (
-                              <div className="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-md">
+                              <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-[10px] font-semibold text-primary-foreground shadow-sm">
                                 <Star className="size-3 fill-current" />
                                 Featured
-                              </div>
+                              </span>
                             )}
 
                             {hasDiscount && (
-                              <div className="absolute right-4 top-4 rounded-full bg-destructive px-3 py-1.5 text-xs font-semibold text-white shadow-md">
+                              <span className="absolute right-3 top-3 rounded-full bg-destructive px-2.5 py-1 text-[10px] font-semibold text-white shadow-sm">
                                 Special Offer
-                              </div>
+                              </span>
                             )}
 
-                            <div className="absolute bottom-5 left-5 right-5">
-                              <p className="text-xs font-medium uppercase tracking-[0.2em] text-white/80">
+                            <div className="absolute bottom-3 left-3">
+                              <span className="rounded-full bg-card/90 px-2.5 py-1 text-[10px] font-medium text-foreground">
                                 {pkg.category.replaceAll("_", " ")}
-                              </p>
-                              <h3 className="mt-1 text-2xl font-semibold text-white">
-                                {pkg.title}
-                              </h3>
+                              </span>
                             </div>
                           </div>
 
-                          <div className="flex flex-1 flex-col p-6">
-                            <p className="text-sm leading-6 text-muted-foreground">
+                          {/* Details */}
+                          <div className="flex flex-1 flex-col p-4">
+
+                            <h3 className="text-base font-semibold leading-5 transition-colors group-hover:text-primary">
+                              {pkg.title}
+                            </h3>
+
+                            <p className="mt-2 line-clamp-2 min-h-10 text-xs leading-5 text-muted-foreground">
                               {pkg.description ||
                                 "A beautiful experience crafted especially for your special day."}
                             </p>
 
-                            <div className="mt-5 flex flex-wrap items-center gap-3">
-                              {hasDiscount ? (
-                                <>
-                                  <span className="text-2xl font-bold text-primary">
-                                    {formatPrice(
-                                      Number(pkg.discounted_price),
-                                    )}
-                                  </span>
-                                  <span className="text-sm text-muted-foreground line-through">
-                                    {formatPrice(Number(pkg.price))}
-                                  </span>
-                                </>
-                              ) : (
-                                <span className="text-2xl font-bold text-primary">
+                            {/* Price */}
+                            <div className="mt-3 flex flex-wrap items-center gap-2">
+                              <span className="text-lg font-bold text-primary">
+                                {formatPrice(finalPrice)}
+                              </span>
+
+                              {hasDiscount && (
+                                <span className="text-xs text-muted-foreground line-through">
                                   {formatPrice(Number(pkg.price))}
                                 </span>
                               )}
                             </div>
 
                             {hasDiscount && pkg.offer_expiry_date && (
-                              <p className="mt-2 flex items-center gap-2 text-xs text-destructive">
-                                <CalendarDays className="size-3.5" />
+                              <p className="mt-1.5 flex items-center gap-1 text-[10px] text-destructive">
+                                <CalendarDays className="size-3" />
                                 Offer ends:{" "}
                                 {new Date(
                                   `${pkg.offer_expiry_date}T00:00:00`,
@@ -745,49 +758,83 @@ function Home() {
                             )}
 
                             {pkg.duration && (
-                              <div className="mt-5 flex items-center gap-2 text-sm text-muted-foreground">
-                                <Clock className="size-4 text-primary" />
+                              <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+                                <Clock className="size-3.5 text-primary" />
                                 {pkg.duration}
-                              </div>
+                              </p>
                             )}
 
+                            {/* Included Services */}
                             {pkg.included_services?.length > 0 && (
-                              <div className="mt-5 border-t border-border pt-4">
-                                <p className="mb-3 text-sm font-semibold">
+                              <div className="mt-3 border-t border-border pt-3">
+                                <p className="mb-2 text-xs font-semibold">
                                   Package Includes
                                 </p>
 
-                                <ul className="space-y-2">
-                                  {pkg.included_services.map(
-                                    (service, i) => (
+                                <ul className="space-y-1.5">
+                                  {pkg.included_services
+                                    .slice(0, 3)
+                                    .map((service, i) => (
                                       <li
                                         key={`${pkg.id}-${i}`}
-                                        className="flex items-start gap-2 text-sm text-muted-foreground"
+                                        className="flex items-start gap-1.5 text-[11px] leading-4 text-muted-foreground"
                                       >
-                                        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />
-                                        {service}
+                                        <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-primary" />
+                                        <span>{service}</span>
                                       </li>
-                                    ),
-                                  )}
+                                    ))}
                                 </ul>
+
+                                {pkg.included_services.length > 3 && (
+                                  <p className="mt-1 text-[10px] font-medium text-primary">
+                                    +{pkg.included_services.length - 3} more included
+                                  </p>
+                                )}
                               </div>
                             )}
 
-                            <div className="mt-auto pt-6">
-                              <WhatsAppButton
-                                block
-                                message={`Hi Lush Beauty Salon, I am interested in the ${pkg.title} bridal package priced at ${formatPrice(
-                                  hasDiscount
-                                    ? Number(pkg.discounted_price)
-                                    : Number(pkg.price),
-                                )}. Please share more details.`}
-                              />
+                            {/* Booking Buttons */}
+                            <div className="mt-auto flex gap-2 border-t border-border pt-4">
+                              <Link
+                                to="/booking"
+                                className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-full bg-primary px-2 text-[11px] font-semibold text-primary-foreground transition-all hover:opacity-90"
+                              >
+                                <CalendarDays className="size-3.5" />
+                                Book Now
+                              </Link>
+
+                              <a
+                                href={`https://wa.me/${SALON.whatsapp}?text=${encodeURIComponent(
+                                  whatsappMessage,
+                                )}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-full border border-primary px-2 text-[11px] font-semibold text-primary transition-all hover:bg-accent"
+                              >
+                                <MessageCircle className="size-3.5" />
+                                WhatsApp
+                              </a>
                             </div>
                           </div>
                         </article>
                       </Reveal>
                     );
                   })}
+                </div>
+              )}
+
+            {/* View All Packages */}
+            {!packagesLoading &&
+              !packagesError &&
+              bridalPackages.length > 4 && (
+                <div className="mt-8 text-center">
+                  <Link
+                    to="/bridal-packages"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary px-6 text-sm font-semibold transition-all hover:bg-accent"
+                  >
+                    View All Bridal Packages
+                    <ArrowRight className="size-4" />
+                  </Link>
                 </div>
               )}
           </div>
