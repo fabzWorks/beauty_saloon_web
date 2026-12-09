@@ -45,6 +45,9 @@ export function Header() {
               />
             </Link>
           ))}
+          <Link to="/customer-login" className="ml-1 rounded-full px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
+            Customer login
+          </Link>
           <a
             href={waLink()}
             target="_blank"
@@ -84,6 +87,13 @@ export function Header() {
               {item.label}
             </Link>
           ))}
+          <Link
+            to="/customer-login"
+            onClick={() => setOpen(false)}
+            className="block rounded-lg border-b border-border/60 px-3 py-3 text-sm text-foreground transition-colors duration-200 hover:bg-primary/10 hover:text-primary"
+          >
+            Customer login
+          </Link>
         </nav>
       )}
     </header>
