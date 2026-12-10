@@ -9,11 +9,19 @@ import {
   MapPin,
   Globe,
   CheckCircle2,
+  XCircle,
   ChevronDown,
 } from "lucide-react";
 
 import { supabase } from "@/infrastructure/supabase/client";
 import type { Json } from "@/infrastructure/supabase/types";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/ui/dialog";
 
 type GlobalSettings = {
   name: string;
@@ -34,6 +42,11 @@ type BranchSettings = {
   hours: string;
   map_directions: string;
   map_embed: string;
+};
+
+type SaveFeedback = {
+  success: boolean;
+  message: string;
 };
 
 const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
@@ -125,7 +138,7 @@ export function SettingsSection() {
   const [branchForm, setBranchForm] = useState<BranchSettings>(
     DEFAULT_BRANCH_SETTINGS,
   );
-  const [saved, setSaved] = useState(false);
+  const [saveFeedback, setSaveFeedback] = useState<SaveFeedback | null>(null);
 
   // Load all branches
   const {
@@ -166,8 +179,10 @@ export function SettingsSection() {
 
   // Select first branch automatically
   useEffect(() => {
-    if (branches.length > 0 && !selectedBranchId) {
-      setSelectedBranchId(branches[0].id);
+    const firstBranch = branches[0];
+
+    if (firstBranch && !selectedBranchId) {
+      setSelectedBranchId(firstBranch.id);
     }
   }, [branches, selectedBranchId]);
 
@@ -208,11 +223,11 @@ export function SettingsSection() {
       map_embed: branch.map_embed ?? "",
     });
 
-    setSaved(false);
+    setSaveFeedback(null);
   }, [branches, selectedBranchId]);
 
   const updateGlobal = (key: "name" | "owner", value: string) => {
-    setSaved(false);
+    setSaveFeedback(null);
     setGlobalForm((prev) => ({ ...prev, [key]: value }));
   };
 
@@ -220,7 +235,7 @@ export function SettingsSection() {
     key: keyof GlobalSettings["social"],
     value: string,
   ) => {
-    setSaved(false);
+    setSaveFeedback(null);
     setGlobalForm((prev) => ({
       ...prev,
       social: {
@@ -231,7 +246,7 @@ export function SettingsSection() {
   };
 
   const updateBranch = (key: keyof BranchSettings, value: string) => {
-    setSaved(false);
+    setSaveFeedback(null);
     setBranchForm((prev) => ({ ...prev, [key]: value }));
   };
 
@@ -286,7 +301,18 @@ export function SettingsSection() {
         }),
       ]);
 
-      setSaved(true);
+      setSaveFeedback({
+        success: true,
+        message: "Your salon and branch settings have been saved successfully.",
+      });
+    },
+    onError: (error) => {
+      setSaveFeedback({
+        success: false,
+        message: error instanceof Error
+          ? error.message
+          : "The server could not save your settings. Please try again.",
+      });
     },
   });
 
@@ -342,18 +368,31 @@ export function SettingsSection() {
         </button>
       </div>
 
-      {saved && (
-        <div className="flex items-center gap-2 rounded-xl border border-green-500/30 bg-green-500/10 p-3 text-sm text-green-700">
-          <CheckCircle2 className="h-5 w-5" />
-          Settings saved successfully.
-        </div>
-      )}
-
-      {saveMutation.isError && (
-        <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-          Save failed: {saveMutation.error.message}
-        </div>
-      )}
+      <Dialog
+        open={saveFeedback !== null}
+        onOpenChange={(open) => !open && setSaveFeedback(null)}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader className="items-center text-center">
+            {saveFeedback?.success ? (
+              <CheckCircle2 className="h-12 w-12 text-green-600" />
+            ) : (
+              <XCircle className="h-12 w-12 text-destructive" />
+            )}
+            <DialogTitle>
+              {saveFeedback?.success ? "Settings saved" : "Could not save settings"}
+            </DialogTitle>
+            <DialogDescription>{saveFeedback?.message}</DialogDescription>
+          </DialogHeader>
+          <button
+            type="button"
+            onClick={() => setSaveFeedback(null)}
+            className="mt-2 w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
+          >
+            {saveFeedback?.success ? "Done" : "Close"}
+          </button>
+        </DialogContent>
+      </Dialog>
 
       {/* Branch selector */}
       <section className="rounded-2xl border border-border bg-card p-5">
