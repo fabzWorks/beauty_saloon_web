@@ -13,6 +13,8 @@ export function DashboardSection({
   counts,
   bookings,
   loading,
+  userName,
+  userEmail,
   onOpenBookings,
   onFilter,
 }: {
@@ -24,6 +26,8 @@ export function DashboardSection({
   };
   bookings: BookingRow[];
   loading: boolean;
+  userName: string;
+  userEmail: string;
   onOpenBookings: () => void;
   onFilter: (status: "all" | BookingStatus) => void;
 }) {
@@ -69,7 +73,8 @@ export function DashboardSection({
             Dashboard Overview
           </h1>
           <p className="mt-2 text-sm text-[#89938C]">
-            Welcome back! Here is your salon&apos;s booking overview.
+            Welcome back, {userName}. {userEmail ? `Signed in as ${userEmail}. ` : ""}
+            Here is your salon&apos;s booking overview.
           </p>
         </div>
 

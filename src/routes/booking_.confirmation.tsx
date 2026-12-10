@@ -27,6 +27,15 @@ export const Route = createFileRoute("/booking_/confirmation")({
       name: typeof search["name"] === "string" ? search["name"] : "",
       phone: typeof search["phone"] === "string" ? search["phone"] : "",
       serviceId: typeof search["serviceId"] === "string" ? search["serviceId"] : "",
+      serviceName: typeof search["serviceName"] === "string" ? search["serviceName"] : "",
+      servicePrice: typeof search["servicePrice"] === "string" ? search["servicePrice"] : "",
+      serviceAmount: (() => {
+        const value = search["serviceAmount"];
+        const amount = typeof value === "string" || typeof value === "number"
+          ? Number(value)
+          : NaN;
+        return Number.isFinite(amount) ? amount : null;
+      })(),
       date: typeof search["date"] === "string" ? search["date"] : "",
       slot: typeof search["slot"] === "string" ? search["slot"] : "",
       plan: typeof search["plan"] === "string" ? (search["plan"] as PaymentPlan) : "advance50",
@@ -71,13 +80,16 @@ function BookingConfirmationPage() {
   const search = Route.useSearch();
   const [copied, setCopied] = useState(false);
 
-  const svc = ALL_SERVICES.find((s) => s.id === search.serviceId);
+  const catalogService = ALL_SERVICES.find((service) => service.id === search.serviceId);
+  const serviceName = search.serviceName || catalogService?.name || "";
+  const servicePrice = search.servicePrice || catalogService?.price || "";
+  const serviceAmount = search.serviceAmount ?? catalogService?.amount ?? 0;
   const plan = PAYMENT_PLANS.find((p) => p.id === search.plan) ?? PAYMENT_PLANS[0]!;
   const method = PAYMENT_METHODS.find((m) => m.id === search.methodId) ?? PAYMENT_METHODS[0]!;
 
   const dateObj = new Date(search.date);
   const dateDisplay = !isNaN(dateObj.getTime()) ? formatLongDate(dateObj) : search.date;
-  const due = svc ? payableAmount(svc.amount, search.plan) : 0;
+  const due = payableAmount(serviceAmount, search.plan);
 
   const defaultBranch = SALON.branches[0]!;
   const matchedBranch =
@@ -95,7 +107,7 @@ Phone: ${search.phone}
 Branch: ${branchName}
 Branch address: ${branchAddress}
 Branch phone: ${branchPhone}
-Service: ${svc ? `${svc.name} (${svc.price})` : "—"}
+Service: ${serviceName ? `${serviceName} (${servicePrice})` : "—"}
 Date: ${dateDisplay}
 Time: ${search.slot || "flexible"}
 Payment: ${plan.label} via ${method.name}
@@ -104,7 +116,7 @@ Transaction ID: ${search.txId || "—"}
 
 Please confirm my appointment.`;
 
-  const hasDetails = search.ref && search.name && svc;
+  const hasDetails = search.ref && search.name && serviceName;
 
   return (
     <section className="mx-auto max-w-3xl px-4 py-14">
@@ -179,7 +191,7 @@ Please confirm my appointment.`;
                     </span>
                     Service
                   </dt>
-                  <dd className="text-right font-medium">{svc.name}</dd>
+                  <dd className="text-right font-medium">{serviceName}</dd>
                 </div>
                 <div className="flex items-start justify-between gap-4">
                   <dt className="inline-flex items-center gap-2 text-muted-foreground">
@@ -222,7 +234,7 @@ Please confirm my appointment.`;
                   </div>
                   <div className="mt-2 flex items-start justify-between gap-4 text-sm">
                     <dt className="text-muted-foreground">Balance at salon</dt>
-                    <dd className="text-right font-medium">{svc ? pkr(svc.amount - due) : "—"}</dd>
+                    <dd className="text-right font-medium">{pkr(serviceAmount - due)}</dd>
                   </div>
                 </div>
               </dl>
@@ -250,15 +262,15 @@ Please confirm my appointment.`;
                     reference: search.ref,
                     name: search.name,
                     phone: search.phone,
-                    service: svc.name,
+                    service: serviceName,
                     date: dateDisplay,
                     slot: search.slot,
                     plan: plan.label,
                     method: method.name,
                     transactionId: search.txId,
                     paidNow: search.plan === "onplace" ? "Rs. 0 (pay on place)" : pkr(due),
-                    balance: pkr(svc.amount - due),
-                    total: pkr(svc.amount),
+                    balance: pkr(serviceAmount - due),
+                    total: pkr(serviceAmount),
                   })
                 }
                 className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-primary px-6 text-sm font-medium transition-colors hover:bg-accent"

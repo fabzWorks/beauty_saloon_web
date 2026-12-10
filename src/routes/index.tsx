@@ -37,32 +37,20 @@ import salonPano from "@/assets/salon-pano.jpg";
 
 import { SALON, localBusinessSchema } from "@/features/salon/model/config";
 import { supabase } from "@/infrastructure/supabase/client";
+import {
+  FALLBACK_PUBLIC_BRANCHES,
+  fetchPublicBranches,
+  PUBLIC_BRANCHES_QUERY_KEY,
+} from "@/features/salon/api/public-branches";
+import {
+  FALLBACK_PUBLIC_SERVICES,
+  fetchPublicServices,
+  PUBLIC_SERVICES_QUERY_KEY,
+} from "@/features/catalog/api/public-services";
 import { WhatsAppButton, CallButton } from "@/features/site/components/WhatsAppButton";
 import { Reveal } from "@/features/site/components/Reveal";
 import { TeamSection } from "@/features/site/components/TeamSection";
 import { PanoViewer } from "@/features/site/components/PanoViewer";
-
-type PublicBranch = {
-  id: string;
-  name: string;
-  address: string;
-  phone: string;
-  phoneHref: string;
-  mapDirections: string;
-  mapEmbed: string;
-  hours: string;
-};
-
-type PublicService = {
-  id: string;
-  name: string;
-  category?: string | null;
-  summary?: string | null;
-  price?: number | string | null;
-  amount?: number | string | null;
-  duration?: string | null;
-  image_url?: string | null;
-};
 
 const fallbackServices = [
   {
@@ -167,38 +155,19 @@ const formatPrice = (price: number) =>
 
 function Home() {
   const [lightbox, setLightbox] = useState<number | null>(null);
-  const [selectedBranchName, setSelectedBranchName] = useState<String>(
+  const [selectedBranchName, setSelectedBranchName] = useState<string>(
     SALON.branches[0]?.name ?? "",
   );
 
-  // Active branches managed from admin panel
-  const { data: databaseBranches = [] } = useQuery({
-    queryKey: ["public-home-branches"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("branches")
-        .select("*")
-        .eq("is_active", true)
-        .order("sort_order", { ascending: true });
-
-      if (error) throw error;
-      return data;
-    },
+  const branchesQuery = useQuery({
+    queryKey: PUBLIC_BRANCHES_QUERY_KEY,
+    queryFn: fetchPublicBranches,
+    staleTime: 60_000,
   });
-
-  // Active services managed from admin panel
-  const { data: databaseServices = [] } = useQuery({
-    queryKey: ["public-home-services"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("services")
-        .select("*")
-        .eq("is_active", true)
-        .order("sort_order", { ascending: true });
-
-      if (error) throw error;
-      return data;
-    },
+  const servicesQuery = useQuery({
+    queryKey: PUBLIC_SERVICES_QUERY_KEY,
+    queryFn: fetchPublicServices,
+    staleTime: 60_000,
   });
 
   // Active bridal packages managed from admin panel
@@ -220,40 +189,9 @@ function Home() {
     },
   });
 
-  const branches: PublicBranch[] =
-    databaseBranches.length > 0
-      ? databaseBranches.map((branch) => ({
-          id: branch.id,
-          name: branch.name,
-          address: branch.address,
-          phone: branch.phone,
-          phoneHref:
-            branch.phone_href ||
-            `tel:${branch.phone.replace(/\s/g, "")}`,
-          mapDirections:
-            branch.map_directions ||
-            `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
-              branch.address,
-            )}`,
-          mapEmbed:
-            branch.map_embed ||
-            `https://www.google.com/maps?q=${encodeURIComponent(
-              branch.address,
-            )}&output=embed`,
-          hours: branch.hours || SALON.hours,
-        }))
-      : SALON.branches.map((branch, index) => ({
-          id: `fallback-${index}`,
-          name: branch.name,
-          address: branch.address,
-          phone: branch.phone,
-          phoneHref: branch.phoneHref,
-          mapDirections: branch.mapDirections,
-          mapEmbed: `https://www.google.com/maps?q=${encodeURIComponent(
-            branch.address,
-          )}&output=embed`,
-          hours: SALON.hours,
-        }));
+  const branches = branchesQuery.isError
+    ? FALLBACK_PUBLIC_BRANCHES
+    : branchesQuery.data ?? FALLBACK_PUBLIC_BRANCHES;
 
   const selectedBranch =
     branches.find((branch) => branch.name === selectedBranchName) ??
@@ -276,12 +214,10 @@ function Home() {
     setSelectedBranchName(branches[nextIndex]!.name);
   };
 
-  // Use admin services when available; otherwise use fallback services.
-  // All active services from database
-const publicServices = databaseServices as unknown as PublicService[];
-
-// Home page par maximum 4 services show hongi
-const homeServices = publicServices.slice(0, 4);
+  const publicServices = servicesQuery.isError
+    ? FALLBACK_PUBLIC_SERVICES
+    : servicesQuery.data ?? FALLBACK_PUBLIC_SERVICES;
+  const homeServices = publicServices.slice(0, 4);
 
   const isDiscountValid = (pkg: (typeof bridalPackages)[number]) => {
     if (pkg.discounted_price === null) return false;
@@ -535,8 +471,6 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {homeServices.length > 0
   ? homeServices.map((service, index) => {
-                const price = Number(service.price ?? service.amount ?? 0);
-
                 return (
                   <Reveal key={service.id} delay={index * 70}>
                     <Link
@@ -544,9 +478,9 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
                       className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:-translate-y-2 hover:shadow-lift"
                     >
                       <div className="relative h-48 overflow-hidden bg-accent">
-                        {service.image_url ? (
+                        {service.image ? (
                           <img
-                            src={service.image_url}
+                            src={service.image}
                             alt={service.name}
                             loading="lazy"
                             className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
@@ -583,7 +517,7 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
 
                         <div className="mt-5 flex items-center justify-between border-t border-border pt-4">
                           <span className="text-sm font-semibold text-primary">
-                            {price > 0 ? formatPrice(price) : "Ask for price"}
+                            {service.price || (service.amount > 0 ? formatPrice(service.amount) : "Ask for price")}
                           </span>
                           <ArrowRight className="size-4 text-primary transition-transform group-hover:translate-x-1" />
                         </div>

@@ -13,6 +13,7 @@ A responsive website and salon management app for **Lush Beauty Salon by Hira Az
 - Appointment booking by branch, service, date, and time. Customers choose a payment plan and method; transfer reference details can be entered where applicable.
 - Booking confirmation with appointment details, a downloadable receipt, and WhatsApp contact options.
 - Customer email/password sign-in and account creation at `/customer-login`.
+- Protected `/my-bookings` page for the signed-in customer's appointments. New bookings made while signed in are linked to that Supabase user.
 
 Customer authentication currently provides sign-in and account creation. A customer profile, booking history, and self-service account area are not implemented yet. Booking payment choices collect booking/payment details; the project does not include an integrated card payment gateway.
 
@@ -72,6 +73,7 @@ Route files stay in `src/routes/` because TanStack Router uses their filenames t
 | `/booking` | Appointment request form |
 | `/booking/confirmation` | Booking confirmation and receipt |
 | `/customer-login` | Customer sign-in and account creation |
+| `/my-bookings` | Signed-in customer's appointment history |
 | `/auth` | Staff sign-in |
 | `/admin` | Authenticated salon admin |
 | `/desk` | Demo desk interface |
@@ -126,6 +128,7 @@ npm run dev
 - Static service catalog: `src/features/catalog/model/services.ts`.
 - Booking calculations and available dates/slots: `src/features/booking/model/`.
 - Booking server actions: `src/features/booking/api/bookings.functions.ts`.
+- Customer booking ownership: `public.bookings.customer_user_id` references the Supabase auth user. Apply the SQL provided with the customer booking history change before using account-linked bookings.
 - Supabase schema types: `src/infrastructure/supabase/types.ts` (generated; do not hand-edit).
 - Database schema changes: `supabase/migrations/`.
 - Notification feature flags and polling configuration: `VITE_NOTIFICATIONS_*` values in `.env.example`.

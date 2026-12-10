@@ -21,11 +21,12 @@ type Service = Tables<"services">;
 
 type ServiceForm = {
   category: string;
+  category_note: string;
   name: string;
   price: string;
   amount: string;
   duration: string;
-  image: string;
+  image_key: string;
   summary: string;
   includes: string;
   is_active: boolean;
@@ -35,11 +36,12 @@ type StatusFilter = "all" | "active" | "inactive";
 
 const EMPTY_FORM: ServiceForm = {
   category: "",
+  category_note: "",
   name: "",
   price: "",
   amount: "",
   duration: "",
-  image: "",
+  image_key: "",
   summary: "",
   includes: "",
   is_active: true,
@@ -75,11 +77,12 @@ export function ServicesSection() {
     mutationFn: async () => {
       const payload = {
         category: form.category.trim(),
+        category_note: form.category_note.trim() || null,
         name: form.name.trim(),
         price: form.price.trim(),
         amount: Number(form.amount),
         duration: form.duration.trim(),
-        image: form.image.trim(),
+        image_key: form.image_key.trim() || null,
         summary: form.summary.trim(),
         includes: form.includes
           .split("\n")
@@ -93,7 +96,7 @@ export function ServicesSection() {
         !payload.name ||
         !payload.price ||
         !payload.duration ||
-        !payload.image ||
+        !payload.image_key ||
         !payload.summary ||
         !Number.isFinite(payload.amount) ||
         payload.amount < 0
@@ -154,6 +157,9 @@ export function ServicesSection() {
       await queryClient.invalidateQueries({
         queryKey: ["admin-services"],
       });
+      await queryClient.invalidateQueries({
+        queryKey: ["public-services"],
+      });
     },
   });
 
@@ -169,6 +175,9 @@ export function ServicesSection() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({
         queryKey: ["admin-services"],
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["public-services"],
       });
     },
   });
@@ -207,11 +216,12 @@ export function ServicesSection() {
     setSelected(service);
     setForm({
       category: service.category,
+      category_note: service.category_note ?? "",
       name: service.name,
       price: service.price,
       amount: String(service.amount),
       duration: service.duration,
-      image: service.image,
+      image_key: service.image_key ?? "",
       summary: service.summary,
       includes: service.includes.join("\n"),
       is_active: service.is_active,
@@ -512,7 +522,7 @@ export function ServicesSection() {
                   <div>
                     <p className="text-xs text-[#89938C]">Image key</p>
                     <p className="mt-1 text-sm text-[#29483D]">
-                      {selected.image}
+                      {selected.image_key || "Default service image"}
                     </p>
                   </div>
                   <div>
@@ -564,6 +574,18 @@ export function ServicesSection() {
                       }
                       className={inputClass}
                       placeholder="e.g. Bridal Makeup"
+                    />
+                  </label>
+
+                  <label className="block text-sm font-medium text-[#526158]">
+                    Category Note
+                    <input
+                      value={form.category_note}
+                      onChange={(event) =>
+                        updateField("category_note", event.target.value)
+                      }
+                      className={inputClass}
+                      placeholder="Optional note shown under the category"
                     />
                   </label>
 
@@ -625,9 +647,9 @@ export function ServicesSection() {
                     Image Key *
                     <input
                       required
-                      value={form.image}
+                      value={form.image_key}
                       onChange={(event) =>
-                        updateField("image", event.target.value)
+                        updateField("image_key", event.target.value)
                       }
                       className={inputClass}
                       placeholder="e.g. heroBride"

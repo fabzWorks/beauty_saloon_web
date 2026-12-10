@@ -22,6 +22,7 @@ export type Database = {
           branch_phone: string | null;
           created_at: string;
           customer_name: string;
+          customer_user_id: string | null;
           id: string;
           method_id: string;
           method_name: string;
@@ -46,6 +47,7 @@ export type Database = {
           branch_phone?: string | null;
           created_at?: string;
           customer_name: string;
+          customer_user_id?: string | null;
           id?: string;
           method_id: string;
           method_name: string;
@@ -70,6 +72,7 @@ export type Database = {
           branch_phone?: string | null;
           created_at?: string;
           customer_name?: string;
+          customer_user_id?: string | null;
           id?: string;
           method_id?: string;
           method_name?: string;
@@ -244,11 +247,12 @@ export type Database = {
         Row: {
           id: string;
           category: string;
+          category_note: string | null;
           name: string;
           price: string;
           amount: number;
           duration: string;
-          image: string;
+          image_key: string | null;
           summary: string;
           includes: string[];
           is_active: boolean;
@@ -259,12 +263,13 @@ export type Database = {
         Insert: {
           id: string;
           category: string;
+          category_note?: string | null;
           name: string;
           price: string;
           amount: number;
           duration: string;
-          image: string;
-          summary: string;
+          image_key?: string | null;
+          summary?: string;
           includes?: string[];
           is_active?: boolean;
           sort_order?: number;
@@ -274,11 +279,12 @@ export type Database = {
         Update: {
           id?: string;
           category?: string;
+          category_note?: string | null;
           name?: string;
           price?: string;
           amount?: number;
           duration?: string;
-          image?: string;
+          image_key?: string | null;
           summary?: string;
           includes?: string[];
           is_active?: boolean;

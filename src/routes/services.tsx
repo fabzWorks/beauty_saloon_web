@@ -1,9 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Check, Clock } from "lucide-react";
 import { WhatsAppButton } from "@/features/site/components/WhatsAppButton";
 import { Reveal } from "@/features/site/components/Reveal";
 import { SERVICE_CATEGORIES, type ServiceItem } from "@/features/catalog/model/services";
+import {
+  FALLBACK_PUBLIC_SERVICES,
+  fetchPublicServices,
+  groupPublicServices,
+  PUBLIC_SERVICES_QUERY_KEY,
+} from "@/features/catalog/api/public-services";
 import {
   Accordion,
   AccordionContent,
@@ -57,6 +64,16 @@ const faqs = [
 
 function ServicesPage() {
   const [active, setActive] = useState<ServiceItem | null>(null);
+  const servicesQuery = useQuery({
+    queryKey: PUBLIC_SERVICES_QUERY_KEY,
+    queryFn: fetchPublicServices,
+    staleTime: 60_000,
+  });
+  const categories = servicesQuery.isError
+    ? groupPublicServices(FALLBACK_PUBLIC_SERVICES)
+    : servicesQuery.data
+      ? groupPublicServices(servicesQuery.data)
+      : SERVICE_CATEGORIES;
 
   return (
     <>
@@ -73,7 +90,11 @@ function ServicesPage() {
       </section>
 
       <section className="mx-auto space-y-14 page-shell py-14">
-        {SERVICE_CATEGORIES.map((cat) => (
+        {categories.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-border py-14 text-center text-sm text-muted-foreground">
+            No active services are available right now. Please contact the salon for details.
+          </div>
+        ) : categories.map((cat) => (
           <div key={cat.title}>
             <Reveal>
               <h2 className="text-2xl">{cat.title}</h2>

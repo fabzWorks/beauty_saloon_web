@@ -254,3 +254,21 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
 ];
 
 export const ALL_SERVICES: ServiceItem[] = SERVICE_CATEGORIES.flatMap((c) => c.items);
+
+const SERVICE_IMAGES: Record<string, string> = {
+  heroBride,
+  walimaBride,
+  mehndiBride,
+  partyMakeup,
+  softGlam,
+  hairStyling,
+  salonInterior,
+  teamWorking,
+};
+
+export function resolveServiceImage(imageKey: string | null, serviceId: string) {
+  if (imageKey && (/^(https?:|\/|data:)/i.test(imageKey))) return imageKey;
+  if (imageKey && SERVICE_IMAGES[imageKey]) return SERVICE_IMAGES[imageKey]!;
+
+  return ALL_SERVICES.find((service) => service.id === serviceId)?.image ?? salonInterior;
+}

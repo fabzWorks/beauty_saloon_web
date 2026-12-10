@@ -34,7 +34,7 @@ function CustomerLoginPage() {
       if (mode === "signin") {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        await navigate({ to: "/" });
+        await navigate({ to: "/my-bookings" });
       } else {
         const { error } = await supabase.auth.signUp({
           email,

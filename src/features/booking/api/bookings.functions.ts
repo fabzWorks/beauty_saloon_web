@@ -1,6 +1,6 @@
 
 import { createServerFn } from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/infrastructure/supabase/auth-middleware";
 import type { Database } from "@/infrastructure/supabase/types";
 
@@ -25,6 +25,14 @@ export type NewBookingInput = {
   branchAddress?: string;
   branchPhone?: string;
 };
+
+function validateNewBooking(input: NewBookingInput) {
+  if (!input.reference || !input.customerName.trim() || !input.phone.trim()) {
+    throw new Error("Missing booking details");
+  }
+
+  return input;
+}
 
 function publicClient() {
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
@@ -60,53 +68,60 @@ function publicClient() {
   );
 }
 
+function bookingPayload(
+  data: NewBookingInput,
+  customerUserId?: string,
+): Database["public"]["Tables"]["bookings"]["Insert"] {
+  return {
+    reference: data.reference,
+    customer_name: data.customerName.slice(0, 120),
+    phone: data.phone.slice(0, 40),
+    service_id: data.serviceId,
+    service_name: data.serviceName,
+    booking_date: data.bookingDate,
+    slot: data.slot,
+    plan: data.plan,
+    method_id: data.methodId,
+    method_name: data.methodName,
+    transaction_id: data.transactionId || null,
+    amount_due: data.amountDue,
+    total_amount: data.totalAmount,
+    branch_name: data.branchName || null,
+    branch_address: data.branchAddress || null,
+    branch_phone: data.branchPhone || null,
+    ...(customerUserId ? { customer_user_id: customerUserId } : {}),
+  };
+}
+
+async function persistBooking(
+  supabase: SupabaseClient<Database>,
+  data: NewBookingInput,
+  customerUserId?: string,
+) {
+  const { error } = await supabase
+    .from("bookings")
+    .insert(bookingPayload(data, customerUserId));
+
+  if (error) {
+    console.error("createBooking failed", error.message);
+    return { ok: false as const };
+  }
+
+  return { ok: true as const, reference: data.reference };
+}
+
 export const createBooking = createServerFn({ method: "POST" })
-  .inputValidator((input: NewBookingInput) => {
-    if (
-      !input.reference ||
-      !input.customerName.trim() ||
-      !input.phone.trim()
-    ) {
-      throw new Error("Missing booking details");
-    }
-
-    return input;
-  })
+  .inputValidator(validateNewBooking)
   .handler(async ({ data }) => {
-    const supabase = publicClient();
-
-    const { error } = await supabase
-      .from("bookings")
-      .insert({
-        reference: data.reference,
-        customer_name: data.customerName.slice(0, 120),
-        phone: data.phone.slice(0, 40),
-        service_id: data.serviceId,
-        service_name: data.serviceName,
-        booking_date: data.bookingDate,
-        slot: data.slot,
-        plan: data.plan,
-        method_id: data.methodId,
-        method_name: data.methodName,
-        transaction_id: data.transactionId || null,
-        amount_due: data.amountDue,
-        total_amount: data.totalAmount,
-
-        branch_name: data.branchName || null,
-        branch_address: data.branchAddress || null,
-        branch_phone: data.branchPhone || null,
-      });
-
-    if (error && error.code !== "23505") {
-      console.error("createBooking failed", error.message);
-      return { ok: false as const };
-    }
-
-    return {
-      ok: true as const,
-      reference: data.reference,
-    };
+    return persistBooking(publicClient(), data);
   });
+
+export const createCustomerBooking = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(validateNewBooking)
+  .handler(async ({ data, context }) =>
+    persistBooking(context.supabase, data, context.userId),
+  );
 
 export const getIsAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -142,6 +157,26 @@ export const listBookings = createServerFn({ method: "GET" })
       bookings: (data ?? []) as BookingRow[],
       error: null as string | null,
     };
+  });
+
+export const listCustomerBookings = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("bookings")
+      .select(
+        "id, reference, service_name, booking_date, slot, plan, method_name, amount_due, total_amount, status, branch_name, branch_address, created_at",
+      )
+      .eq("customer_user_id", context.userId)
+      .order("booking_date", { ascending: false })
+      .limit(100);
+
+    if (error) {
+      console.error("listCustomerBookings failed", error.message);
+      return { bookings: [], error: "Unable to load your bookings." };
+    }
+
+    return { bookings: data ?? [], error: null };
   });
 
 export const updateBooking = createServerFn({ method: "POST" })

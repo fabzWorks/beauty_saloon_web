@@ -1,7 +1,22 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo, useState } from "react";
-import { createBooking } from "@/features/booking/api/bookings.functions";
+import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  createBooking,
+  createCustomerBooking,
+} from "@/features/booking/api/bookings.functions";
+import { supabase } from "@/infrastructure/supabase/client";
+import {
+  FALLBACK_PUBLIC_SERVICES,
+  fetchPublicServices,
+  PUBLIC_SERVICES_QUERY_KEY,
+} from "@/features/catalog/api/public-services";
+import {
+  FALLBACK_PUBLIC_BRANCHES,
+  fetchPublicBranches,
+  PUBLIC_BRANCHES_QUERY_KEY,
+} from "@/features/salon/api/public-branches";
 
 import {
   BadgeCheck,
@@ -24,7 +39,6 @@ import {
   slotState,
   toKey,
 } from "@/features/booking/model/calendar";
-import { ALL_SERVICES } from "@/features/catalog/model/services";
 import {
   PAYMENT_METHODS,
   PAYMENT_PLANS,
@@ -81,6 +95,22 @@ function makeReference(seed: string) {
 function BookingPage() {
   const { service: serviceParam } = Route.useSearch();
   const navigate = useNavigate({ from: "/booking" });
+  const servicesQuery = useQuery({
+    queryKey: PUBLIC_SERVICES_QUERY_KEY,
+    queryFn: fetchPublicServices,
+    staleTime: 60_000,
+  });
+  const branchesQuery = useQuery({
+    queryKey: PUBLIC_BRANCHES_QUERY_KEY,
+    queryFn: fetchPublicBranches,
+    staleTime: 60_000,
+  });
+  const services = servicesQuery.isError
+    ? FALLBACK_PUBLIC_SERVICES
+    : servicesQuery.data ?? FALLBACK_PUBLIC_SERVICES;
+  const branches = branchesQuery.isError
+    ? FALLBACK_PUBLIC_BRANCHES
+    : branchesQuery.data ?? FALLBACK_PUBLIC_BRANCHES;
 
   const today = new Date();
 
@@ -93,17 +123,35 @@ function BookingPage() {
   const [mode, setMode] = useState<"online" | "whatsapp">("online");
 
   const [serviceId, setServiceId] = useState<string>(
-    ALL_SERVICES.find((s) => s.id === serviceParam)?.id ??
-      ALL_SERVICES[0]!.id,
+    FALLBACK_PUBLIC_SERVICES.find((service) => service.id === serviceParam)?.id ??
+      FALLBACK_PUBLIC_SERVICES[0]!.id,
   );
 
   const [branchName, setBranchName] = useState<string>(
     SALON.branches[0]!.name,
   );
 
+  useEffect(() => {
+    setServiceId((current) => {
+      if (serviceParam && services.some((service) => service.id === serviceParam)) {
+        return serviceParam;
+      }
+      return services.some((service) => service.id === current)
+        ? current
+        : services[0]?.id ?? "";
+    });
+  }, [serviceParam, services]);
+
+  useEffect(() => {
+    if (!branches.some((branch) => branch.name === branchName)) {
+      setBranchName(branches[0]?.name ?? "");
+    }
+  }, [branches, branchName]);
+
   const selectedBranch =
-    SALON.branches.find((branch) => branch.name === branchName) ??
-    SALON.branches[0]!;
+    branches.find((branch) => branch.name === branchName) ??
+    branches[0] ??
+    FALLBACK_PUBLIC_BRANCHES[0]!;
 
   const [plan, setPlan] = useState<PaymentPlan>("advance50");
   const [methodId, setMethodId] = useState<string>(
@@ -117,8 +165,12 @@ function BookingPage() {
   const [saving, setSaving] = useState(false);
 
   const saveBooking = useServerFn(createBooking);
+  const saveCustomerBooking = useServerFn(createCustomerBooking);
 
-  const svc = ALL_SERVICES.find((s) => s.id === serviceId)!;
+  const svc =
+    services.find((service) => service.id === serviceId) ??
+    services[0] ??
+    FALLBACK_PUBLIC_SERVICES[0]!;
   const method = PAYMENT_METHODS.find((m) => m.id === methodId)!;
 
   const due = payableAmount(svc.amount, plan);
@@ -176,6 +228,14 @@ Time: ${slot ?? "flexible"}
 Please confirm this appointment.`;
 
   async function submitOnline() {
+    if (services.length === 0) {
+      return setError("There are no active services available to book right now.");
+    }
+
+    if (branches.length === 0) {
+      return setError("There are no active branches available to book right now.");
+    }
+
     if (!name.trim()) {
       return setError("Please enter your name.");
     }
@@ -202,28 +262,36 @@ Please confirm this appointment.`;
     );
 
     try {
-      await saveBooking({
-        data: {
-          reference,
-          customerName: name.trim(),
-          phone: phone.trim(),
-          serviceId,
-          serviceName: svc.name,
-          bookingDate: selectedKey,
-          slot,
-          plan,
-          methodId,
-          methodName: method.name,
-          transactionId: txId.trim(),
-          amountDue: due,
-          totalAmount: svc.amount,
-          branchName: selectedBranch.name,
-          branchAddress: selectedBranch.address,
-          branchPhone: selectedBranch.phone,
-        },
-      });
+      const { data: { session } } = await supabase.auth.getSession();
+      const bookingData = {
+        reference,
+        customerName: name.trim(),
+        phone: phone.trim(),
+        serviceId,
+        serviceName: svc.name,
+        bookingDate: selectedKey,
+        slot,
+        plan,
+        methodId,
+        methodName: method.name,
+        transactionId: txId.trim(),
+        amountDue: due,
+        totalAmount: svc.amount,
+        branchName: selectedBranch.name,
+        branchAddress: selectedBranch.address,
+        branchPhone: selectedBranch.phone,
+      };
+      const result = session
+        ? await saveCustomerBooking({ data: bookingData })
+        : await saveBooking({ data: bookingData });
+
+      if (!result.ok) {
+        setError("We couldn't save your booking. Please try again.");
+        return;
+      }
     } catch {
-      // Existing fallback behavior preserved.
+      setError("We couldn't save your booking. Please try again.");
+      return;
     } finally {
       setSaving(false);
     }
@@ -235,6 +303,9 @@ Please confirm this appointment.`;
         name: name.trim(),
         phone: phone.trim(),
         serviceId,
+        serviceName: svc.name,
+        servicePrice: svc.price,
+        serviceAmount: svc.amount,
         date: selected.toISOString(),
         slot,
         plan,
@@ -488,7 +559,10 @@ Please confirm this appointment.`;
                 onChange={(e) => setBranchName(e.target.value)}
                 className="mt-1 w-full min-h-11 rounded-xl border border-input bg-background px-4 text-sm outline-none focus:border-primary"
               >
-                {SALON.branches.map((branch) => (
+                {branches.length === 0 && (
+                  <option value="">No active branches available</option>
+                )}
+                {branches.map((branch) => (
                   <option
                     key={branch.name}
                     value={branch.name}
@@ -545,7 +619,10 @@ Please confirm this appointment.`;
                 onChange={(e) => setServiceId(e.target.value)}
                 className="mt-1 w-full min-h-11 rounded-xl border border-input bg-background px-4 text-sm outline-none focus:border-primary"
               >
-                {ALL_SERVICES.map((s) => (
+                {services.length === 0 && (
+                  <option value="">No active services available</option>
+                )}
+                {services.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name} — {s.price}
                   </option>

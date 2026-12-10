@@ -114,6 +114,9 @@ export function BranchesSection() {
       await queryClient.invalidateQueries({
         queryKey: ["admin-branches"],
       });
+      await queryClient.invalidateQueries({
+        queryKey: ["public-branches"],
+      });
       setModal(null);
       setSelected(null);
       setForm(EMPTY_FORM);
@@ -137,6 +140,9 @@ export function BranchesSection() {
       await queryClient.invalidateQueries({
         queryKey: ["admin-branches"],
       });
+      await queryClient.invalidateQueries({
+        queryKey: ["public-branches"],
+      });
     },
   });
 
@@ -152,6 +158,9 @@ export function BranchesSection() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({
         queryKey: ["admin-branches"],
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["public-branches"],
       });
     },
   });
@@ -198,8 +207,11 @@ export function BranchesSection() {
       name: branch.name,
       address: branch.address,
       phone: branch.phone,
-      phone_href: branch.phone_href,
-      map_directions: branch.map_directions,
+      phone_href:
+        branch.phone_href || `tel:${branch.phone.replace(/\s/g, "")}`,
+      map_directions:
+        branch.map_directions ||
+        `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(branch.address)}`,
       is_active: branch.is_active,
     });
     setErrorMessage("");
@@ -485,7 +497,10 @@ export function BranchesSection() {
                 <div>
                   <p className="text-xs text-[#89938C]">Map Directions</p>
                   <a
-                    href={selected.map_directions}
+                    href={
+                      selected.map_directions ||
+                      `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(selected.address)}`
+                    }
                     target="_blank"
                     rel="noreferrer"
                     className="mt-1 inline-block break-all text-sm text-[#29483D] underline"

@@ -17,6 +17,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
+import type { User } from "@supabase/supabase-js";
 import {
   Wallet,
   CalendarDays,
@@ -141,6 +142,40 @@ function AdminPage() {
   const [templates, setTemplates] =
     useState<Record<BookingStatus, string>>(DEFAULT_TEMPLATES);
   const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [accountName, setAccountName] = useState("Administrator");
+  const [accountEmail, setAccountEmail] = useState("");
+
+  useEffect(() => {
+    function updateAccount(user: User | null) {
+      const metadataName = [
+        user?.user_metadata["full_name"],
+        user?.user_metadata["name"],
+        user?.user_metadata["display_name"],
+      ].find((value): value is string => typeof value === "string");
+      const email = user?.email ?? "";
+      const fullName = metadataName?.trim();
+      const fallbackName = email.split("@")[0]?.replace(/[._-]+/g, " ");
+      const firstName = (fullName || fallbackName || "Administrator")
+        .split(/\s+/)[0]!
+        .replace(/^\p{L}/u, (letter) => letter.toLocaleUpperCase());
+
+      setAccountName(firstName);
+      setAccountEmail(email);
+    }
+
+    let active = true;
+    void supabase.auth.getUser().then(({ data }) => {
+      if (active) updateAccount(data.user);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      updateAccount(session?.user ?? null);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   useEffect(() => {
     setTemplates(loadTemplates());
@@ -322,9 +357,9 @@ function AdminPage() {
                 <Users className="size-4" />
               </div>
               <div>
-                <p className="text-sm font-medium">Administrator</p>
+                <p className="text-sm font-medium">Welcome, {accountName}</p>
                 <p className="text-[11px] text-white/60">
-                  Salon Management
+                  {accountEmail || "Signed-in account"}
                 </p>
               </div>
             </div>
@@ -439,6 +474,8 @@ function AdminPage() {
               counts={counts}
               bookings={bookings}
               loading={bookingsQuery.isLoading}
+              userName={accountName}
+              userEmail={accountEmail}
               onOpenBookings={() => openSection("bookings")}
               onFilter={(status) => {
                 setFilter(status);

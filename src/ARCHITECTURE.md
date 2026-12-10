@@ -15,6 +15,7 @@ src/
 ├── infrastructure/
 │   └── supabase/            Supabase clients, auth middleware, and generated DB types
 ├── shared/
+│   ├── components/          Components shared by multiple features
 │   ├── hooks/               Cross-feature React hooks
 │   ├── lib/                 Cross-feature utilities and error handling
 │   └── ui/                  Reusable, presentation-only UI primitives

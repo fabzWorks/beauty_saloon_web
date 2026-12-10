@@ -1,6 +1,7 @@
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   Clock,
   Facebook,
@@ -14,6 +15,15 @@ import {
 } from "lucide-react";
 
 import { SALON, waLink } from "@/features/salon/model/config";
+import {
+  FALLBACK_PUBLIC_BRANCHES,
+  fetchPublicBranches,
+  PUBLIC_BRANCHES_QUERY_KEY,
+} from "@/features/salon/api/public-branches";
+import {
+  fetchPublicServices,
+  PUBLIC_SERVICES_QUERY_KEY,
+} from "@/features/catalog/api/public-services";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
@@ -54,16 +64,42 @@ const SERVICES = [
 ];
 
 function ContactPage() {
-  const [selectedBranchName, setSelectedBranchName] = useState(
+  const branchesQuery = useQuery({
+    queryKey: PUBLIC_BRANCHES_QUERY_KEY,
+    queryFn: fetchPublicBranches,
+    staleTime: 60_000,
+  });
+  const servicesQuery = useQuery({
+    queryKey: PUBLIC_SERVICES_QUERY_KEY,
+    queryFn: fetchPublicServices,
+    staleTime: 60_000,
+  });
+  const branches = branchesQuery.isError
+    ? FALLBACK_PUBLIC_BRANCHES
+    : branchesQuery.data ?? FALLBACK_PUBLIC_BRANCHES;
+  const services = servicesQuery.isError
+    ? SERVICES
+    : servicesQuery.data
+      ? [...new Set([...servicesQuery.data.map((service) => service.name), "Other"])]
+      : SERVICES;
+
+  const [selectedBranchName, setSelectedBranchName] = useState<string>(
     SALON.branches[0]!.name,
   );
 
   const selectedBranch =
-    SALON.branches.find(
+    branches.find(
       (branch) => branch.name === selectedBranchName,
-    ) ?? SALON.branches[0]!;
+    ) ?? branches[0] ?? FALLBACK_PUBLIC_BRANCHES[0]!;
 
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<{
+    name: string;
+    phone: string;
+    branch: string;
+    service: string;
+    date: string;
+    message: string;
+  }>({
     name: "",
     phone: "",
     branch: SALON.branches[0]!.name,
@@ -72,13 +108,22 @@ function ContactPage() {
     message: "",
   });
 
-  const branchDirections = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
-    selectedBranch.address,
-  )}`;
+  useEffect(() => {
+    if (!branches.some((branch) => branch.name === selectedBranchName)) {
+      const nextBranch = branches[0]?.name ?? "";
+      setSelectedBranchName(nextBranch);
+      setForm((current) => ({ ...current, branch: nextBranch }));
+    }
+  }, [branches, selectedBranchName]);
 
-  const branchMap = `https://www.google.com/maps?q=${encodeURIComponent(
-    selectedBranch.address,
-  )}&output=embed`;
+  useEffect(() => {
+    if (services.length > 0 && !services.includes(form.service)) {
+      setForm((current) => ({ ...current, service: services[0]! }));
+    }
+  }, [services, form.service]);
+
+  const branchDirections = selectedBranch.mapDirections;
+  const branchMap = selectedBranch.mapEmbed;
 
   function selectBranch(branchName: string) {
     setSelectedBranchName(branchName);
@@ -92,9 +137,9 @@ function ContactPage() {
     e.preventDefault();
 
     const bookingBranch =
-      SALON.branches.find(
+      branches.find(
         (branch) => branch.name === form.branch,
-      ) ?? SALON.branches[0]!;
+      ) ?? branches[0] ?? FALLBACK_PUBLIC_BRANCHES[0]!;
 
     const text = `Hi Lush Beauty Salon!
 
@@ -109,7 +154,7 @@ Service: ${form.service}
 Preferred date: ${form.date}
 Message: ${form.message}`;
 
-    window.open(waLink(text), "_blank", "noopener");
+    window.open(waLink(text, bookingBranch.whatsapp), "_blank", "noopener");
   }
 
   const field =
@@ -153,7 +198,7 @@ Message: ${form.message}`;
 
         {/* BRANCH CARDS */}
         <div className="grid gap-4 md:grid-cols-3">
-          {SALON.branches.map((branch) => {
+          {branches.map((branch) => {
             const isSelected =
               selectedBranch.name === branch.name;
 
@@ -256,7 +301,7 @@ Message: ${form.message}`;
                 onChange={(e) => selectBranch(e.target.value)}
                 className={field}
               >
-                {SALON.branches.map((branch) => (
+                {branches.map((branch) => (
                   <option
                     key={branch.name}
                     value={branch.name}
@@ -277,7 +322,7 @@ Message: ${form.message}`;
                 }
                 className={field}
               >
-                {SERVICES.map((service) => (
+                {services.map((service) => (
                   <option key={service} value={service}>
                     {service}
                   </option>
@@ -369,14 +414,14 @@ Message: ${form.message}`;
               <li className="flex gap-3">
                 <Mail className="mt-0.5 size-4 shrink-0 text-primary" />
 
-                <a href={`mailto:${SALON.email}`}>
-                  {SALON.email}
+                <a href={`mailto:${selectedBranch.email}`}>
+                  {selectedBranch.email}
                 </a>
               </li>
 
               <li className="flex gap-3">
                 <Clock className="mt-0.5 size-4 shrink-0 text-primary" />
-                {SALON.hours}
+                {selectedBranch.hours}
               </li>
 
             </ul>
