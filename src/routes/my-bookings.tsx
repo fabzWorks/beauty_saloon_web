@@ -12,7 +12,12 @@ export const Route = createFileRoute("/my-bookings")({
   ssr: false,
   beforeLoad: async () => {
     const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) throw redirect({ to: "/customer-login" });
+    if (error || !data.user) {
+      throw redirect({
+        to: "/customer-login",
+        search: { mode: "signup" },
+      });
+    }
     return { user: data.user };
   },
   head: () => ({

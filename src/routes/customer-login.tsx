@@ -5,6 +5,12 @@ import { supabase } from "@/infrastructure/supabase/client";
 import { SalonLoader } from "@/shared/components/SalonLoader";
 
 export const Route = createFileRoute("/customer-login")({
+  validateSearch: (search: Record<string, unknown>) =>
+    search["mode"] === "signup"
+      ? { mode: "signup" as const }
+      : search["mode"] === "signin"
+        ? { mode: "signin" as const }
+        : {},
   head: () => ({
     meta: [
       { title: "Customer Login | Lush Beauty Salon" },
@@ -20,7 +26,8 @@ export const Route = createFileRoute("/customer-login")({
 
 function CustomerLoginPage() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const { mode: initialMode } = Route.useSearch();
+  const [mode, setMode] = useState<"signin" | "signup">(initialMode ?? "signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
