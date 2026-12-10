@@ -42,6 +42,7 @@ import {
 import { NotificationsBell } from "@/features/site/components/NotificationsBell";
 import type { AppNotification } from "@/features/admin/model/notifications";
 import { SalonLoader } from "@/shared/components/SalonLoader";
+import { ThemeToggle } from "@/features/site/components/ThemeToggle";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -325,6 +326,7 @@ function AdminPage() {
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <ThemeToggle />
               <div className="rounded-full bg-white/10 p-2">
                 <NotificationsBell onOpenNotification={handleOpenNotification} />
               </div>
