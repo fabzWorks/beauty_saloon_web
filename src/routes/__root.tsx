@@ -12,10 +12,10 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
-import { Header } from "../components/site/Header";
-import { Footer } from "../components/site/Footer";
-import { StickyCTA } from "../components/site/StickyCTA";
+import { reportLovableError } from "@/shared/lib/errors/lovable-error-reporting";
+import { Header } from "@/features/site/components/Header";
+import { Footer } from "@/features/site/components/Footer";
+import { StickyCTA } from "@/features/site/components/StickyCTA";
 
 function NotFoundComponent() {
   return (

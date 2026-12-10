@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { DeskApp } from "@/components/admin/DeskApp";
-import { useSalonDemo } from "@/lib/salon-demo";
+import { DeskApp } from "@/features/desk/components/DeskApp";
+import { useSalonDemo } from "@/features/desk/model/salon-demo";
 
 export const Route = createFileRoute("/desk")({
   head: () => ({

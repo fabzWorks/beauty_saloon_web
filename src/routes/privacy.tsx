@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { SALON } from "@/lib/salon";
+import { SALON } from "@/features/salon/model/config";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({

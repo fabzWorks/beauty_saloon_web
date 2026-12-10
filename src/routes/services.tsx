@@ -1,22 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Check, Clock } from "lucide-react";
-import { WhatsAppButton } from "@/components/site/WhatsAppButton";
-import { Reveal } from "@/components/site/Reveal";
-import { SERVICE_CATEGORIES, type ServiceItem } from "@/lib/services";
+import { WhatsAppButton } from "@/features/site/components/WhatsAppButton";
+import { Reveal } from "@/features/site/components/Reveal";
+import { SERVICE_CATEGORIES, type ServiceItem } from "@/features/catalog/model/services";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "@/components/ui/accordion";
+} from "@/shared/ui/accordion";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/shared/ui/dialog";
 
 export const Route = createFileRoute("/services")({
   head: () => ({

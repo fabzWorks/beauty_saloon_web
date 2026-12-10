@@ -8,7 +8,7 @@ import partyMakeup from "@/assets/party-makeup.jpg";
 import hairStyling from "@/assets/hair-styling.jpg";
 import softGlam from "@/assets/soft-glam.jpg";
 import salonInterior from "@/assets/salon-interior.jpg";
-import { WhatsAppButton } from "@/components/site/WhatsAppButton";
+import { WhatsAppButton } from "@/features/site/components/WhatsAppButton";
 
 export const Route = createFileRoute("/portfolio")({
   head: () => ({

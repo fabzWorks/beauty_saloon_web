@@ -3,8 +3,8 @@ import { useState } from "react";
 import { MapPin, Navigation } from "lucide-react";
 import salonPano from "@/assets/salon-pano.jpg";
 import bridalPano from "@/assets/bridal-room-pano.jpg";
-import { PanoViewer } from "@/components/site/PanoViewer";
-import { SALON } from "@/lib/salon";
+import { PanoViewer } from "@/features/site/components/PanoViewer";
+import { SALON } from "@/features/salon/model/config";
 
 export const Route = createFileRoute("/tour")({
   head: () => ({

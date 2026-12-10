@@ -35,12 +35,12 @@ import mehndiBride from "@/assets/mehndi-bride.jpg";
 import softGlam from "@/assets/soft-glam.jpg";
 import salonPano from "@/assets/salon-pano.jpg";
 
-import { SALON, localBusinessSchema } from "@/lib/salon";
-import { supabase } from "@/integrations/supabase/client";
-import { WhatsAppButton, CallButton } from "@/components/site/WhatsAppButton";
-import { Reveal } from "@/components/site/Reveal";
-import { TeamSection } from "@/components/site/TeamSection";
-import { PanoViewer } from "@/components/site/PanoViewer";
+import { SALON, localBusinessSchema } from "@/features/salon/model/config";
+import { supabase } from "@/infrastructure/supabase/client";
+import { WhatsAppButton, CallButton } from "@/features/site/components/WhatsAppButton";
+import { Reveal } from "@/features/site/components/Reveal";
+import { TeamSection } from "@/features/site/components/TeamSection";
+import { PanoViewer } from "@/features/site/components/PanoViewer";
 
 type PublicBranch = {
   id: string;

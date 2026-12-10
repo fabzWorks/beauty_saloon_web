@@ -2,16 +2,16 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Award, BadgeCheck, Clock, Languages, Sparkles } from "lucide-react";
 import salonInterior from "@/assets/salon-interior.jpg";
-import { Reveal } from "@/components/site/Reveal";
-import { WhatsAppButton } from "@/components/site/WhatsAppButton";
-import { TEAM, type TeamMember } from "@/lib/team";
+import { Reveal } from "@/features/site/components/Reveal";
+import { WhatsAppButton } from "@/features/site/components/WhatsAppButton";
+import { TEAM, type TeamMember } from "@/features/salon/model/team";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/shared/ui/dialog";
 
 export const Route = createFileRoute("/about")({
   head: () => ({

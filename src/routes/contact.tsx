@@ -13,7 +13,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 
-import { SALON, waLink } from "@/lib/salon";
+import { SALON, waLink } from "@/features/salon/model/config";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({

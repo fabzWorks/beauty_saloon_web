@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
-import { createBooking } from "@/lib/bookings.functions";
+import { createBooking } from "@/features/booking/api/bookings.functions";
 
 import {
   BadgeCheck,
@@ -15,7 +15,7 @@ import {
   Phone,
 } from "lucide-react";
 
-import { SALON, waLink } from "@/lib/salon";
+import { SALON, waLink } from "@/features/salon/model/config";
 import {
   TIME_SLOTS,
   dayStates,
@@ -23,15 +23,15 @@ import {
   isPastDay,
   slotState,
   toKey,
-} from "@/lib/booking";
-import { ALL_SERVICES } from "@/lib/services";
+} from "@/features/booking/model/calendar";
+import { ALL_SERVICES } from "@/features/catalog/model/services";
 import {
   PAYMENT_METHODS,
   PAYMENT_PLANS,
   payableAmount,
   pkr,
-} from "@/lib/payments";
-import type { PaymentPlan } from "@/lib/payments";
+} from "@/features/booking/model/payments";
+import type { PaymentPlan } from "@/features/booking/model/payments";
 
 export const Route = createFileRoute("/booking")({
   validateSearch: (search: Record<string, unknown>): { service?: string } =>

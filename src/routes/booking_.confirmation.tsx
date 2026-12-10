@@ -12,13 +12,13 @@ import {
   MapPin,
   ArrowLeft,
 } from "lucide-react";
-import { downloadReceipt } from "@/lib/receipt";
+import { downloadReceipt } from "@/features/booking/model/receipt";
 
-import { SALON, waLink } from "@/lib/salon";
-import { ALL_SERVICES } from "@/lib/services";
-import { PAYMENT_METHODS, PAYMENT_PLANS, payableAmount, pkr } from "@/lib/payments";
-import type { PaymentPlan } from "@/lib/payments";
-import { formatLongDate } from "@/lib/booking";
+import { SALON, waLink } from "@/features/salon/model/config";
+import { ALL_SERVICES } from "@/features/catalog/model/services";
+import { PAYMENT_METHODS, PAYMENT_PLANS, payableAmount, pkr } from "@/features/booking/model/payments";
+import type { PaymentPlan } from "@/features/booking/model/payments";
+import { formatLongDate } from "@/features/booking/model/calendar";
 
 export const Route = createFileRoute("/booking_/confirmation")({
   validateSearch: (search: Record<string, unknown>) => {
