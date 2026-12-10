@@ -1,4 +1,3 @@
-
 import { useMemo } from "react";
 import {
   CalendarDays,
@@ -15,6 +14,7 @@ import {
 } from "lucide-react";
 import type { BookingRow } from "@/features/booking/api/bookings.functions";
 import { pkr } from "@/features/booking/model/payments";
+import { SalonLoader } from "@/shared/components/SalonLoader";
 
 type Props = {
   bookings: BookingRow[];
@@ -66,12 +66,7 @@ function ChangeLabel({ current, previous }: { current: number; previous: number 
   );
 }
 
-export function DashboardInsights({
-  bookings,
-  loading,
-  onOpenBookings,
-  onOpenPending,
-}: Props) {
+export function DashboardInsights({ bookings, loading, onOpenBookings, onOpenPending }: Props) {
   const analytics = useMemo(() => {
     const today = new Date();
     const todayKey = localDateString(today);
@@ -81,16 +76,8 @@ export function DashboardInsights({
     previousWeekStart.setDate(previousWeekStart.getDate() - 7);
 
     const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-    const previousMonthStart = new Date(
-      today.getFullYear(),
-      today.getMonth() - 1,
-      1,
-    );
-    const previousMonthEnd = new Date(
-      today.getFullYear(),
-      today.getMonth(),
-      0,
-    );
+    const previousMonthStart = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+    const previousMonthEnd = new Date(today.getFullYear(), today.getMonth(), 0);
 
     const currentWeek = bookings.filter((b) => {
       const date = new Date(`${b.booking_date}T00:00:00`);
@@ -118,15 +105,9 @@ export function DashboardInsights({
 
     const pending = bookings.filter((b) => b.status === "pending");
 
-    const serviceMap = new Map<
-      string,
-      { name: string; count: number; revenue: number }
-    >();
+    const serviceMap = new Map<string, { name: string; count: number; revenue: number }>();
 
-    const branchMap = new Map<
-      string,
-      { name: string; count: number; revenue: number }
-    >();
+    const branchMap = new Map<string, { name: string; count: number; revenue: number }>();
 
     for (const booking of bookings) {
       if (booking.status === "cancelled") continue;
@@ -152,13 +133,9 @@ export function DashboardInsights({
       branchMap.set(branchName, branch);
     }
 
-    const topServices = [...serviceMap.values()]
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 5);
+    const topServices = [...serviceMap.values()].sort((a, b) => b.count - a.count).slice(0, 5);
 
-    const topBranches = [...branchMap.values()]
-      .sort((a, b) => b.revenue - a.revenue)
-      .slice(0, 5);
+    const topBranches = [...branchMap.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 5);
 
     const recentCustomers = [...bookings]
       .sort((a, b) => {
@@ -185,18 +162,11 @@ export function DashboardInsights({
     };
   }, [bookings]);
 
-  const maxServiceCount = Math.max(
-    1,
-    ...analytics.topServices.map((item) => item.count),
-  );
+  const maxServiceCount = Math.max(1, ...analytics.topServices.map((item) => item.count));
 
-  const maxBranchRevenue = Math.max(
-    1,
-    ...analytics.topBranches.map((item) => item.revenue),
-  );
+  const maxBranchRevenue = Math.max(1, ...analytics.topBranches.map((item) => item.revenue));
 
-  const statCard =
-    "rounded-2xl border border-[#E9EDE8] bg-white p-5 shadow-sm";
+  const statCard = "rounded-2xl border border-[#E9EDE8] bg-white p-5 shadow-sm";
 
   return (
     <div className="mt-8 space-y-7">
@@ -207,9 +177,7 @@ export function DashboardInsights({
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#9A8B70]">
               Daily Performance
             </p>
-            <h2 className="mt-1 text-xl font-semibold text-[#29483D]">
-              Today's Overview
-            </h2>
+            <h2 className="mt-1 text-xl font-semibold text-[#29483D]">Today's Overview</h2>
           </div>
           <p className="text-xs text-[#89938C]">
             {new Date().toLocaleDateString("en-PK", {
@@ -232,9 +200,7 @@ export function DashboardInsights({
             <p className="mt-4 text-3xl font-semibold text-[#29483D]">
               {loading ? "—" : analytics.todayBookings.length}
             </p>
-            <p className="mt-1 text-xs text-[#89938C]">
-              All appointment requests for today
-            </p>
+            <p className="mt-1 text-xs text-[#89938C]">All appointment requests for today</p>
           </div>
 
           <div className={statCard}>
@@ -262,9 +228,7 @@ export function DashboardInsights({
             <p className="mt-4 text-2xl font-semibold text-[#29483D]">
               {loading ? "—" : pkr(analytics.todayBookingValue)}
             </p>
-            <p className="mt-1 text-xs text-[#89938C]">
-              Excludes cancelled appointments
-            </p>
+            <p className="mt-1 text-xs text-[#89938C]">Excludes cancelled appointments</p>
           </div>
         </div>
       </section>
@@ -275,9 +239,7 @@ export function DashboardInsights({
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#9A8B70]">
             Financial Performance
           </p>
-          <h2 className="mt-1 text-xl font-semibold text-[#29483D]">
-            Revenue Comparison
-          </h2>
+          <h2 className="mt-1 text-xl font-semibold text-[#29483D]">Revenue Comparison</h2>
         </div>
 
         <div className="grid gap-4 lg:grid-cols-2">
@@ -332,11 +294,20 @@ export function DashboardInsights({
               <AlertCircle className="size-5" />
             </div>
             <div>
-              <h2 className="font-semibold text-amber-900">
-                Pending Booking Alerts
-              </h2>
+              <h2 className="font-semibold text-amber-900">Pending Booking Alerts</h2>
               <p className="mt-1 text-xs text-amber-800">
-                {loading ? "Loading pending bookings..." : `${analytics.pending.length} bookings need your attention`}
+                {loading ? (
+                  <>
+                    <SalonLoader
+                      variant="inline"
+                      message="Loading pending bookings"
+                      className="mr-1 align-middle"
+                    />
+                    Loading pending bookings...
+                  </>
+                ) : (
+                  `${analytics.pending.length} bookings need your attention`
+                )}
               </p>
             </div>
           </div>
@@ -358,16 +329,12 @@ export function DashboardInsights({
                 className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-100 px-5 py-3 last:border-0"
               >
                 <div>
-                  <p className="text-sm font-medium text-[#29483D]">
-                    {booking.customer_name}
-                  </p>
+                  <p className="text-sm font-medium text-[#29483D]">{booking.customer_name}</p>
                   <p className="mt-1 text-xs text-[#89938C]">
                     {booking.service_name} · {booking.booking_date}
                   </p>
                 </div>
-                <span className="text-xs font-semibold text-amber-800">
-                  {booking.reference}
-                </span>
+                <span className="text-xs font-semibold text-amber-800">{booking.reference}</span>
               </div>
             ))}
           </div>
@@ -384,12 +351,8 @@ export function DashboardInsights({
       <section className={statCard}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-[#29483D]">
-              Today's Appointments
-            </h2>
-            <p className="mt-1 text-xs text-[#89938C]">
-              Today's customer schedule
-            </p>
+            <h2 className="text-lg font-semibold text-[#29483D]">Today's Appointments</h2>
+            <p className="mt-1 text-xs text-[#89938C]">Today's customer schedule</p>
           </div>
           <button
             type="button"
@@ -401,7 +364,14 @@ export function DashboardInsights({
         </div>
 
         {loading ? (
-          <p className="py-6 text-center text-sm text-[#89938C]">Loading appointments...</p>
+          <p className="py-6 text-center text-sm text-[#89938C]">
+            <SalonLoader
+              variant="inline"
+              message="Loading appointments"
+              className="mr-2 align-middle"
+            />
+            Loading appointments...
+          </p>
         ) : analytics.todayBookings.length === 0 ? (
           <p className="py-8 text-center text-sm text-[#89938C]">
             No appointments scheduled for today.
@@ -418,9 +388,7 @@ export function DashboardInsights({
                     <Clock className="size-4" />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-[#29483D]">
-                      {booking.customer_name}
-                    </p>
+                    <p className="text-sm font-semibold text-[#29483D]">{booking.customer_name}</p>
                     <p className="mt-1 text-xs text-[#89938C]">
                       {booking.service_name} · {booking.slot || "Flexible"}
                     </p>
@@ -451,17 +419,20 @@ export function DashboardInsights({
               <Scissors className="size-5" />
             </div>
             <div>
-              <h2 className="font-semibold text-[#29483D]">
-                Top Performing Services
-              </h2>
-              <p className="mt-1 text-xs text-[#89938C]">
-                Ranked by non-cancelled bookings
-              </p>
+              <h2 className="font-semibold text-[#29483D]">Top Performing Services</h2>
+              <p className="mt-1 text-xs text-[#89938C]">Ranked by non-cancelled bookings</p>
             </div>
           </div>
 
           {loading ? (
-            <p className="py-6 text-center text-sm text-[#89938C]">Loading services...</p>
+            <p className="py-6 text-center text-sm text-[#89938C]">
+              <SalonLoader
+                variant="inline"
+                message="Loading services"
+                className="mr-2 align-middle"
+              />
+              Loading services...
+            </p>
           ) : analytics.topServices.length === 0 ? (
             <p className="py-6 text-center text-sm text-[#89938C]">No service data available.</p>
           ) : (
@@ -487,9 +458,7 @@ export function DashboardInsights({
                       style={{ width: `${(service.count / maxServiceCount) * 100}%` }}
                     />
                   </div>
-                  <p className="mt-1 text-right text-xs text-[#89938C]">
-                    {pkr(service.revenue)}
-                  </p>
+                  <p className="mt-1 text-right text-xs text-[#89938C]">{pkr(service.revenue)}</p>
                 </div>
               ))}
             </div>
@@ -502,17 +471,20 @@ export function DashboardInsights({
               <MapPin className="size-5" />
             </div>
             <div>
-              <h2 className="font-semibold text-[#29483D]">
-                Best Performing Branches
-              </h2>
-              <p className="mt-1 text-xs text-[#89938C]">
-                Ranked by received revenue
-              </p>
+              <h2 className="font-semibold text-[#29483D]">Best Performing Branches</h2>
+              <p className="mt-1 text-xs text-[#89938C]">Ranked by received revenue</p>
             </div>
           </div>
 
           {loading ? (
-            <p className="py-6 text-center text-sm text-[#89938C]">Loading branches...</p>
+            <p className="py-6 text-center text-sm text-[#89938C]">
+              <SalonLoader
+                variant="inline"
+                message="Loading branches"
+                className="mr-2 align-middle"
+              />
+              Loading branches...
+            </p>
           ) : analytics.topBranches.length === 0 ? (
             <p className="py-6 text-center text-sm text-[#89938C]">No branch data available.</p>
           ) : (
@@ -528,9 +500,7 @@ export function DashboardInsights({
                         {branch.name}
                       </span>
                     </div>
-                    <span className="shrink-0 text-xs text-[#89938C]">
-                      {branch.count} bookings
-                    </span>
+                    <span className="shrink-0 text-xs text-[#89938C]">{branch.count} bookings</span>
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-[#EEF1ED]">
                     <div
@@ -538,9 +508,7 @@ export function DashboardInsights({
                       style={{ width: `${(branch.revenue / maxBranchRevenue) * 100}%` }}
                     />
                   </div>
-                  <p className="mt-1 text-right text-xs text-[#89938C]">
-                    {pkr(branch.revenue)}
-                  </p>
+                  <p className="mt-1 text-right text-xs text-[#89938C]">{pkr(branch.revenue)}</p>
                 </div>
               ))}
             </div>
@@ -556,12 +524,8 @@ export function DashboardInsights({
               <Users className="size-5" />
             </div>
             <div>
-              <h2 className="font-semibold text-[#29483D]">
-                Recent Customer Activity
-              </h2>
-              <p className="mt-1 text-xs text-[#89938C]">
-                Latest booking activity from customers
-              </p>
+              <h2 className="font-semibold text-[#29483D]">Recent Customer Activity</h2>
+              <p className="mt-1 text-xs text-[#89938C]">Latest booking activity from customers</p>
             </div>
           </div>
           <button
@@ -574,7 +538,14 @@ export function DashboardInsights({
         </div>
 
         {loading ? (
-          <p className="py-6 text-center text-sm text-[#89938C]">Loading activity...</p>
+          <p className="py-6 text-center text-sm text-[#89938C]">
+            <SalonLoader
+              variant="inline"
+              message="Loading customer activity"
+              className="mr-2 align-middle"
+            />
+            Loading activity...
+          </p>
         ) : analytics.recentCustomers.length === 0 ? (
           <p className="py-6 text-center text-sm text-[#89938C]">No customer activity yet.</p>
         ) : (
@@ -585,9 +556,7 @@ export function DashboardInsights({
                 className="flex flex-wrap items-center justify-between gap-3 py-3"
               >
                 <div>
-                  <p className="text-sm font-semibold text-[#29483D]">
-                    {booking.customer_name}
-                  </p>
+                  <p className="text-sm font-semibold text-[#29483D]">{booking.customer_name}</p>
                   <p className="mt-1 text-xs text-[#89938C]">
                     {booking.phone} · {booking.service_name}
                   </p>

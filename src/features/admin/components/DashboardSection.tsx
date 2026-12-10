@@ -1,7 +1,16 @@
-import { AlertCircle, CalendarCheck, CalendarDays, ChevronRight, Clock, Loader2, TrendingUp, XCircle } from "lucide-react";
+import {
+  AlertCircle,
+  CalendarCheck,
+  CalendarDays,
+  ChevronRight,
+  Clock,
+  TrendingUp,
+  XCircle,
+} from "lucide-react";
 import type { BookingRow, BookingStatus } from "@/features/booking/api/bookings.functions";
 import { AppointmentCalendar } from "@/features/admin/components/AppointmentCalendar";
 import { DashboardInsights } from "@/features/admin/components/DashboardInsights";
+import { SalonLoader } from "@/shared/components/SalonLoader";
 
 const STATUS_STYLES: Record<BookingStatus, string> = {
   pending: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
@@ -66,9 +75,7 @@ export function DashboardSection({
     <div className="mx-auto max-w-[1400px]">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-[#9A8B70]">
-            Lush Beauty Salon
-          </p>
+          <p className="text-sm font-medium text-[#9A8B70]">Lush Beauty Salon</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[#29483D]">
             Dashboard Overview
           </h1>
@@ -108,9 +115,7 @@ export function DashboardSection({
                 <TrendingUp className="size-4 text-[#A5B0A8]" />
               </div>
 
-              <p className="mt-5 text-sm text-[#87918A]">
-                {stat.label}
-              </p>
+              <p className="mt-5 text-sm text-[#89938C]">{stat.label}</p>
 
               <p className="mt-1 text-3xl font-semibold text-[#29483D]">
                 {loading ? "—" : stat.value}
@@ -132,12 +137,8 @@ export function DashboardSection({
       <div className="mt-8 rounded-2xl border border-[#E9EDE8] bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF0EC] px-5 py-5 md:px-7">
           <div>
-            <h2 className="text-lg font-semibold text-[#29483D]">
-              Recent Bookings
-            </h2>
-            <p className="mt-1 text-xs text-[#89938C]">
-              Latest customer booking requests
-            </p>
+            <h2 className="text-lg font-semibold text-[#29483D]">Recent Bookings</h2>
+            <p className="mt-1 text-xs text-[#89938C]">Latest customer booking requests</p>
           </div>
 
           <button
@@ -150,13 +151,9 @@ export function DashboardSection({
         </div>
 
         {loading ? (
-          <div className="flex justify-center py-12">
-            <Loader2 className="size-6 animate-spin text-[#29483D]" />
-          </div>
+          <SalonLoader message="Loading recent bookings" />
         ) : bookings.length === 0 ? (
-          <p className="py-12 text-center text-sm text-[#89938C]">
-            No bookings available yet.
-          </p>
+          <p className="py-12 text-center text-sm text-[#89938C]">No bookings available yet.</p>
         ) : (
           <div className="divide-y divide-[#EEF0EC]">
             {bookings.slice(0, 5).map((booking) => (
@@ -165,9 +162,7 @@ export function DashboardSection({
                 className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 md:px-7"
               >
                 <div>
-                  <p className="font-medium text-[#29483D]">
-                    {booking.customer_name}
-                  </p>
+                  <p className="font-medium text-[#29483D]">{booking.customer_name}</p>
                   <p className="mt-1 text-xs text-[#89938C]">
                     {booking.service_name} · {booking.booking_date}
                   </p>
@@ -179,9 +174,7 @@ export function DashboardSection({
                   >
                     {booking.status}
                   </span>
-                  <span className="text-xs text-[#89938C]">
-                    {booking.slot || "Flexible"}
-                  </span>
+                  <span className="text-xs text-[#89938C]">{booking.slot || "Flexible"}</span>
                 </div>
               </div>
             ))}
@@ -195,12 +188,10 @@ export function DashboardSection({
             <AlertCircle className="size-5" />
           </div>
           <div>
-            <h3 className="font-semibold text-[#29483D]">
-              Booking management
-            </h3>
+            <h3 className="font-semibold text-[#29483D]">Booking management</h3>
             <p className="mt-1 text-sm leading-6 text-[#68766D]">
-              Review pending requests, confirm appointments and contact
-              customers directly through WhatsApp.
+              Review pending requests, confirm appointments and contact customers directly through
+              WhatsApp.
             </p>
           </div>
         </div>
@@ -208,4 +199,3 @@ export function DashboardSection({
     </div>
   );
 }
-

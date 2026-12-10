@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -9,7 +8,6 @@ import {
   Eye,
   X,
   Save,
-  Loader2,
   Crown,
   CalendarDays,
   Power,
@@ -19,6 +17,7 @@ import {
 
 import { supabase } from "@/infrastructure/supabase/client";
 import type { Tables } from "@/infrastructure/supabase/types";
+import { SalonLoader } from "@/shared/components/SalonLoader";
 
 type BridalPackage = Tables<"bridal_packages">;
 type SalonEvent = Tables<"salon_events">;
@@ -91,7 +90,7 @@ const EMPTY_EVENT: EventForm = {
 };
 
 const inputClass =
-  "mt-2 min-h-11 w-full rounded-xl border border-[#E4E9E3] bg-[#FAFBF9] px-3 text-sm outline-none focus:border-[#29483D]";
+  "mt-2 min-h-11 w-full rounded-xl border border-[#E9EDE8] bg-[#FAFBF9] px-3 text-sm outline-none focus:border-[#29483D]";
 
 const categories = [
   { value: "mehndi", label: "Mehndi" },
@@ -133,34 +132,21 @@ export function BridalPackagesSection() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [modal, setModal] = useState<ModalType>(null);
-  const [selectedPackage, setSelectedPackage] =
-    useState<BridalPackage | null>(null);
-  const [selectedEvent, setSelectedEvent] =
-    useState<SalonEvent | null>(null);
-  const [packageForm, setPackageForm] =
-    useState<PackageForm>(EMPTY_PACKAGE);
+  const [selectedPackage, setSelectedPackage] = useState<BridalPackage | null>(null);
+  const [selectedEvent, setSelectedEvent] = useState<SalonEvent | null>(null);
+  const [packageForm, setPackageForm] = useState<PackageForm>(EMPTY_PACKAGE);
   const [eventForm, setEventForm] = useState<EventForm>(EMPTY_EVENT);
   const [errorMessage, setErrorMessage] = useState("");
 
   const dataQuery = useQuery({
     queryKey: ["admin-bridal-events"],
     queryFn: async () => {
-      const [packagesResult, eventsResult, branchesResult, assignmentsResult] =
-        await Promise.all([
-          supabase
-            .from("bridal_packages")
-            .select("*")
-            .order("sort_order", { ascending: true }),
-          supabase
-            .from("salon_events")
-            .select("*")
-            .order("starts_at", { ascending: true }),
-          supabase
-            .from("branches")
-            .select("*")
-            .order("sort_order", { ascending: true }),
-          supabase.from("event_branches").select("*"),
-        ]);
+      const [packagesResult, eventsResult, branchesResult, assignmentsResult] = await Promise.all([
+        supabase.from("bridal_packages").select("*").order("sort_order", { ascending: true }),
+        supabase.from("salon_events").select("*").order("starts_at", { ascending: true }),
+        supabase.from("branches").select("*").order("sort_order", { ascending: true }),
+        supabase.from("event_branches").select("*"),
+      ]);
 
       if (packagesResult.error) throw packagesResult.error;
       if (eventsResult.error) throw eventsResult.error;
@@ -178,9 +164,7 @@ export function BridalPackagesSection() {
 
   const packages = dataQuery.data?.packages ?? [];
   const events = dataQuery.data?.events ?? [];
-  const branches = (dataQuery.data?.branches ?? []).filter(
-    (branch) => branch.is_active,
-  );
+  const branches = (dataQuery.data?.branches ?? []).filter((branch) => branch.is_active);
   const assignments = dataQuery.data?.assignments ?? [];
 
   const currentItems = tab === "packages" ? packages : events;
@@ -194,11 +178,7 @@ export function BridalPackagesSection() {
       (statusFilter === "active" && item.is_active) ||
       (statusFilter === "inactive" && !item.is_active);
 
-    const matchesSearch = [
-      item.title,
-      item.category,
-      item.description,
-    ].some((value) =>
+    const matchesSearch = [item.title, item.category, item.description].some((value) =>
       value.toLowerCase().includes(search.toLowerCase()),
     );
 
@@ -211,11 +191,7 @@ export function BridalPackagesSection() {
       (statusFilter === "active" && item.is_active) ||
       (statusFilter === "inactive" && !item.is_active);
 
-    const matchesSearch = [
-      item.title,
-      item.description,
-      item.location,
-    ].some((value) =>
+    const matchesSearch = [item.title, item.description, item.location].some((value) =>
       value.toLowerCase().includes(search.toLowerCase()),
     );
 
@@ -240,9 +216,7 @@ export function BridalPackagesSection() {
     mutationFn: async () => {
       const price = Number(packageForm.price);
       const discountedPrice =
-        packageForm.discounted_price.trim() === ""
-          ? null
-          : Number(packageForm.discounted_price);
+        packageForm.discounted_price.trim() === "" ? null : Number(packageForm.discounted_price);
 
       if (
         !packageForm.title.trim() ||
@@ -255,13 +229,9 @@ export function BridalPackagesSection() {
 
       if (
         discountedPrice !== null &&
-        (!Number.isFinite(discountedPrice) ||
-          discountedPrice < 0 ||
-          discountedPrice >= price)
+        (!Number.isFinite(discountedPrice) || discountedPrice < 0 || discountedPrice >= price)
       ) {
-        throw new Error(
-          "Discounted price must be lower than the regular price.",
-        );
+        throw new Error("Discounted price must be lower than the regular price.");
       }
 
       if (
@@ -298,12 +268,10 @@ export function BridalPackagesSection() {
 
         if (error) throw error;
       } else {
-        const { error } = await supabase
-          .from("bridal_packages")
-          .insert({
-            ...payload,
-            sort_order: packages.length + 1,
-          });
+        const { error } = await supabase.from("bridal_packages").insert({
+          ...payload,
+          sort_order: packages.length + 1,
+        });
 
         if (error) throw error;
       }
@@ -338,10 +306,7 @@ export function BridalPackagesSection() {
         throw new Error("Please enter a valid ticket price.");
       }
 
-      if (
-        eventForm.ends_at &&
-        new Date(eventForm.ends_at) < new Date(eventForm.starts_at)
-      ) {
+      if (eventForm.ends_at && new Date(eventForm.ends_at) < new Date(eventForm.starts_at)) {
         throw new Error("Event end date cannot be before its start date.");
       }
 
@@ -353,9 +318,7 @@ export function BridalPackagesSection() {
         ends_at: toIso(eventForm.ends_at),
         location: eventForm.location.trim(),
         is_free: eventForm.is_free,
-        ticket_price: eventForm.is_free
-          ? null
-          : Number(eventForm.ticket_price),
+        ticket_price: eventForm.is_free ? null : Number(eventForm.ticket_price),
         registration_deadline: toIso(eventForm.registration_deadline),
         registration_url: eventForm.registration_url.trim(),
         whatsapp_phone: eventForm.whatsapp_phone.trim(),
@@ -365,10 +328,7 @@ export function BridalPackagesSection() {
       let eventId = selectedEvent?.id;
 
       if (modal === "edit" && eventId) {
-        const { error } = await supabase
-          .from("salon_events")
-          .update(payload)
-          .eq("id", eventId);
+        const { error } = await supabase.from("salon_events").update(payload).eq("id", eventId);
 
         if (error) throw error;
       } else {
@@ -392,14 +352,12 @@ export function BridalPackagesSection() {
       if (deleteError) throw deleteError;
 
       if (eventForm.branch_ids.length > 0) {
-        const { error: assignmentError } = await supabase
-          .from("event_branches")
-          .insert(
-            eventForm.branch_ids.map((branchId) => ({
-              event_id: eventId!,
-              branch_id: branchId,
-            })),
-          );
+        const { error: assignmentError } = await supabase.from("event_branches").insert(
+          eventForm.branch_ids.map((branchId) => ({
+            event_id: eventId!,
+            branch_id: branchId,
+          })),
+        );
 
         if (assignmentError) throw assignmentError;
       }
@@ -416,10 +374,7 @@ export function BridalPackagesSection() {
 
   const deletePackageMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from("bridal_packages")
-        .delete()
-        .eq("id", id);
+      const { error } = await supabase.from("bridal_packages").delete().eq("id", id);
 
       if (error) throw error;
     },
@@ -435,10 +390,7 @@ export function BridalPackagesSection() {
 
       if (assignmentError) throw assignmentError;
 
-      const { error } = await supabase
-        .from("salon_events")
-        .delete()
-        .eq("id", id);
+      const { error } = await supabase.from("salon_events").delete().eq("id", id);
 
       if (error) throw error;
     },
@@ -491,10 +443,7 @@ export function BridalPackagesSection() {
       description: item.description,
       image_url: item.image_url,
       price: String(item.price),
-      discounted_price:
-        item.discounted_price === null
-          ? ""
-          : String(item.discounted_price),
+      discounted_price: item.discounted_price === null ? "" : String(item.discounted_price),
       included_services: item.included_services.join("\n"),
       duration: item.duration,
       offer_start_date: item.offer_start_date ?? "",
@@ -517,8 +466,7 @@ export function BridalPackagesSection() {
       ends_at: toLocalDateTime(item.ends_at),
       location: item.location,
       is_free: item.is_free,
-      ticket_price:
-        item.ticket_price === null ? "" : String(item.ticket_price),
+      ticket_price: item.ticket_price === null ? "" : String(item.ticket_price),
       registration_deadline: toLocalDateTime(item.registration_deadline),
       registration_url: item.registration_url,
       whatsapp_phone: item.whatsapp_phone,
@@ -540,17 +488,11 @@ export function BridalPackagesSection() {
     setErrorMessage("");
   }
 
-  function updatePackage<K extends keyof PackageForm>(
-    key: K,
-    value: PackageForm[K],
-  ) {
+  function updatePackage<K extends keyof PackageForm>(key: K, value: PackageForm[K]) {
     setPackageForm((old) => ({ ...old, [key]: value }));
   }
 
-  function updateEvent<K extends keyof EventForm>(
-    key: K,
-    value: EventForm[K],
-  ) {
+  function updateEvent<K extends keyof EventForm>(key: K, value: EventForm[K]) {
     setEventForm((old) => ({ ...old, [key]: value }));
   }
 
@@ -570,19 +512,14 @@ export function BridalPackagesSection() {
         : "border-[#E9EDE8] bg-white hover:bg-[#F5F7F4]"
     }`;
 
-  const isSaving =
-    savePackageMutation.isPending || saveEventMutation.isPending;
+  const isSaving = savePackageMutation.isPending || saveEventMutation.isPending;
 
   return (
     <div className="mx-auto max-w-[1400px]">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-[#9A8B70]">
-            Administration
-          </p>
-          <h1 className="mt-1 text-3xl font-semibold text-[#29483D]">
-            Bridal & Events
-          </h1>
+          <p className="text-sm font-medium text-[#9A8B70]">Administration</p>
+          <h1 className="mt-1 text-3xl font-semibold text-[#29483D]">Bridal & Events</h1>
           <p className="mt-2 text-sm text-[#89938C]">
             Manage bridal packages, special offers and salon events.
           </p>
@@ -608,9 +545,7 @@ export function BridalPackagesSection() {
             setModal(null);
           }}
           className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-5 text-sm font-medium transition ${
-            tab === "packages"
-              ? "bg-[#29483D] text-white"
-              : "text-[#68766D] hover:bg-[#F5F7F4]"
+            tab === "packages" ? "bg-[#29483D] text-white" : "text-[#68766D] hover:bg-[#F5F7F4]"
           }`}
         >
           <Crown className="size-4" />
@@ -626,9 +561,7 @@ export function BridalPackagesSection() {
             setModal(null);
           }}
           className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-5 text-sm font-medium transition ${
-            tab === "events"
-              ? "bg-[#29483D] text-white"
-              : "text-[#68766D] hover:bg-[#F5F7F4]"
+            tab === "events" ? "bg-[#29483D] text-white" : "text-[#68766D] hover:bg-[#F5F7F4]"
           }`}
         >
           <CalendarDays className="size-4" />
@@ -645,9 +578,7 @@ export function BridalPackagesSection() {
           <p className="text-sm text-[#89938C]">
             Total {tab === "packages" ? "Packages" : "Events"}
           </p>
-          <p className="mt-2 text-3xl font-semibold text-[#29483D]">
-            {currentItems.length}
-          </p>
+          <p className="mt-2 text-3xl font-semibold text-[#29483D]">{currentItems.length}</p>
         </button>
 
         <button
@@ -656,9 +587,7 @@ export function BridalPackagesSection() {
           className={statCardClass("active")}
         >
           <p className="text-sm text-[#89938C]">Active</p>
-          <p className="mt-2 text-3xl font-semibold text-emerald-700">
-            {activeCount}
-          </p>
+          <p className="mt-2 text-3xl font-semibold text-emerald-700">{activeCount}</p>
         </button>
 
         <button
@@ -667,30 +596,22 @@ export function BridalPackagesSection() {
           className={statCardClass("inactive")}
         >
           <p className="text-sm text-[#89938C]">Inactive</p>
-          <p className="mt-2 text-3xl font-semibold text-amber-700">
-            {inactiveCount}
-          </p>
+          <p className="mt-2 text-3xl font-semibold text-amber-700">{inactiveCount}</p>
         </button>
       </div>
 
-      <div className="mt-6 flex items-center gap-3 rounded-xl border border-[#E4E9E3] bg-white px-4">
+      <div className="mt-6 flex items-center gap-3 rounded-xl border border-[#E9EDE8] bg-white px-4">
         <Search className="size-4 shrink-0 text-[#89938C]" />
         <input
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder={
-            tab === "packages"
-              ? "Search packages..."
-              : "Search events..."
-          }
+          placeholder={tab === "packages" ? "Search packages..." : "Search events..."}
           className="min-h-12 w-full bg-transparent text-sm outline-none"
         />
       </div>
 
       {dataQuery.isLoading ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="size-7 animate-spin text-[#29483D]" />
-        </div>
+        <SalonLoader message="Loading bridal services and events" />
       ) : dataQuery.isError ? (
         <div className="mt-6 rounded-2xl border border-red-200 bg-white p-8 text-center text-sm text-red-600">
           Could not load data: {dataQuery.error.message}
@@ -699,9 +620,7 @@ export function BridalPackagesSection() {
         filteredPackages.length === 0 ? (
           <div className="mt-6 rounded-2xl border border-[#E9EDE8] bg-white py-16 text-center">
             <Crown className="mx-auto size-9 text-[#A5B0A8]" />
-            <p className="mt-3 font-medium text-[#29483D]">
-              No bridal packages found
-            </p>
+            <p className="mt-3 font-medium text-[#29483D]">No bridal packages found</p>
             <p className="mt-1 text-sm text-[#89938C]">
               Add a package or change your search or status filter.
             </p>
@@ -724,16 +643,12 @@ export function BridalPackagesSection() {
                   {filteredPackages.map((item) => (
                     <tr key={item.id} className="hover:bg-[#FAFBF9]">
                       <td className="px-5 py-4">
-                        <p className="font-medium text-[#29483D]">
-                          {item.title}
-                        </p>
+                        <p className="font-medium text-[#29483D]">{item.title}</p>
                         <p className="mt-1 text-xs text-[#89938C]">
                           {item.is_featured ? "Featured package" : item.duration}
                         </p>
                       </td>
-                      <td className="px-5 py-4 capitalize text-[#68766D]">
-                        {item.category}
-                      </td>
+                      <td className="px-5 py-4 capitalize text-[#68766D]">{item.category}</td>
                       <td className="px-5 py-4">
                         {item.discounted_price !== null ? (
                           <>
@@ -745,9 +660,7 @@ export function BridalPackagesSection() {
                             </p>
                           </>
                         ) : (
-                          <p className="font-medium text-[#29483D]">
-                            {formatPrice(item.price)}
-                          </p>
+                          <p className="font-medium text-[#29483D]">{formatPrice(item.price)}</p>
                         )}
                       </td>
                       <td className="px-5 py-4 text-[#68766D]">
@@ -819,9 +732,7 @@ export function BridalPackagesSection() {
       ) : filteredEvents.length === 0 ? (
         <div className="mt-6 rounded-2xl border border-[#E9EDE8] bg-white py-16 text-center">
           <CalendarDays className="mx-auto size-9 text-[#A5B0A8]" />
-          <p className="mt-3 font-medium text-[#29483D]">
-            No events found
-          </p>
+          <p className="mt-3 font-medium text-[#29483D]">No events found</p>
           <p className="mt-1 text-sm text-[#89938C]">
             Add an event or change your search or status filter.
           </p>
@@ -849,16 +760,10 @@ export function BridalPackagesSection() {
                   return (
                     <tr key={item.id} className="hover:bg-[#FAFBF9]">
                       <td className="px-5 py-4">
-                        <p className="font-medium text-[#29483D]">
-                          {item.title}
-                        </p>
-                        <p className="mt-1 text-xs text-[#89938C]">
-                          {item.location}
-                        </p>
+                        <p className="font-medium text-[#29483D]">{item.title}</p>
+                        <p className="mt-1 text-xs text-[#89938C]">{item.location}</p>
                       </td>
-                      <td className="px-5 py-4 text-[#68766D]">
-                        {formatDate(item.starts_at)}
-                      </td>
+                      <td className="px-5 py-4 text-[#68766D]">{formatDate(item.starts_at)}</td>
                       <td className="px-5 py-4 text-[#68766D]">
                         {eventBranchIds.length === 0
                           ? "No branches"
@@ -867,9 +772,7 @@ export function BridalPackagesSection() {
                             : `${eventBranchIds.length} branch(es)`}
                       </td>
                       <td className="px-5 py-4 text-[#68766D]">
-                        {item.is_free
-                          ? "Free"
-                          : formatPrice(item.ticket_price)}
+                        {item.is_free ? "Free" : formatPrice(item.ticket_price)}
                       </td>
                       <td className="px-5 py-4">
                         <span
@@ -936,12 +839,10 @@ export function BridalPackagesSection() {
         </div>
       )}
 
-      {(
-        deletePackageMutation.isError ||
+      {(deletePackageMutation.isError ||
         deleteEventMutation.isError ||
         togglePackageMutation.isError ||
-        toggleEventMutation.isError
-      ) && (
+        toggleEventMutation.isError) && (
         <p className="mt-3 text-sm text-red-600">
           Action failed:{" "}
           {deletePackageMutation.error?.message ||
@@ -974,9 +875,7 @@ export function BridalPackagesSection() {
                         ? "Add Bridal Package"
                         : "Add Salon Event"}
                 </h2>
-                <p className="mt-1 text-xs text-[#89938C]">
-                  Lush Beauty Salon management
-                </p>
+                <p className="mt-1 text-xs text-[#89938C]">Lush Beauty Salon management</p>
               </div>
               <button
                 type="button"
@@ -1061,9 +960,7 @@ export function BridalPackagesSection() {
               <div className="space-y-5 p-5 md:p-7">
                 <div>
                   <p className="text-xs text-[#89938C]">Event name</p>
-                  <p className="mt-1 text-lg font-semibold text-[#29483D]">
-                    {selectedEvent.title}
-                  </p>
+                  <p className="mt-1 text-lg font-semibold text-[#29483D]">{selectedEvent.title}</p>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
@@ -1080,16 +977,12 @@ export function BridalPackagesSection() {
                   </div>
                   <div>
                     <p className="text-xs text-[#89938C]">Location</p>
-                    <p className="mt-1 text-sm text-[#29483D]">
-                      {selectedEvent.location}
-                    </p>
+                    <p className="mt-1 text-sm text-[#29483D]">{selectedEvent.location}</p>
                   </div>
                   <div>
                     <p className="text-xs text-[#89938C]">Entry</p>
                     <p className="mt-1 text-sm text-[#29483D]">
-                      {selectedEvent.is_free
-                        ? "Free"
-                        : formatPrice(selectedEvent.ticket_price)}
+                      {selectedEvent.is_free ? "Free" : formatPrice(selectedEvent.ticket_price)}
                     </p>
                   </div>
                   <div>
@@ -1155,151 +1048,122 @@ export function BridalPackagesSection() {
                 {tab === "packages" ? (
                   <>
                     <div className="grid gap-4 sm:grid-cols-2">
-                      <label className="block text-sm font-medium text-[#526158]">
+                      <label className="block text-sm font-medium text-[#68766D]">
                         Package Name *
                         <input
                           required
                           value={packageForm.title}
-                          onChange={(event) =>
-                            updatePackage("title", event.target.value)
-                          }
+                          onChange={(event) => updatePackage("title", event.target.value)}
                           className={inputClass}
                           placeholder="e.g. Royal Bridal Package"
                         />
                       </label>
 
-                      <label className="block text-sm font-medium text-[#526158]">
+                      <label className="block text-sm font-medium text-[#68766D]">
                         Category *
                         <select
                           value={packageForm.category}
-                          onChange={(event) =>
-                            updatePackage("category", event.target.value)
-                          }
+                          onChange={(event) => updatePackage("category", event.target.value)}
                           className={inputClass}
                         >
                           {categories.map((category) => (
-                            <option
-                              key={category.value}
-                              value={category.value}
-                            >
+                            <option key={category.value} value={category.value}>
                               {category.label}
                             </option>
                           ))}
                         </select>
                       </label>
 
-                      <label className="block text-sm font-medium text-[#526158]">
+                      <label className="block text-sm font-medium text-[#68766D]">
                         Regular Price (PKR) *
                         <input
                           required
                           type="number"
                           min="0"
                           value={packageForm.price}
-                          onChange={(event) =>
-                            updatePackage("price", event.target.value)
-                          }
+                          onChange={(event) => updatePackage("price", event.target.value)}
                           className={inputClass}
                           placeholder="50000"
                         />
                       </label>
 
-                      <label className="block text-sm font-medium text-[#526158]">
+                      <label className="block text-sm font-medium text-[#68766D]">
                         Discounted Price (PKR)
                         <input
                           type="number"
                           min="0"
                           value={packageForm.discounted_price}
                           onChange={(event) =>
-                            updatePackage(
-                              "discounted_price",
-                              event.target.value,
-                            )
+                            updatePackage("discounted_price", event.target.value)
                           }
                           className={inputClass}
                           placeholder="45000"
                         />
                       </label>
 
-                      <label className="block text-sm font-medium text-[#526158]">
+                      <label className="block text-sm font-medium text-[#68766D]">
                         Duration
                         <input
                           value={packageForm.duration}
-                          onChange={(event) =>
-                            updatePackage("duration", event.target.value)
-                          }
+                          onChange={(event) => updatePackage("duration", event.target.value)}
                           className={inputClass}
                           placeholder="e.g. 4–5 hours"
                         />
                       </label>
 
-                      <label className="block text-sm font-medium text-[#526158]">
+                      <label className="block text-sm font-medium text-[#68766D]">
                         Image URL
                         <input
                           value={packageForm.image_url}
-                          onChange={(event) =>
-                            updatePackage("image_url", event.target.value)
-                          }
+                          onChange={(event) => updatePackage("image_url", event.target.value)}
                           className={inputClass}
                           placeholder="https://..."
                         />
                       </label>
 
-                      <label className="block text-sm font-medium text-[#526158]">
+                      <label className="block text-sm font-medium text-[#68766D]">
                         Offer Start Date
                         <input
                           type="date"
                           value={packageForm.offer_start_date}
                           onChange={(event) =>
-                            updatePackage(
-                              "offer_start_date",
-                              event.target.value,
-                            )
+                            updatePackage("offer_start_date", event.target.value)
                           }
                           className={inputClass}
                         />
                       </label>
 
-                      <label className="block text-sm font-medium text-[#526158]">
+                      <label className="block text-sm font-medium text-[#68766D]">
                         Offer Expiry Date
                         <input
                           type="date"
                           value={packageForm.offer_expiry_date}
                           onChange={(event) =>
-                            updatePackage(
-                              "offer_expiry_date",
-                              event.target.value,
-                            )
+                            updatePackage("offer_expiry_date", event.target.value)
                           }
                           className={inputClass}
                         />
                       </label>
                     </div>
 
-                    <label className="block text-sm font-medium text-[#526158]">
+                    <label className="block text-sm font-medium text-[#68766D]">
                       Description *
                       <textarea
                         required
                         rows={3}
                         value={packageForm.description}
-                        onChange={(event) =>
-                          updatePackage("description", event.target.value)
-                        }
+                        onChange={(event) => updatePackage("description", event.target.value)}
                         className={inputClass}
                         placeholder="Describe this bridal package..."
                       />
                     </label>
 
-                    <label className="block text-sm font-medium text-[#526158]">
+                    <label className="block text-sm font-medium text-[#68766D]">
                       Included Services
                       <textarea
                         rows={4}
                         value={packageForm.included_services}
-                        onChange={(event) =>
-                          updatePackage(
-                            "included_services",
-                            event.target.value,
-                          )
-                        }
+                        onChange={(event) => updatePackage("included_services", event.target.value)}
                         className={inputClass}
                         placeholder={"HD Makeup\nHairstyling\nSkin Preparation"}
                       />
@@ -1313,9 +1177,7 @@ export function BridalPackagesSection() {
                         <input
                           type="checkbox"
                           checked={packageForm.is_active}
-                          onChange={(event) =>
-                            updatePackage("is_active", event.target.checked)
-                          }
+                          onChange={(event) => updatePackage("is_active", event.target.checked)}
                           className="size-4 accent-[#29483D]"
                         />
                         Active package
@@ -1325,9 +1187,7 @@ export function BridalPackagesSection() {
                         <input
                           type="checkbox"
                           checked={packageForm.is_featured}
-                          onChange={(event) =>
-                            updatePackage("is_featured", event.target.checked)
-                          }
+                          onChange={(event) => updatePackage("is_featured", event.target.checked)}
                           className="size-4 accent-[#29483D]"
                         />
                         Featured package
@@ -1337,88 +1197,74 @@ export function BridalPackagesSection() {
                 ) : (
                   <>
                     <div className="grid gap-4 sm:grid-cols-2">
-                      <label className="block text-sm font-medium text-[#526158] sm:col-span-2">
+                      <label className="block text-sm font-medium text-[#68766D] sm:col-span-2">
                         Event Name *
                         <input
                           required
                           value={eventForm.title}
-                          onChange={(event) =>
-                            updateEvent("title", event.target.value)
-                          }
+                          onChange={(event) => updateEvent("title", event.target.value)}
                           className={inputClass}
                           placeholder="e.g. Bridal Makeup Masterclass"
                         />
                       </label>
 
-                      <label className="block text-sm font-medium text-[#526158]">
+                      <label className="block text-sm font-medium text-[#68766D]">
                         Start Date & Time *
                         <input
                           required
                           type="datetime-local"
                           value={eventForm.starts_at}
-                          onChange={(event) =>
-                            updateEvent("starts_at", event.target.value)
-                          }
+                          onChange={(event) => updateEvent("starts_at", event.target.value)}
                           className={inputClass}
                         />
                       </label>
 
-                      <label className="block text-sm font-medium text-[#526158]">
+                      <label className="block text-sm font-medium text-[#68766D]">
                         End Date & Time
                         <input
                           type="datetime-local"
                           value={eventForm.ends_at}
-                          onChange={(event) =>
-                            updateEvent("ends_at", event.target.value)
-                          }
+                          onChange={(event) => updateEvent("ends_at", event.target.value)}
                           className={inputClass}
                         />
                       </label>
 
-                      <label className="block text-sm font-medium text-[#526158]">
+                      <label className="block text-sm font-medium text-[#68766D]">
                         Location *
                         <input
                           required
                           value={eventForm.location}
-                          onChange={(event) =>
-                            updateEvent("location", event.target.value)
-                          }
+                          onChange={(event) => updateEvent("location", event.target.value)}
                           className={inputClass}
                           placeholder="e.g. Lush Beauty Salon"
                         />
                       </label>
 
-                      <label className="block text-sm font-medium text-[#526158]">
+                      <label className="block text-sm font-medium text-[#68766D]">
                         Image URL
                         <input
                           value={eventForm.image_url}
-                          onChange={(event) =>
-                            updateEvent("image_url", event.target.value)
-                          }
+                          onChange={(event) => updateEvent("image_url", event.target.value)}
                           className={inputClass}
                           placeholder="https://..."
                         />
                       </label>
                     </div>
 
-                    <label className="block text-sm font-medium text-[#526158]">
+                    <label className="block text-sm font-medium text-[#68766D]">
                       Event Description *
                       <textarea
                         required
                         rows={3}
                         value={eventForm.description}
-                        onChange={(event) =>
-                          updateEvent("description", event.target.value)
-                        }
+                        onChange={(event) => updateEvent("description", event.target.value)}
                         className={inputClass}
                         placeholder="Describe the event..."
                       />
                     </label>
 
                     <div className="rounded-2xl border border-[#E9EDE8] p-4">
-                      <p className="text-sm font-semibold text-[#29483D]">
-                        Assign Branches
-                      </p>
+                      <p className="text-sm font-semibold text-[#29483D]">Assign Branches</p>
                       <p className="mt-1 text-xs text-[#89938C]">
                         Select one or more branches for this event.
                       </p>
@@ -1431,9 +1277,7 @@ export function BridalPackagesSection() {
                           >
                             <input
                               type="checkbox"
-                              checked={eventForm.branch_ids.includes(
-                                branch.id,
-                              )}
+                              checked={eventForm.branch_ids.includes(branch.id)}
                               onChange={() => toggleBranch(branch.id)}
                               className="size-4 accent-[#29483D]"
                             />
@@ -1444,40 +1288,32 @@ export function BridalPackagesSection() {
                       </div>
 
                       {branches.length === 0 && (
-                        <p className="mt-3 text-sm text-amber-700">
-                          No active branches found.
-                        </p>
+                        <p className="mt-3 text-sm text-amber-700">No active branches found.</p>
                       )}
                     </div>
 
                     <div className="rounded-2xl border border-[#E9EDE8] p-4">
-                      <p className="text-sm font-semibold text-[#29483D]">
-                        Event Entry
-                      </p>
+                      <p className="text-sm font-semibold text-[#29483D]">Event Entry</p>
 
                       <label className="mt-3 flex items-center gap-3 text-sm text-[#29483D]">
                         <input
                           type="checkbox"
                           checked={eventForm.is_free}
-                          onChange={(event) =>
-                            updateEvent("is_free", event.target.checked)
-                          }
+                          onChange={(event) => updateEvent("is_free", event.target.checked)}
                           className="size-4 accent-[#29483D]"
                         />
                         This is a free event
                       </label>
 
                       {!eventForm.is_free && (
-                        <label className="mt-3 block text-sm font-medium text-[#526158]">
+                        <label className="mt-3 block text-sm font-medium text-[#68766D]">
                           Ticket Price (PKR) *
                           <input
                             required
                             type="number"
                             min="0"
                             value={eventForm.ticket_price}
-                            onChange={(event) =>
-                              updateEvent("ticket_price", event.target.value)
-                            }
+                            onChange={(event) => updateEvent("ticket_price", event.target.value)}
                             className={inputClass}
                             placeholder="1000"
                           />
@@ -1486,41 +1322,34 @@ export function BridalPackagesSection() {
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-2">
-                      <label className="block text-sm font-medium text-[#526158]">
+                      <label className="block text-sm font-medium text-[#68766D]">
                         Registration Deadline
                         <input
                           type="datetime-local"
                           value={eventForm.registration_deadline}
                           onChange={(event) =>
-                            updateEvent(
-                              "registration_deadline",
-                              event.target.value,
-                            )
+                            updateEvent("registration_deadline", event.target.value)
                           }
                           className={inputClass}
                         />
                       </label>
 
-                      <label className="block text-sm font-medium text-[#526158]">
+                      <label className="block text-sm font-medium text-[#68766D]">
                         WhatsApp Phone
                         <input
                           value={eventForm.whatsapp_phone}
-                          onChange={(event) =>
-                            updateEvent("whatsapp_phone", event.target.value)
-                          }
+                          onChange={(event) => updateEvent("whatsapp_phone", event.target.value)}
                           className={inputClass}
                           placeholder="923001234567"
                         />
                       </label>
 
-                      <label className="block text-sm font-medium text-[#526158] sm:col-span-2">
+                      <label className="block text-sm font-medium text-[#68766D] sm:col-span-2">
                         Registration URL
                         <input
                           type="url"
                           value={eventForm.registration_url}
-                          onChange={(event) =>
-                            updateEvent("registration_url", event.target.value)
-                          }
+                          onChange={(event) => updateEvent("registration_url", event.target.value)}
                           className={inputClass}
                           placeholder="https://..."
                         />
@@ -1531,9 +1360,7 @@ export function BridalPackagesSection() {
                       <input
                         type="checkbox"
                         checked={eventForm.is_active}
-                        onChange={(event) =>
-                          updateEvent("is_active", event.target.checked)
-                        }
+                        onChange={(event) => updateEvent("is_active", event.target.checked)}
                         className="size-4 accent-[#29483D]"
                       />
                       Show this event as active
@@ -1542,9 +1369,7 @@ export function BridalPackagesSection() {
                 )}
 
                 {errorMessage && (
-                  <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">
-                    {errorMessage}
-                  </p>
+                  <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{errorMessage}</p>
                 )}
 
                 <div className="flex flex-wrap justify-end gap-2 border-t border-[#EEF0EC] pt-4">
@@ -1552,7 +1377,7 @@ export function BridalPackagesSection() {
                     type="button"
                     onClick={closeModal}
                     disabled={isSaving}
-                    className="min-h-10 rounded-full border border-[#DDE4DD] px-5 text-sm font-medium text-[#526158]"
+                    className="min-h-10 rounded-full border border-[#DDE4DD] px-5 text-sm font-medium text-[#68766D]"
                   >
                     Cancel
                   </button>
@@ -1562,7 +1387,7 @@ export function BridalPackagesSection() {
                     className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#29483D] px-5 text-sm font-medium text-white disabled:opacity-60"
                   >
                     {isSaving ? (
-                      <Loader2 className="size-4 animate-spin" />
+                      <SalonLoader variant="inline" message="Saving changes" />
                     ) : (
                       <Save className="size-4" />
                     )}

@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from "react";
 import {
   CalendarDays,
@@ -12,12 +11,12 @@ import {
   XCircle,
   MapPin,
   Scissors,
-  Loader2,
   BarChart3,
 } from "lucide-react";
 
 import type { BookingRow } from "@/features/booking/api/bookings.functions";
 import { pkr } from "@/features/booking/model/payments";
+import { SalonLoader } from "@/shared/components/SalonLoader";
 
 type Props = {
   bookings: BookingRow[];
@@ -28,8 +27,7 @@ type MonthlyBooking = BookingRow;
 
 const money = (amount: number) => pkr(amount);
 
-const normalizePhone = (phone: string) =>
-  phone.replace(/\D/g, "");
+const normalizePhone = (phone: string) => phone.replace(/\D/g, "");
 
 const getMonthName = (month: string) =>
   new Date(`${month}-01T00:00:00`).toLocaleDateString("en-PK", {
@@ -37,13 +35,8 @@ const getMonthName = (month: string) =>
     year: "numeric",
   });
 
-export function MonthlyAnalyticsSection({
-  bookings,
-  loading,
-}: Props) {
-  const [selectedMonth, setSelectedMonth] = useState(
-    new Date().toISOString().slice(0, 7),
-  );
+export function MonthlyAnalyticsSection({ bookings, loading }: Props) {
+  const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().slice(0, 7));
 
   const report = useMemo(() => {
     const monthlyBookings: MonthlyBooking[] = bookings.filter(
@@ -58,18 +51,13 @@ export function MonthlyAnalyticsSection({
 
       const existing = firstBookingByClient.get(phone);
 
-      if (
-        !existing ||
-        booking.booking_date < existing
-      ) {
+      if (!existing || booking.booking_date < existing) {
         firstBookingByClient.set(phone, booking.booking_date);
       }
     }
 
     const clients = new Set(
-      monthlyBookings
-        .map((booking) => normalizePhone(booking.phone))
-        .filter(Boolean),
+      monthlyBookings.map((booking) => normalizePhone(booking.phone)).filter(Boolean),
     );
 
     let newClients = 0;
@@ -84,17 +72,11 @@ export function MonthlyAnalyticsSection({
 
     const totalBookings = monthlyBookings.length;
 
-    const pending = monthlyBookings.filter(
-      (booking) => booking.status === "pending",
-    ).length;
+    const pending = monthlyBookings.filter((booking) => booking.status === "pending").length;
 
-    const confirmed = monthlyBookings.filter(
-      (booking) => booking.status === "confirmed",
-    ).length;
+    const confirmed = monthlyBookings.filter((booking) => booking.status === "confirmed").length;
 
-    const cancelled = monthlyBookings.filter(
-      (booking) => booking.status === "cancelled",
-    ).length;
+    const cancelled = monthlyBookings.filter((booking) => booking.status === "cancelled").length;
 
     const received = monthlyBookings.reduce(
       (sum, booking) => sum + Number(booking.amount_due || 0),
@@ -108,12 +90,7 @@ export function MonthlyAnalyticsSection({
 
     const outstanding = monthlyBookings.reduce(
       (sum, booking) =>
-        sum +
-        Math.max(
-          0,
-          Number(booking.total_amount || 0) -
-            Number(booking.amount_due || 0),
-        ),
+        sum + Math.max(0, Number(booking.total_amount || 0) - Number(booking.amount_due || 0)),
       0,
     );
 
@@ -123,25 +100,17 @@ export function MonthlyAnalyticsSection({
       0,
     ).getDate();
 
-    const dailyBookings = Array.from(
-      { length: daysInMonth },
-      (_, index) => {
-        const day = String(index + 1).padStart(2, "0");
-        const date = `${selectedMonth}-${day}`;
+    const dailyBookings = Array.from({ length: daysInMonth }, (_, index) => {
+      const day = String(index + 1).padStart(2, "0");
+      const date = `${selectedMonth}-${day}`;
 
-        return {
-          day: index + 1,
-          count: monthlyBookings.filter(
-            (booking) => booking.booking_date === date,
-          ).length,
-        };
-      },
-    );
+      return {
+        day: index + 1,
+        count: monthlyBookings.filter((booking) => booking.booking_date === date).length,
+      };
+    });
 
-    const branches = new Map<
-      string,
-      { bookings: number; clients: Set<string>; revenue: number }
-    >();
+    const branches = new Map<string, { bookings: number; clients: Set<string>; revenue: number }>();
 
     for (const booking of monthlyBookings) {
       const name = booking.branch_name || "Branch not specified";
@@ -171,10 +140,7 @@ export function MonthlyAnalyticsSection({
       }))
       .sort((a, b) => b.bookings - a.bookings);
 
-    const services = new Map<
-      string,
-      { bookings: number; revenue: number }
-    >();
+    const services = new Map<string, { bookings: number; revenue: number }>();
 
     for (const booking of monthlyBookings) {
       const name = booking.service_name || "Other";
@@ -196,15 +162,9 @@ export function MonthlyAnalyticsSection({
       }))
       .sort((a, b) => b.bookings - a.bookings);
 
-    const maxDaily = Math.max(
-      1,
-      ...dailyBookings.map((item) => item.count),
-    );
+    const maxDaily = Math.max(1, ...dailyBookings.map((item) => item.count));
 
-    const maxService = Math.max(
-      1,
-      ...serviceStats.map((item) => item.bookings),
-    );
+    const maxService = Math.max(1, ...serviceStats.map((item) => item.bookings));
 
     return {
       monthlyBookings,
@@ -254,11 +214,7 @@ export function MonthlyAnalyticsSection({
   ];
 
   if (loading) {
-    return (
-      <div className="flex min-h-64 items-center justify-center">
-        <Loader2 className="size-8 animate-spin text-[#29483D]" />
-      </div>
-    );
+    return <SalonLoader message="Preparing monthly insights" />;
   }
 
   return (
@@ -266,20 +222,16 @@ export function MonthlyAnalyticsSection({
       {/* HEADER */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-[#9A8B70]">
-            Business Performance
-          </p>
+          <p className="text-sm font-medium text-[#9A8B70]">Business Performance</p>
 
-          <h1 className="mt-1 text-3xl font-semibold text-[#29483D]">
-            Monthly Analytics
-          </h1>
+          <h1 className="mt-1 text-3xl font-semibold text-[#29483D]">Monthly Analytics</h1>
 
           <p className="mt-2 text-sm text-[#89938C]">
             Complete monthly salon performance and client history.
           </p>
         </div>
 
-        <label className="flex items-center gap-2 rounded-xl border border-[#E4E9E3] bg-white px-4 py-2">
+        <label className="flex items-center gap-2 rounded-xl border border-[#E9EDE8] bg-white px-4 py-2">
           <CalendarDays className="size-4 text-[#29483D]" />
 
           <input
@@ -294,13 +246,9 @@ export function MonthlyAnalyticsSection({
 
       {/* SELECTED MONTH */}
       <div className="rounded-2xl bg-[#29483D] p-5 text-white shadow-sm md:p-6">
-        <p className="text-sm text-white/70">
-          Monthly Business Report
-        </p>
+        <p className="text-sm text-white/70">Monthly Business Report</p>
 
-        <h2 className="mt-1 text-2xl font-semibold">
-          {getMonthName(selectedMonth)}
-        </h2>
+        <h2 className="mt-1 text-2xl font-semibold">{getMonthName(selectedMonth)}</h2>
 
         <p className="mt-2 text-sm text-white/70">
           {report.totalBookings} bookings · {report.totalClients} unique clients
@@ -326,13 +274,9 @@ export function MonthlyAnalyticsSection({
                 <TrendingUp className="size-4 text-[#A5B0A8]" />
               </div>
 
-              <p className="mt-5 text-sm text-[#87918A]">
-                {stat.title}
-              </p>
+              <p className="mt-5 text-sm text-[#89938C]">{stat.title}</p>
 
-              <p className="mt-1 text-3xl font-semibold text-[#29483D]">
-                {stat.value}
-              </p>
+              <p className="mt-1 text-3xl font-semibold text-[#29483D]">{stat.value}</p>
             </div>
           );
         })}
@@ -341,12 +285,8 @@ export function MonthlyAnalyticsSection({
       {/* FINANCIAL REPORT */}
       <section>
         <div className="mb-4">
-          <h2 className="text-xl font-semibold text-[#29483D]">
-            Financial Overview
-          </h2>
-          <p className="mt-1 text-sm text-[#89938C]">
-            Monthly payments and outstanding balances.
-          </p>
+          <h2 className="text-xl font-semibold text-[#29483D]">Financial Overview</h2>
+          <p className="mt-1 text-sm text-[#89938C]">Monthly payments and outstanding balances.</p>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -355,14 +295,10 @@ export function MonthlyAnalyticsSection({
               <div className="rounded-xl bg-emerald-50 p-3 text-emerald-700">
                 <Wallet className="size-5" />
               </div>
-              <p className="text-sm text-[#87918A]">
-                Received Payments
-              </p>
+              <p className="text-sm text-[#89938C]">Received Payments</p>
             </div>
 
-            <p className="mt-5 text-2xl font-semibold text-[#29483D]">
-              {money(report.received)}
-            </p>
+            <p className="mt-5 text-2xl font-semibold text-[#29483D]">{money(report.received)}</p>
           </div>
 
           <div className="rounded-2xl border border-[#E9EDE8] bg-white p-5 shadow-sm">
@@ -370,9 +306,7 @@ export function MonthlyAnalyticsSection({
               <div className="rounded-xl bg-blue-50 p-3 text-blue-700">
                 <TrendingUp className="size-5" />
               </div>
-              <p className="text-sm text-[#87918A]">
-                Total Booking Value
-              </p>
+              <p className="text-sm text-[#89938C]">Total Booking Value</p>
             </div>
 
             <p className="mt-5 text-2xl font-semibold text-[#29483D]">
@@ -385,9 +319,7 @@ export function MonthlyAnalyticsSection({
               <div className="rounded-xl bg-amber-50 p-3 text-amber-700">
                 <Clock className="size-5" />
               </div>
-              <p className="text-sm text-[#87918A]">
-                Outstanding Balance
-              </p>
+              <p className="text-sm text-[#89938C]">Outstanding Balance</p>
             </div>
 
             <p className="mt-5 text-2xl font-semibold text-[#29483D]">
@@ -399,18 +331,14 @@ export function MonthlyAnalyticsSection({
 
       {/* BOOKING STATUS */}
       <section className="rounded-2xl border border-[#E9EDE8] bg-white p-5 shadow-sm md:p-6">
-        <h2 className="text-lg font-semibold text-[#29483D]">
-          Booking Status
-        </h2>
+        <h2 className="text-lg font-semibold text-[#29483D]">Booking Status</h2>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-3">
           <div className="flex items-center gap-3 rounded-xl bg-amber-50 p-4">
             <Clock className="size-6 text-amber-700" />
             <div>
               <p className="text-xs text-amber-800">Pending</p>
-              <p className="text-2xl font-semibold text-amber-900">
-                {report.pending}
-              </p>
+              <p className="text-2xl font-semibold text-amber-900">{report.pending}</p>
             </div>
           </div>
 
@@ -418,9 +346,7 @@ export function MonthlyAnalyticsSection({
             <CheckCircle2 className="size-6 text-emerald-700" />
             <div>
               <p className="text-xs text-emerald-800">Confirmed</p>
-              <p className="text-2xl font-semibold text-emerald-900">
-                {report.confirmed}
-              </p>
+              <p className="text-2xl font-semibold text-emerald-900">{report.confirmed}</p>
             </div>
           </div>
 
@@ -428,9 +354,7 @@ export function MonthlyAnalyticsSection({
             <XCircle className="size-6 text-red-700" />
             <div>
               <p className="text-xs text-red-800">Cancelled</p>
-              <p className="text-2xl font-semibold text-red-900">
-                {report.cancelled}
-              </p>
+              <p className="text-2xl font-semibold text-red-900">{report.cancelled}</p>
             </div>
           </div>
         </div>
@@ -444,9 +368,7 @@ export function MonthlyAnalyticsSection({
           </div>
 
           <div>
-            <h2 className="text-lg font-semibold text-[#29483D]">
-              Daily Bookings
-            </h2>
+            <h2 className="text-lg font-semibold text-[#29483D]">Daily Bookings</h2>
             <p className="text-xs text-[#89938C]">
               Booking activity throughout the selected month.
             </p>
@@ -454,20 +376,13 @@ export function MonthlyAnalyticsSection({
         </div>
 
         {report.totalBookings === 0 ? (
-          <p className="py-12 text-center text-sm text-[#89938C]">
-            No bookings for this month.
-          </p>
+          <p className="py-12 text-center text-sm text-[#89938C]">No bookings for this month.</p>
         ) : (
           <div className="mt-8 overflow-x-auto">
             <div className="flex min-w-[650px] items-end gap-1">
               {report.dailyBookings.map((item) => (
-                <div
-                  key={item.day}
-                  className="flex min-w-0 flex-1 flex-col items-center gap-2"
-                >
-                  <span className="text-[10px] font-medium text-[#68766D]">
-                    {item.count || ""}
-                  </span>
+                <div key={item.day} className="flex min-w-0 flex-1 flex-col items-center gap-2">
+                  <span className="text-[10px] font-medium text-[#68766D]">{item.count || ""}</span>
 
                   <div className="flex h-36 w-full items-end justify-center rounded-t-md bg-[#F1F4F0]">
                     <div
@@ -482,9 +397,7 @@ export function MonthlyAnalyticsSection({
                     />
                   </div>
 
-                  <span className="text-[10px] text-[#89938C]">
-                    {item.day}
-                  </span>
+                  <span className="text-[10px] text-[#89938C]">{item.day}</span>
                 </div>
               ))}
             </div>
@@ -500,9 +413,7 @@ export function MonthlyAnalyticsSection({
           </div>
 
           <div>
-            <h2 className="text-lg font-semibold text-[#29483D]">
-              Branch Performance
-            </h2>
+            <h2 className="text-lg font-semibold text-[#29483D]">Branch Performance</h2>
             <p className="text-xs text-[#89938C]">
               Branch-wise bookings, clients and received payments.
             </p>
@@ -510,20 +421,13 @@ export function MonthlyAnalyticsSection({
         </div>
 
         {report.branchStats.length === 0 ? (
-          <p className="py-10 text-center text-sm text-[#89938C]">
-            No branch data available.
-          </p>
+          <p className="py-10 text-center text-sm text-[#89938C]">No branch data available.</p>
         ) : (
           <div className="mt-5 space-y-4">
             {report.branchStats.map((branch) => (
-              <div
-                key={branch.name}
-                className="rounded-xl border border-[#EEF0EC] p-4"
-              >
+              <div key={branch.name} className="rounded-xl border border-[#EEF0EC] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h3 className="font-semibold text-[#29483D]">
-                    {branch.name}
-                  </h3>
+                  <h3 className="font-semibold text-[#29483D]">{branch.name}</h3>
 
                   <span className="text-sm font-semibold text-[#29483D]">
                     {money(branch.revenue)}
@@ -548,27 +452,19 @@ export function MonthlyAnalyticsSection({
           </div>
 
           <div>
-            <h2 className="text-lg font-semibold text-[#29483D]">
-              Popular Services
-            </h2>
-            <p className="text-xs text-[#89938C]">
-              Most booked services during this month.
-            </p>
+            <h2 className="text-lg font-semibold text-[#29483D]">Popular Services</h2>
+            <p className="text-xs text-[#89938C]">Most booked services during this month.</p>
           </div>
         </div>
 
         {report.serviceStats.length === 0 ? (
-          <p className="py-10 text-center text-sm text-[#89938C]">
-            No service data available.
-          </p>
+          <p className="py-10 text-center text-sm text-[#89938C]">No service data available.</p>
         ) : (
           <div className="mt-5 space-y-5">
             {report.serviceStats.map((service) => (
               <div key={service.name}>
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-medium text-[#29483D]">
-                    {service.name}
-                  </span>
+                  <span className="text-sm font-medium text-[#29483D]">{service.name}</span>
 
                   <span className="text-xs text-[#89938C]">
                     {service.bookings} bookings · {money(service.revenue)}
@@ -579,9 +475,7 @@ export function MonthlyAnalyticsSection({
                   <div
                     className="h-full rounded-full bg-[#29483D]"
                     style={{
-                      width: `${
-                        (service.bookings / report.maxService) * 100
-                      }%`,
+                      width: `${(service.bookings / report.maxService) * 100}%`,
                     }}
                   />
                 </div>
@@ -594,9 +488,7 @@ export function MonthlyAnalyticsSection({
       {/* MONTHLY BOOKINGS HISTORY */}
       <section className="rounded-2xl border border-[#E9EDE8] bg-white shadow-sm">
         <div className="border-b border-[#EEF0EC] p-5 md:p-6">
-          <h2 className="text-lg font-semibold text-[#29483D]">
-            Monthly Booking History
-          </h2>
+          <h2 className="text-lg font-semibold text-[#29483D]">Monthly Booking History</h2>
           <p className="mt-1 text-xs text-[#89938C]">
             All bookings for {getMonthName(selectedMonth)}.
           </p>
@@ -624,25 +516,15 @@ export function MonthlyAnalyticsSection({
                 {report.monthlyBookings.map((booking) => (
                   <tr key={booking.id}>
                     <td className="px-5 py-4">
-                      <p className="font-medium text-[#29483D]">
-                        {booking.customer_name}
-                      </p>
-                      <p className="mt-1 text-xs text-[#89938C]">
-                        {booking.phone}
-                      </p>
+                      <p className="font-medium text-[#29483D]">{booking.customer_name}</p>
+                      <p className="mt-1 text-xs text-[#89938C]">{booking.phone}</p>
                     </td>
 
-                    <td className="px-5 py-4 text-[#68766D]">
-                      {booking.service_name}
-                    </td>
+                    <td className="px-5 py-4 text-[#68766D]">{booking.service_name}</td>
 
-                    <td className="px-5 py-4 text-[#68766D]">
-                      {booking.branch_name || "—"}
-                    </td>
+                    <td className="px-5 py-4 text-[#68766D]">{booking.branch_name || "—"}</td>
 
-                    <td className="px-5 py-4 text-[#68766D]">
-                      {booking.booking_date}
-                    </td>
+                    <td className="px-5 py-4 text-[#68766D]">{booking.booking_date}</td>
 
                     <td className="px-5 py-4">
                       <span className="rounded-full bg-[#F1F4F0] px-3 py-1 text-xs capitalize text-[#29483D]">
@@ -663,11 +545,10 @@ export function MonthlyAnalyticsSection({
 
       {/* DATA LIMIT NOTICE */}
       <p className="text-xs leading-5 text-[#89938C]">
-        Report is calculated from the bookings currently loaded by the
-        admin system (maximum 500 records). New and returning client
-        counts are based on the earliest booking available in this data.
+        Report is calculated from the bookings currently loaded by the admin system (maximum 500
+        records). New and returning client counts are based on the earliest booking available in
+        this data.
       </p>
     </div>
   );
 }
-

@@ -1,22 +1,10 @@
-
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Plus,
-  Search,
-  Pencil,
-  Trash2,
-  Eye,
-  X,
-  Save,
-  Loader2,
-  MapPin,
-  Power,
-  Phone,
-} from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Eye, X, Save, MapPin, Power, Phone } from "lucide-react";
 
 import { supabase } from "@/infrastructure/supabase/client";
 import type { Tables } from "@/infrastructure/supabase/types";
+import { SalonLoader } from "@/shared/components/SalonLoader";
 
 type Branch = Tables<"branches">;
 type StatusFilter = "all" | "active" | "inactive";
@@ -41,7 +29,7 @@ const EMPTY_FORM: BranchForm = {
 };
 
 const inputClass =
-  "mt-2 min-h-11 w-full rounded-xl border border-[#E4E9E3] bg-[#FAFBF9] px-3 text-sm outline-none focus:border-[#29483D]";
+  "mt-2 min-h-11 w-full rounded-xl border border-[#E9EDE8] bg-[#FAFBF9] px-3 text-sm outline-none focus:border-[#29483D]";
 
 export function BranchesSection() {
   const queryClient = useQueryClient();
@@ -88,10 +76,7 @@ export function BranchesSection() {
       }
 
       if (modal === "edit" && selected) {
-        const { error } = await supabase
-          .from("branches")
-          .update(payload)
-          .eq("id", selected.id);
+        const { error } = await supabase.from("branches").update(payload).eq("id", selected.id);
 
         if (error) throw error;
       } else {
@@ -129,10 +114,7 @@ export function BranchesSection() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from("branches")
-        .delete()
-        .eq("id", id);
+      const { error } = await supabase.from("branches").delete().eq("id", id);
 
       if (error) throw error;
     },
@@ -175,22 +157,14 @@ export function BranchesSection() {
       (statusFilter === "active" && branch.is_active) ||
       (statusFilter === "inactive" && !branch.is_active);
 
-    const matchesSearch = [
-      branch.name,
-      branch.address,
-      branch.phone,
-      branch.id,
-    ].some((value) =>
+    const matchesSearch = [branch.name, branch.address, branch.phone, branch.id].some((value) =>
       String(value).toLowerCase().includes(search.toLowerCase()),
     );
 
     return matchesStatus && matchesSearch;
   });
 
-  function updateField<K extends keyof BranchForm>(
-    key: K,
-    value: BranchForm[K],
-  ) {
+  function updateField<K extends keyof BranchForm>(key: K, value: BranchForm[K]) {
     setForm((old) => ({ ...old, [key]: value }));
   }
 
@@ -207,8 +181,7 @@ export function BranchesSection() {
       name: branch.name,
       address: branch.address,
       phone: branch.phone,
-      phone_href:
-        branch.phone_href || `tel:${branch.phone.replace(/\s/g, "")}`,
+      phone_href: branch.phone_href || `tel:${branch.phone.replace(/\s/g, "")}`,
       map_directions:
         branch.map_directions ||
         `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(branch.address)}`,
@@ -241,15 +214,9 @@ export function BranchesSection() {
     <div className="mx-auto max-w-[1400px]">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-[#9A8B70]">
-            Administration
-          </p>
-          <h1 className="mt-1 text-3xl font-semibold text-[#29483D]">
-            Branches Management
-          </h1>
-          <p className="mt-2 text-sm text-[#89938C]">
-            Add, update and manage your salon branches.
-          </p>
+          <p className="text-sm font-medium text-[#9A8B70]">Administration</p>
+          <h1 className="mt-1 text-3xl font-semibold text-[#29483D]">Branches Management</h1>
+          <p className="mt-2 text-sm text-[#89938C]">Add, update and manage your salon branches.</p>
         </div>
 
         <button
@@ -269,9 +236,7 @@ export function BranchesSection() {
           className={statCardClass("all")}
         >
           <p className="text-sm text-[#89938C]">Total Branches</p>
-          <p className="mt-2 text-3xl font-semibold text-[#29483D]">
-            {branches.length}
-          </p>
+          <p className="mt-2 text-3xl font-semibold text-[#29483D]">{branches.length}</p>
         </button>
 
         <button
@@ -280,9 +245,7 @@ export function BranchesSection() {
           className={statCardClass("active")}
         >
           <p className="text-sm text-[#89938C]">Active Branches</p>
-          <p className="mt-2 text-3xl font-semibold text-emerald-700">
-            {activeCount}
-          </p>
+          <p className="mt-2 text-3xl font-semibold text-emerald-700">{activeCount}</p>
         </button>
 
         <button
@@ -291,13 +254,11 @@ export function BranchesSection() {
           className={statCardClass("inactive")}
         >
           <p className="text-sm text-[#89938C]">Inactive Branches</p>
-          <p className="mt-2 text-3xl font-semibold text-amber-700">
-            {inactiveCount}
-          </p>
+          <p className="mt-2 text-3xl font-semibold text-amber-700">{inactiveCount}</p>
         </button>
       </div>
 
-      <div className="mt-6 flex items-center gap-3 rounded-xl border border-[#E4E9E3] bg-white px-4">
+      <div className="mt-6 flex items-center gap-3 rounded-xl border border-[#E9EDE8] bg-white px-4">
         <Search className="size-4 shrink-0 text-[#89938C]" />
         <input
           value={search}
@@ -308,9 +269,7 @@ export function BranchesSection() {
       </div>
 
       {branchesQuery.isLoading ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="size-7 animate-spin text-[#29483D]" />
-        </div>
+        <SalonLoader message="Loading branches" />
       ) : branchesQuery.isError ? (
         <div className="mt-6 rounded-2xl border border-red-200 bg-white p-8 text-center text-sm text-red-600">
           Could not load branches: {branchesQuery.error.message}
@@ -318,9 +277,7 @@ export function BranchesSection() {
       ) : filtered.length === 0 ? (
         <div className="mt-6 rounded-2xl border border-[#E9EDE8] bg-white py-16 text-center">
           <MapPin className="mx-auto size-9 text-[#A5B0A8]" />
-          <p className="mt-3 font-medium text-[#29483D]">
-            No branches found
-          </p>
+          <p className="mt-3 font-medium text-[#29483D]">No branches found</p>
           <p className="mt-1 text-sm text-[#89938C]">
             Add a branch or change your search or status filter.
           </p>
@@ -342,19 +299,11 @@ export function BranchesSection() {
                 {filtered.map((branch) => (
                   <tr key={branch.id} className="hover:bg-[#FAFBF9]">
                     <td className="px-5 py-4">
-                      <p className="font-medium text-[#29483D]">
-                        {branch.name}
-                      </p>
-                      <p className="mt-1 text-xs text-[#89938C]">
-                        {branch.id}
-                      </p>
+                      <p className="font-medium text-[#29483D]">{branch.name}</p>
+                      <p className="mt-1 text-xs text-[#89938C]">{branch.id}</p>
                     </td>
-                    <td className="max-w-[280px] px-5 py-4 text-[#68766D]">
-                      {branch.address}
-                    </td>
-                    <td className="px-5 py-4 text-[#68766D]">
-                      {branch.phone}
-                    </td>
+                    <td className="max-w-[280px] px-5 py-4 text-[#68766D]">{branch.address}</td>
+                    <td className="px-5 py-4 text-[#68766D]">{branch.phone}</td>
                     <td className="px-5 py-4">
                       <span
                         className={`rounded-full px-3 py-1 text-xs font-medium ${
@@ -398,11 +347,7 @@ export function BranchesSection() {
                           title="Delete branch"
                           disabled={deleteMutation.isPending}
                           onClick={() => {
-                            if (
-                              window.confirm(
-                                `Delete "${branch.name}"? This cannot be undone.`,
-                              )
-                            ) {
+                            if (window.confirm(`Delete "${branch.name}"? This cannot be undone.`)) {
                               deleteMutation.mutate(branch.id);
                             }
                           }}
@@ -421,9 +366,7 @@ export function BranchesSection() {
       )}
 
       {deleteMutation.isError && (
-        <p className="mt-3 text-sm text-red-600">
-          Delete failed: {deleteMutation.error.message}
-        </p>
+        <p className="mt-3 text-sm text-red-600">Delete failed: {deleteMutation.error.message}</p>
       )}
 
       {toggleMutation.isError && (
@@ -449,9 +392,7 @@ export function BranchesSection() {
                       ? "Edit Branch"
                       : "Branch Details"}
                 </h2>
-                <p className="mt-1 text-xs text-[#89938C]">
-                  Lush Beauty Salon branch information
-                </p>
+                <p className="mt-1 text-xs text-[#89938C]">Lush Beauty Salon branch information</p>
               </div>
               <button
                 type="button"
@@ -467,30 +408,22 @@ export function BranchesSection() {
               <div className="space-y-5 p-5 md:p-7">
                 <div>
                   <p className="text-xs text-[#89938C]">Branch name</p>
-                  <p className="mt-1 text-lg font-semibold text-[#29483D]">
-                    {selected.name}
-                  </p>
+                  <p className="mt-1 text-lg font-semibold text-[#29483D]">{selected.name}</p>
                 </div>
 
                 <div>
                   <p className="text-xs text-[#89938C]">Address</p>
-                  <p className="mt-1 text-sm leading-6 text-[#68766D]">
-                    {selected.address}
-                  </p>
+                  <p className="mt-1 text-sm leading-6 text-[#68766D]">{selected.address}</p>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <p className="text-xs text-[#89938C]">Phone</p>
-                    <p className="mt-1 text-sm text-[#29483D]">
-                      {selected.phone}
-                    </p>
+                    <p className="mt-1 text-sm text-[#29483D]">{selected.phone}</p>
                   </div>
                   <div>
                     <p className="text-xs text-[#89938C]">Phone Link</p>
-                    <p className="mt-1 break-all text-sm text-[#29483D]">
-                      {selected.phone_href}
-                    </p>
+                    <p className="mt-1 break-all text-sm text-[#29483D]">{selected.phone_href}</p>
                   </div>
                 </div>
 
@@ -533,70 +466,60 @@ export function BranchesSection() {
                 }}
                 className="max-h-[75vh] space-y-4 overflow-y-auto p-5 md:p-7"
               >
-                <label className="block text-sm font-medium text-[#526158]">
+                <label className="block text-sm font-medium text-[#68766D]">
                   Branch Name *
                   <input
                     required
                     value={form.name}
-                    onChange={(event) =>
-                      updateField("name", event.target.value)
-                    }
+                    onChange={(event) => updateField("name", event.target.value)}
                     className={inputClass}
                     placeholder="e.g. Commercial Market Branch"
                   />
                 </label>
 
-                <label className="block text-sm font-medium text-[#526158]">
+                <label className="block text-sm font-medium text-[#68766D]">
                   Address *
                   <textarea
                     required
                     rows={2}
                     value={form.address}
-                    onChange={(event) =>
-                      updateField("address", event.target.value)
-                    }
+                    onChange={(event) => updateField("address", event.target.value)}
                     className={inputClass}
                     placeholder="Enter complete branch address"
                   />
                 </label>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="block text-sm font-medium text-[#526158]">
+                  <label className="block text-sm font-medium text-[#68766D]">
                     Phone Number *
                     <input
                       required
                       value={form.phone}
-                      onChange={(event) =>
-                        updateField("phone", event.target.value)
-                      }
+                      onChange={(event) => updateField("phone", event.target.value)}
                       className={inputClass}
                       placeholder="+92..."
                     />
                   </label>
 
-                  <label className="block text-sm font-medium text-[#526158]">
+                  <label className="block text-sm font-medium text-[#68766D]">
                     Phone Link *
                     <input
                       required
                       value={form.phone_href}
-                      onChange={(event) =>
-                        updateField("phone_href", event.target.value)
-                      }
+                      onChange={(event) => updateField("phone_href", event.target.value)}
                       className={inputClass}
                       placeholder="tel:+92..."
                     />
                   </label>
                 </div>
 
-                <label className="block text-sm font-medium text-[#526158]">
+                <label className="block text-sm font-medium text-[#68766D]">
                   Map Directions URL *
                   <input
                     required
                     type="url"
                     value={form.map_directions}
-                    onChange={(event) =>
-                      updateField("map_directions", event.target.value)
-                    }
+                    onChange={(event) => updateField("map_directions", event.target.value)}
                     className={inputClass}
                     placeholder="https://maps.google.com/..."
                   />
@@ -606,18 +529,14 @@ export function BranchesSection() {
                   <input
                     type="checkbox"
                     checked={form.is_active}
-                    onChange={(event) =>
-                      updateField("is_active", event.target.checked)
-                    }
+                    onChange={(event) => updateField("is_active", event.target.checked)}
                     className="size-4 accent-[#29483D]"
                   />
                   Show this branch as active
                 </label>
 
                 {errorMessage && (
-                  <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">
-                    {errorMessage}
-                  </p>
+                  <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{errorMessage}</p>
                 )}
 
                 <div className="flex flex-wrap justify-end gap-2 border-t border-[#EEF0EC] pt-4">
@@ -625,7 +544,7 @@ export function BranchesSection() {
                     type="button"
                     onClick={closeModal}
                     disabled={saveMutation.isPending}
-                    className="min-h-10 rounded-full border border-[#DDE4DD] px-5 text-sm font-medium text-[#526158]"
+                    className="min-h-10 rounded-full border border-[#DDE4DD] px-5 text-sm font-medium text-[#68766D]"
                   >
                     Cancel
                   </button>
@@ -635,7 +554,7 @@ export function BranchesSection() {
                     className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#29483D] px-5 text-sm font-medium text-white disabled:opacity-60"
                   >
                     {saveMutation.isPending ? (
-                      <Loader2 className="size-4 animate-spin" />
+                      <SalonLoader variant="inline" message="Saving branch" />
                     ) : (
                       <Save className="size-4" />
                     )}

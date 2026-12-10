@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { LogIn, Loader2 } from "lucide-react";
+import { LogIn } from "lucide-react";
 import { supabase } from "@/infrastructure/supabase/client";
+import { SalonLoader } from "@/shared/components/SalonLoader";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -9,7 +10,8 @@ export const Route = createFileRoute("/auth")({
       { title: "Staff Sign In | Lush Beauty Salon Rawalpindi" },
       {
         name: "description",
-        content: "Sign in to the Lush Beauty Salon staff area to manage bookings and confirmations.",
+        content:
+          "Sign in to the Lush Beauty Salon staff area to manage bookings and confirmations.",
       },
       { property: "og:title", content: "Staff Sign In | Lush Beauty Salon Rawalpindi" },
       {
@@ -103,7 +105,11 @@ function AuthPage() {
             disabled={busy}
             className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground disabled:opacity-60"
           >
-            {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <LogIn className="size-4" aria-hidden />}
+            {busy ? (
+              <SalonLoader variant="inline" message="Signing in" className="size-4" />
+            ) : (
+              <LogIn className="size-4" aria-hidden />
+            )}
             {mode === "signin" ? "Sign in" : "Create account"}
           </button>
         </form>

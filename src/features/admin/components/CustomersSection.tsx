@@ -1,22 +1,10 @@
-
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Plus,
-  Search,
-  Pencil,
-  Trash2,
-  Eye,
-  X,
-  Save,
-  Loader2,
-  Users,
-  Phone,
-  FileText,
-} from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Eye, X, Save, Users, Phone, FileText } from "lucide-react";
 
 import { supabase } from "@/infrastructure/supabase/client";
 import type { Tables } from "@/infrastructure/supabase/types";
+import { SalonLoader } from "@/shared/components/SalonLoader";
 
 type Customer = Tables<"customers">;
 
@@ -38,15 +26,12 @@ const EMPTY_FORM: CustomerForm = {
   notes: "",
 };
 
-export function CustomersSection({
-  initialCustomerId,
-}: CustomersSectionProps) {
+export function CustomersSection({ initialCustomerId }: CustomersSectionProps) {
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState("");
   const [modal, setModal] = useState<ModalType>(null);
-  const [selectedCustomer, setSelectedCustomer] =
-    useState<Customer | null>(null);
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [form, setForm] = useState<CustomerForm>(EMPTY_FORM);
 
   const openedCustomerId = useRef<string | null>(null);
@@ -75,9 +60,7 @@ export function CustomersSection({
 
     if (openedCustomerId.current === initialCustomerId) return;
 
-    const customer = customersQuery.data.find(
-      (item) => item.id === initialCustomerId
-    );
+    const customer = customersQuery.data.find((item) => item.id === initialCustomerId);
 
     if (customer) {
       openedCustomerId.current = initialCustomerId;
@@ -102,9 +85,7 @@ export function CustomersSection({
 
         if (error) throw error;
       } else {
-        const { error } = await supabase
-          .from("customers")
-          .insert(customerData);
+        const { error } = await supabase.from("customers").insert(customerData);
 
         if (error) throw error;
       }
@@ -122,10 +103,7 @@ export function CustomersSection({
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from("customers")
-        .delete()
-        .eq("id", id);
+      const { error } = await supabase.from("customers").delete().eq("id", id);
 
       if (error) throw error;
     },
@@ -144,8 +122,7 @@ export function CustomersSection({
     if (!value) return true;
 
     return (
-      customer.name.toLowerCase().includes(value) ||
-      customer.phone.toLowerCase().includes(value)
+      customer.name.toLowerCase().includes(value) || customer.phone.toLowerCase().includes(value)
     );
   });
 
@@ -190,9 +167,7 @@ export function CustomersSection({
   }
 
   function handleDelete(customer: Customer) {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete ${customer.name}?`
-    );
+    const confirmed = window.confirm(`Are you sure you want to delete ${customer.name}?`);
 
     if (confirmed) {
       deleteMutation.mutate(customer.id);
@@ -204,17 +179,11 @@ export function CustomersSection({
       {/* HEADER */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-[#9A8B70]">
-            Management
-          </p>
+          <p className="text-sm font-medium text-[#9A8B70]">Management</p>
 
-          <h1 className="mt-1 text-3xl font-semibold text-[#29483D]">
-            Customers
-          </h1>
+          <h1 className="mt-1 text-3xl font-semibold text-[#29483D]">Customers</h1>
 
-          <p className="mt-2 text-sm text-[#89938C]">
-            View and manage your salon customers.
-          </p>
+          <p className="mt-2 text-sm text-[#89938C]">View and manage your salon customers.</p>
         </div>
 
         <button
@@ -234,9 +203,7 @@ export function CustomersSection({
             <Users className="size-5" />
           </div>
 
-          <p className="mt-5 text-sm text-[#87918A]">
-            Total Customers
-          </p>
+          <p className="mt-5 text-sm text-[#89938C]">Total Customers</p>
 
           <p className="mt-1 text-3xl font-semibold text-[#29483D]">
             {customersQuery.isLoading ? "—" : customers.length}
@@ -245,7 +212,7 @@ export function CustomersSection({
       </div>
 
       {/* SEARCH */}
-      <div className="mt-6 flex items-center gap-3 rounded-xl border border-[#E4E9E3] bg-white px-4">
+      <div className="mt-6 flex items-center gap-3 rounded-xl border border-[#E9EDE8] bg-white px-4">
         <Search className="size-4 shrink-0 text-[#89938C]" />
 
         <input
@@ -291,9 +258,7 @@ export function CustomersSection({
       <div className="mt-7 overflow-hidden rounded-2xl border border-[#E9EDE8] bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF0EC] px-5 py-5 md:px-7">
           <div>
-            <h2 className="text-lg font-semibold text-[#29483D]">
-              Customer List
-            </h2>
+            <h2 className="text-lg font-semibold text-[#29483D]">Customer List</h2>
 
             <p className="mt-1 text-xs text-[#89938C]">
               {filteredCustomers.length} customers found
@@ -302,21 +267,15 @@ export function CustomersSection({
         </div>
 
         {customersQuery.isLoading ? (
-          <div className="flex justify-center py-16">
-            <Loader2 className="size-7 animate-spin text-[#29483D]" />
-          </div>
+          <SalonLoader message="Loading customers" />
         ) : filteredCustomers.length === 0 ? (
           <div className="px-5 py-16 text-center">
             <Users className="mx-auto size-10 text-[#A5B0A8]" />
 
-            <p className="mt-3 font-medium text-[#29483D]">
-              No customers found
-            </p>
+            <p className="mt-3 font-medium text-[#29483D]">No customers found</p>
 
             <p className="mt-1 text-sm text-[#89938C]">
-              {search
-                ? "Try another search."
-                : "Add your first customer to get started."}
+              {search ? "Try another search." : "Add your first customer to get started."}
             </p>
           </div>
         ) : (
@@ -328,9 +287,7 @@ export function CustomersSection({
                     <th className="px-7 py-4 font-medium">Customer</th>
                     <th className="px-7 py-4 font-medium">Phone</th>
                     <th className="px-7 py-4 font-medium">Notes</th>
-                    <th className="px-7 py-4 text-right font-medium">
-                      Actions
-                    </th>
+                    <th className="px-7 py-4 text-right font-medium">Actions</th>
                   </tr>
                 </thead>
 
@@ -338,14 +295,10 @@ export function CustomersSection({
                   {filteredCustomers.map((customer) => (
                     <tr key={customer.id} className="hover:bg-[#FAFBF9]">
                       <td className="px-7 py-4">
-                        <p className="font-medium text-[#29483D]">
-                          {customer.name}
-                        </p>
+                        <p className="font-medium text-[#29483D]">{customer.name}</p>
                       </td>
 
-                      <td className="px-7 py-4 text-[#68766D]">
-                        {customer.phone}
-                      </td>
+                      <td className="px-7 py-4 text-[#68766D]">{customer.phone}</td>
 
                       <td className="max-w-[260px] truncate px-7 py-4 text-[#89938C]">
                         {customer.notes || "—"}
@@ -353,17 +306,11 @@ export function CustomersSection({
 
                       <td className="px-7 py-4">
                         <div className="flex justify-end gap-2">
-                          <ActionButton
-                            label="View"
-                            onClick={() => openViewModal(customer)}
-                          >
+                          <ActionButton label="View" onClick={() => openViewModal(customer)}>
                             <Eye className="size-4" />
                           </ActionButton>
 
-                          <ActionButton
-                            label="Edit"
-                            onClick={() => openEditModal(customer)}
-                          >
+                          <ActionButton label="Edit" onClick={() => openEditModal(customer)}>
                             <Pencil className="size-4" />
                           </ActionButton>
 
@@ -389,27 +336,17 @@ export function CustomersSection({
                 <div key={customer.id} className="p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="font-semibold text-[#29483D]">
-                        {customer.name}
-                      </p>
+                      <p className="font-semibold text-[#29483D]">{customer.name}</p>
 
-                      <p className="mt-1 text-sm text-[#89938C]">
-                        {customer.phone}
-                      </p>
+                      <p className="mt-1 text-sm text-[#89938C]">{customer.phone}</p>
                     </div>
 
                     <div className="flex gap-1">
-                      <ActionButton
-                        label="View"
-                        onClick={() => openViewModal(customer)}
-                      >
+                      <ActionButton label="View" onClick={() => openViewModal(customer)}>
                         <Eye className="size-4" />
                       </ActionButton>
 
-                      <ActionButton
-                        label="Edit"
-                        onClick={() => openEditModal(customer)}
-                      >
+                      <ActionButton label="Edit" onClick={() => openEditModal(customer)}>
                         <Pencil className="size-4" />
                       </ActionButton>
 
@@ -425,9 +362,7 @@ export function CustomersSection({
                   </div>
 
                   {customer.notes && (
-                    <p className="mt-3 text-sm text-[#89938C]">
-                      {customer.notes}
-                    </p>
+                    <p className="mt-3 text-sm text-[#89938C]">{customer.notes}</p>
                   )}
                 </div>
               ))}
@@ -451,9 +386,7 @@ export function CustomersSection({
                 </h2>
 
                 <p className="mt-1 text-xs text-[#89938C]">
-                  {modal === "view"
-                    ? "Customer information"
-                    : "Enter customer information below."}
+                  {modal === "view" ? "Customer information" : "Enter customer information below."}
                 </p>
               </div>
 
@@ -473,18 +406,14 @@ export function CustomersSection({
                   <p className="text-xs font-medium uppercase tracking-wide text-[#9A8B70]">
                     Customer Name
                   </p>
-                  <p className="mt-1 font-medium text-[#29483D]">
-                    {selectedCustomer.name}
-                  </p>
+                  <p className="mt-1 font-medium text-[#29483D]">{selectedCustomer.name}</p>
                 </div>
 
                 <div>
                   <p className="text-xs font-medium uppercase tracking-wide text-[#9A8B70]">
                     Phone Number
                   </p>
-                  <p className="mt-1 text-[#29483D]">
-                    {selectedCustomer.phone}
-                  </p>
+                  <p className="mt-1 text-[#29483D]">{selectedCustomer.phone}</p>
                 </div>
 
                 <div>
@@ -507,19 +436,15 @@ export function CustomersSection({
             ) : (
               <form onSubmit={handleSave} className="space-y-5 p-6">
                 <label className="block text-sm">
-                  <span className="font-medium text-[#526158]">
-                    Customer Name *
-                  </span>
+                  <span className="font-medium text-[#68766D]">Customer Name *</span>
 
-                  <div className="mt-2 flex items-center gap-3 rounded-xl border border-[#E4E9E3] px-4">
+                  <div className="mt-2 flex items-center gap-3 rounded-xl border border-[#E9EDE8] px-4">
                     <Users className="size-4 text-[#89938C]" />
 
                     <input
                       required
                       value={form.name}
-                      onChange={(e) =>
-                        setForm({ ...form, name: e.target.value })
-                      }
+                      onChange={(e) => setForm({ ...form, name: e.target.value })}
                       placeholder="Enter customer name"
                       className="min-h-12 w-full bg-transparent outline-none"
                     />
@@ -527,19 +452,15 @@ export function CustomersSection({
                 </label>
 
                 <label className="block text-sm">
-                  <span className="font-medium text-[#526158]">
-                    Phone Number *
-                  </span>
+                  <span className="font-medium text-[#68766D]">Phone Number *</span>
 
-                  <div className="mt-2 flex items-center gap-3 rounded-xl border border-[#E4E9E3] px-4">
+                  <div className="mt-2 flex items-center gap-3 rounded-xl border border-[#E9EDE8] px-4">
                     <Phone className="size-4 text-[#89938C]" />
 
                     <input
                       required
                       value={form.phone}
-                      onChange={(e) =>
-                        setForm({ ...form, phone: e.target.value })
-                      }
+                      onChange={(e) => setForm({ ...form, phone: e.target.value })}
                       placeholder="e.g. 03XXXXXXXXX"
                       className="min-h-12 w-full bg-transparent outline-none"
                     />
@@ -547,18 +468,14 @@ export function CustomersSection({
                 </label>
 
                 <label className="block text-sm">
-                  <span className="font-medium text-[#526158]">
-                    Notes
-                  </span>
+                  <span className="font-medium text-[#68766D]">Notes</span>
 
-                  <div className="mt-2 flex items-start gap-3 rounded-xl border border-[#E4E9E3] px-4">
+                  <div className="mt-2 flex items-start gap-3 rounded-xl border border-[#E9EDE8] px-4">
                     <FileText className="mt-4 size-4 shrink-0 text-[#89938C]" />
 
                     <textarea
                       value={form.notes}
-                      onChange={(e) =>
-                        setForm({ ...form, notes: e.target.value })
-                      }
+                      onChange={(e) => setForm({ ...form, notes: e.target.value })}
                       rows={4}
                       placeholder="Optional customer notes..."
                       className="w-full resize-none bg-transparent py-3 outline-none"
@@ -576,7 +493,7 @@ export function CustomersSection({
                   <button
                     type="button"
                     onClick={closeModal}
-                    className="min-h-11 flex-1 rounded-full border border-[#DDE4DD] px-5 text-sm font-medium text-[#526158] hover:bg-[#F5F7F4]"
+                    className="min-h-11 flex-1 rounded-full border border-[#DDE4DD] px-5 text-sm font-medium text-[#68766D] hover:bg-[#F5F7F4]"
                   >
                     Cancel
                   </button>
@@ -587,7 +504,7 @@ export function CustomersSection({
                     className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#29483D] px-5 text-sm font-medium text-white hover:bg-[#203C32] disabled:opacity-60"
                   >
                     {saveMutation.isPending ? (
-                      <Loader2 className="size-4 animate-spin" />
+                      <SalonLoader variant="inline" message="Saving customer" />
                     ) : (
                       <Save className="size-4" />
                     )}

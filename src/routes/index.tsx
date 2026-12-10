@@ -1,4 +1,3 @@
-
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -51,6 +50,7 @@ import { WhatsAppButton, CallButton } from "@/features/site/components/WhatsAppB
 import { Reveal } from "@/features/site/components/Reveal";
 import { TeamSection } from "@/features/site/components/TeamSection";
 import { PanoViewer } from "@/features/site/components/PanoViewer";
+import { SalonLoader } from "@/shared/components/SalonLoader";
 
 const fallbackServices = [
   {
@@ -150,8 +150,7 @@ const trust = [
   },
 ];
 
-const formatPrice = (price: number) =>
-  `Rs. ${Number(price).toLocaleString("en-PK")}`;
+const formatPrice = (price: number) => `Rs. ${Number(price).toLocaleString("en-PK")}`;
 
 function Home() {
   const [lightbox, setLightbox] = useState<number | null>(null);
@@ -191,11 +190,10 @@ function Home() {
 
   const branches = branchesQuery.isError
     ? FALLBACK_PUBLIC_BRANCHES
-    : branchesQuery.data ?? FALLBACK_PUBLIC_BRANCHES;
+    : (branchesQuery.data ?? FALLBACK_PUBLIC_BRANCHES);
 
   const selectedBranch =
-    branches.find((branch) => branch.name === selectedBranchName) ??
-    branches[0];
+    branches.find((branch) => branch.name === selectedBranchName) ?? branches[0];
 
   const selectedBranchIndex = selectedBranch
     ? Math.max(
@@ -207,16 +205,14 @@ function Home() {
   const changeBranch = (direction: number) => {
     if (branches.length <= 1) return;
 
-    const nextIndex =
-      (selectedBranchIndex + direction + branches.length) %
-      branches.length;
+    const nextIndex = (selectedBranchIndex + direction + branches.length) % branches.length;
 
     setSelectedBranchName(branches[nextIndex]!.name);
   };
 
   const publicServices = servicesQuery.isError
     ? FALLBACK_PUBLIC_SERVICES
-    : servicesQuery.data ?? FALLBACK_PUBLIC_SERVICES;
+    : (servicesQuery.data ?? FALLBACK_PUBLIC_SERVICES);
   const homeServices = publicServices.slice(0, 4);
 
   const isDiscountValid = (pkg: (typeof bridalPackages)[number]) => {
@@ -240,7 +236,7 @@ function Home() {
     return Number(pkg.discounted_price) < Number(pkg.price);
   };
   // Home page par maximum 4 bridal packages show hongay
-const homeBridalPackages = bridalPackages.slice(0, 4);
+  const homeBridalPackages = bridalPackages.slice(0, 4);
 
   // Close gallery lightbox with Escape key
   useEffect(() => {
@@ -252,16 +248,12 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
       }
 
       if (event.key === "ArrowRight") {
-        setLightbox((current) =>
-          current === null ? null : (current + 1) % gallery.length,
-        );
+        setLightbox((current) => (current === null ? null : (current + 1) % gallery.length));
       }
 
       if (event.key === "ArrowLeft") {
         setLightbox((current) =>
-          current === null
-            ? null
-            : (current - 1 + gallery.length) % gallery.length,
+          current === null ? null : (current - 1 + gallery.length) % gallery.length,
         );
       }
     };
@@ -297,9 +289,8 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
             </h1>
 
             <p className="mt-6 max-w-lg text-base leading-7 text-muted-foreground">
-              From timeless bridal elegance to glamorous party looks,
-              experience personalised beauty services at Lush Beauty Salon
-              by Hira Azhar.
+              From timeless bridal elegance to glamorous party looks, experience personalised beauty
+              services at Lush Beauty Salon by Hira Azhar.
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">
@@ -317,29 +308,21 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
             <div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-primary/15 pt-6">
               <div>
                 <p className="text-2xl font-semibold text-primary">15+</p>
-                <p className="text-xs text-muted-foreground">
-                  Years of experience
-                </p>
+                <p className="text-xs text-muted-foreground">Years of experience</p>
               </div>
 
               <div className="h-9 w-px bg-primary/20" />
 
               <div>
                 <p className="text-2xl font-semibold text-primary">500+</p>
-                <p className="text-xs text-muted-foreground">
-                  Happy brides
-                </p>
+                <p className="text-xs text-muted-foreground">Happy brides</p>
               </div>
 
               <div className="h-9 w-px bg-primary/20" />
 
               <div>
-                <p className="text-2xl font-semibold text-primary">
-                  {branches.length}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Salon branches
-                </p>
+                <p className="text-2xl font-semibold text-primary">{branches.length}</p>
+                <p className="text-xs text-muted-foreground">Salon branches</p>
               </div>
             </div>
           </div>
@@ -361,9 +344,7 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
 
               <div className="absolute bottom-0 left-0 right-0 p-6 text-white md:p-8">
                 <p className="font-script text-3xl">Feel Beautiful</p>
-                <p className="mt-1 text-sm text-white/85">
-                  Every look tells your story.
-                </p>
+                <p className="mt-1 text-sm text-white/85">Every look tells your story.</p>
               </div>
 
               <div className="absolute right-4 top-4 flex items-center gap-2 rounded-full border border-white/30 bg-card/90 px-4 py-2 text-xs font-semibold text-foreground shadow-soft">
@@ -379,9 +360,7 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
                 </div>
                 <div>
                   <p className="text-sm font-semibold">Your Special Look</p>
-                  <p className="text-xs text-muted-foreground">
-                    Crafted with care
-                  </p>
+                  <p className="text-xs text-muted-foreground">Crafted with care</p>
                 </div>
               </div>
             </div>
@@ -398,9 +377,7 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
             </div>
             <div>
               <p className="text-sm font-semibold">Our Locations</p>
-              <p className="text-xs text-muted-foreground">
-                {branches.length} branches available
-              </p>
+              <p className="text-xs text-muted-foreground">{branches.length} branches available</p>
             </div>
           </div>
 
@@ -430,9 +407,7 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
                   {selectedBranch.phone}
                 </a>
               ) : (
-                <p className="text-xs text-muted-foreground">
-                  Contact our salon
-                </p>
+                <p className="text-xs text-muted-foreground">Contact our salon</p>
               )}
             </div>
           </div>
@@ -443,9 +418,7 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
             </div>
             <div>
               <p className="text-sm font-semibold">Easy Booking</p>
-              <p className="text-xs text-muted-foreground">
-                Book directly on WhatsApp
-              </p>
+              <p className="text-xs text-muted-foreground">Book directly on WhatsApp</p>
             </div>
           </div>
         </div>
@@ -455,22 +428,18 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
       <section className="mx-auto page-shell py-20">
         <Reveal>
           <div className="text-center">
-            <p className="font-script text-3xl text-primary">
-              Beauty & Care
-            </p>
-            <h2 className="mt-2 text-3xl md:text-4xl">
-              Our Beauty Services
-            </h2>
+            <p className="font-script text-3xl text-primary">Beauty & Care</p>
+            <h2 className="mt-2 text-3xl md:text-4xl">Our Beauty Services</h2>
             <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">
-              Discover beauty services designed to make you feel confident,
-              refreshed and beautiful for every occasion.
+              Discover beauty services designed to make you feel confident, refreshed and beautiful
+              for every occasion.
             </p>
           </div>
         </Reveal>
 
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {homeServices.length > 0
-  ? homeServices.map((service, index) => {
+          {homeServices.length > 0
+            ? homeServices.map((service, index) => {
                 return (
                   <Reveal key={service.id} delay={index * 70}>
                     <Link
@@ -504,8 +473,7 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
                         </h3>
 
                         <p className="mt-2 flex-1 text-sm leading-6 text-muted-foreground">
-                          {service.summary ||
-                            "Discover this beauty service at Lush Beauty Salon."}
+                          {service.summary || "Discover this beauty service at Lush Beauty Salon."}
                         </p>
 
                         {service.duration && (
@@ -517,7 +485,8 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
 
                         <div className="mt-5 flex items-center justify-between border-t border-border pt-4">
                           <span className="text-sm font-semibold text-primary">
-                            {service.price || (service.amount > 0 ? formatPrice(service.amount) : "Ask for price")}
+                            {service.price ||
+                              (service.amount > 0 ? formatPrice(service.amount) : "Ask for price")}
                           </span>
                           <ArrowRight className="size-4 text-primary transition-transform group-hover:translate-x-1" />
                         </div>
@@ -536,18 +505,14 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
                       <service.icon className="size-7 text-primary transition-colors group-hover:text-primary-foreground" />
                     </div>
 
-                    <h3 className="mt-5 text-xl font-semibold">
-                      {service.title}
-                    </h3>
+                    <h3 className="mt-5 text-xl font-semibold">{service.title}</h3>
 
                     <p className="mt-3 flex-1 text-sm leading-6 text-muted-foreground">
                       {service.copy}
                     </p>
 
                     <div className="mt-6 flex items-center justify-between border-t border-border pt-4">
-                      <span className="text-sm font-semibold text-primary">
-                        {service.from}
-                      </span>
+                      <span className="text-sm font-semibold text-primary">{service.from}</span>
                       <ArrowRight className="size-4 text-primary transition-transform group-hover:translate-x-1" />
                     </div>
                   </Link>
@@ -567,7 +532,7 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
       </section>
 
       {/* BRIDAL PACKAGES */}
-     
+
       {/* BRIDAL PACKAGES */}
       {(packagesLoading || packagesError || bridalPackages.length > 0) && (
         <section className="relative overflow-hidden bg-accent/40 py-16">
@@ -576,26 +541,19 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
           <div className="relative mx-auto page-shell">
             <Reveal>
               <div className="text-center">
-                <p className="font-script text-3xl text-primary">
-                  Your Dream Wedding Look
-                </p>
+                <p className="font-script text-3xl text-primary">Your Dream Wedding Look</p>
 
-                <h2 className="mt-2 text-3xl md:text-4xl">
-                  Bridal Packages
-                </h2>
+                <h2 className="mt-2 text-3xl md:text-4xl">Bridal Packages</h2>
 
                 <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-                  Explore our specially designed bridal packages. From
-                  mehndi to walima, find the perfect beauty experience
-                  for your unforgettable moments.
+                  Explore our specially designed bridal packages. From mehndi to walima, find the
+                  perfect beauty experience for your unforgettable moments.
                 </p>
               </div>
             </Reveal>
 
             {packagesLoading && (
-              <div className="mt-8 text-center text-sm text-muted-foreground">
-                Loading bridal packages...
-              </div>
+              <SalonLoader message="Loading bridal experiences" className="mt-8" />
             )}
 
             {packagesError && (
@@ -604,173 +562,162 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
               </div>
             )}
 
-            {!packagesLoading &&
-              !packagesError &&
-              bridalPackages.length > 0 && (
-                <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                  {bridalPackages.slice(0, 4).map((pkg, index) => {
-                    const hasDiscount = isDiscountValid(pkg);
+            {!packagesLoading && !packagesError && bridalPackages.length > 0 && (
+              <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {bridalPackages.slice(0, 4).map((pkg, index) => {
+                  const hasDiscount = isDiscountValid(pkg);
 
-                    const finalPrice = hasDiscount
-                      ? Number(pkg.discounted_price)
-                      : Number(pkg.price);
+                  const finalPrice = hasDiscount ? Number(pkg.discounted_price) : Number(pkg.price);
 
-                    const whatsappMessage = `Hi Lush Beauty Salon, I am interested in the ${pkg.title} bridal package priced at ${formatPrice(finalPrice)}. Please share more details and booking availability.`;
+                  const whatsappMessage = `Hi Lush Beauty Salon, I am interested in the ${pkg.title} bridal package priced at ${formatPrice(finalPrice)}. Please share more details and booking availability.`;
 
-                    return (
-                      <Reveal key={pkg.id} delay={index * 70}>
-                        <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:-translate-y-1 hover:shadow-lift">
+                  return (
+                    <Reveal key={pkg.id} delay={index * 70}>
+                      <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:-translate-y-1 hover:shadow-lift">
+                        {/* Image */}
+                        <div className="relative h-36 overflow-hidden bg-accent sm:h-40">
+                          <img
+                            src={pkg.image_url || heroBride}
+                            alt={pkg.title}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                          />
 
-                          {/* Image */}
-                          <div className="relative h-36 overflow-hidden bg-accent sm:h-40">
-                            <img
-                              src={pkg.image_url || heroBride}
-                              alt={pkg.title}
-                              loading="lazy"
-                              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
-                            />
+                          <div className="absolute inset-0 bg-gradient-to-t from-foreground/45 to-transparent" />
 
-                            <div className="absolute inset-0 bg-gradient-to-t from-foreground/45 to-transparent" />
+                          {pkg.is_featured && (
+                            <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-[10px] font-semibold text-primary-foreground shadow-sm">
+                              <Star className="size-3 fill-current" />
+                              Featured
+                            </span>
+                          )}
 
-                            {pkg.is_featured && (
-                              <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-[10px] font-semibold text-primary-foreground shadow-sm">
-                                <Star className="size-3 fill-current" />
-                                Featured
-                              </span>
-                            )}
+                          {hasDiscount && (
+                            <span className="absolute right-3 top-3 rounded-full bg-destructive px-2.5 py-1 text-[10px] font-semibold text-white shadow-sm">
+                              Special Offer
+                            </span>
+                          )}
+
+                          <div className="absolute bottom-3 left-3">
+                            <span className="rounded-full bg-card/90 px-2.5 py-1 text-[10px] font-medium text-foreground">
+                              {pkg.category.replaceAll("_", " ")}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Details */}
+                        <div className="flex flex-1 flex-col p-4">
+                          <h3 className="text-base font-semibold leading-5 transition-colors group-hover:text-primary">
+                            {pkg.title}
+                          </h3>
+
+                          <p className="mt-2 line-clamp-2 min-h-10 text-xs leading-5 text-muted-foreground">
+                            {pkg.description ||
+                              "A beautiful experience crafted especially for your special day."}
+                          </p>
+
+                          {/* Price */}
+                          <div className="mt-3 flex flex-wrap items-center gap-2">
+                            <span className="text-lg font-bold text-primary">
+                              {formatPrice(finalPrice)}
+                            </span>
 
                             {hasDiscount && (
-                              <span className="absolute right-3 top-3 rounded-full bg-destructive px-2.5 py-1 text-[10px] font-semibold text-white shadow-sm">
-                                Special Offer
+                              <span className="text-xs text-muted-foreground line-through">
+                                {formatPrice(Number(pkg.price))}
                               </span>
                             )}
-
-                            <div className="absolute bottom-3 left-3">
-                              <span className="rounded-full bg-card/90 px-2.5 py-1 text-[10px] font-medium text-foreground">
-                                {pkg.category.replaceAll("_", " ")}
-                              </span>
-                            </div>
                           </div>
 
-                          {/* Details */}
-                          <div className="flex flex-1 flex-col p-4">
-
-                            <h3 className="text-base font-semibold leading-5 transition-colors group-hover:text-primary">
-                              {pkg.title}
-                            </h3>
-
-                            <p className="mt-2 line-clamp-2 min-h-10 text-xs leading-5 text-muted-foreground">
-                              {pkg.description ||
-                                "A beautiful experience crafted especially for your special day."}
-                            </p>
-
-                            {/* Price */}
-                            <div className="mt-3 flex flex-wrap items-center gap-2">
-                              <span className="text-lg font-bold text-primary">
-                                {formatPrice(finalPrice)}
-                              </span>
-
-                              {hasDiscount && (
-                                <span className="text-xs text-muted-foreground line-through">
-                                  {formatPrice(Number(pkg.price))}
-                                </span>
-                              )}
-                            </div>
-
-                            {hasDiscount && pkg.offer_expiry_date && (
-                              <p className="mt-1.5 flex items-center gap-1 text-[10px] text-destructive">
-                                <CalendarDays className="size-3" />
-                                Offer ends:{" "}
-                                {new Date(
-                                  `${pkg.offer_expiry_date}T00:00:00`,
-                                ).toLocaleDateString("en-PK", {
+                          {hasDiscount && pkg.offer_expiry_date && (
+                            <p className="mt-1.5 flex items-center gap-1 text-[10px] text-destructive">
+                              <CalendarDays className="size-3" />
+                              Offer ends:{" "}
+                              {new Date(`${pkg.offer_expiry_date}T00:00:00`).toLocaleDateString(
+                                "en-PK",
+                                {
                                   day: "numeric",
                                   month: "short",
                                   year: "numeric",
-                                })}
-                              </p>
-                            )}
+                                },
+                              )}
+                            </p>
+                          )}
 
-                            {pkg.duration && (
-                              <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-                                <Clock className="size-3.5 text-primary" />
-                                {pkg.duration}
-                              </p>
-                            )}
+                          {pkg.duration && (
+                            <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+                              <Clock className="size-3.5 text-primary" />
+                              {pkg.duration}
+                            </p>
+                          )}
 
-                            {/* Included Services */}
-                            {pkg.included_services?.length > 0 && (
-                              <div className="mt-3 border-t border-border pt-3">
-                                <p className="mb-2 text-xs font-semibold">
-                                  Package Includes
+                          {/* Included Services */}
+                          {pkg.included_services?.length > 0 && (
+                            <div className="mt-3 border-t border-border pt-3">
+                              <p className="mb-2 text-xs font-semibold">Package Includes</p>
+
+                              <ul className="space-y-1.5">
+                                {pkg.included_services.slice(0, 3).map((service, i) => (
+                                  <li
+                                    key={`${pkg.id}-${i}`}
+                                    className="flex items-start gap-1.5 text-[11px] leading-4 text-muted-foreground"
+                                  >
+                                    <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-primary" />
+                                    <span>{service}</span>
+                                  </li>
+                                ))}
+                              </ul>
+
+                              {pkg.included_services.length > 3 && (
+                                <p className="mt-1 text-[10px] font-medium text-primary">
+                                  +{pkg.included_services.length - 3} more included
                                 </p>
-
-                                <ul className="space-y-1.5">
-                                  {pkg.included_services
-                                    .slice(0, 3)
-                                    .map((service, i) => (
-                                      <li
-                                        key={`${pkg.id}-${i}`}
-                                        className="flex items-start gap-1.5 text-[11px] leading-4 text-muted-foreground"
-                                      >
-                                        <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-primary" />
-                                        <span>{service}</span>
-                                      </li>
-                                    ))}
-                                </ul>
-
-                                {pkg.included_services.length > 3 && (
-                                  <p className="mt-1 text-[10px] font-medium text-primary">
-                                    +{pkg.included_services.length - 3} more included
-                                  </p>
-                                )}
-                              </div>
-                            )}
-
-                            {/* Booking Buttons */}
-                            <div className="mt-auto flex gap-2 border-t border-border pt-4">
-                              <Link
-                                to="/booking"
-                                className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-full bg-primary px-2 text-[11px] font-semibold text-primary-foreground transition-all hover:opacity-90"
-                              >
-                                <CalendarDays className="size-3.5" />
-                                Book Now
-                              </Link>
-
-                              <a
-                                href={`https://wa.me/${SALON.whatsapp}?text=${encodeURIComponent(
-                                  whatsappMessage,
-                                )}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-full border border-primary px-2 text-[11px] font-semibold text-primary transition-all hover:bg-accent"
-                              >
-                                <MessageCircle className="size-3.5" />
-                                WhatsApp
-                              </a>
+                              )}
                             </div>
+                          )}
+
+                          {/* Booking Buttons */}
+                          <div className="mt-auto flex gap-2 border-t border-border pt-4">
+                            <Link
+                              to="/booking"
+                              className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-full bg-primary px-2 text-[11px] font-semibold text-primary-foreground transition-all hover:opacity-90"
+                            >
+                              <CalendarDays className="size-3.5" />
+                              Book Now
+                            </Link>
+
+                            <a
+                              href={`https://wa.me/${SALON.whatsapp}?text=${encodeURIComponent(
+                                whatsappMessage,
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-full border border-primary px-2 text-[11px] font-semibold text-primary transition-all hover:bg-accent"
+                            >
+                              <MessageCircle className="size-3.5" />
+                              WhatsApp
+                            </a>
                           </div>
-                        </article>
-                      </Reveal>
-                    );
-                  })}
-                </div>
-              )}
+                        </div>
+                      </article>
+                    </Reveal>
+                  );
+                })}
+              </div>
+            )}
 
             {/* View All Packages */}
-            {!packagesLoading &&
-              !packagesError &&
-              bridalPackages.length > 4 && (
-                <div className="mt-8 text-center">
-                  <Link
-                    to="/bridal-packages"
-                    className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary px-6 text-sm font-semibold transition-all hover:bg-accent"
-                  >
-                    View All Bridal Packages
-                    <ArrowRight className="size-4" />
-                  </Link>
-                </div>
-              )}
+            {!packagesLoading && !packagesError && bridalPackages.length > 4 && (
+              <div className="mt-8 text-center">
+                <Link
+                  to="/bridal-packages"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary px-6 text-sm font-semibold transition-all hover:bg-accent"
+                >
+                  View All Bridal Packages
+                  <ArrowRight className="size-4" />
+                </Link>
+              </div>
+            )}
           </div>
         </section>
       )}
@@ -780,15 +727,11 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
         <div className="mx-auto page-shell">
           <Reveal>
             <div className="text-center">
-              <p className="font-script text-3xl text-primary">
-                The Lush Experience
-              </p>
-              <h2 className="mt-2 text-3xl md:text-4xl">
-                Why Brides Choose Lush
-              </h2>
+              <p className="font-script text-3xl text-primary">The Lush Experience</p>
+              <h2 className="mt-2 text-3xl md:text-4xl">Why Brides Choose Lush</h2>
               <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-muted-foreground">
-                We believe every woman deserves to feel special. Our team
-                focuses on quality, comfort and attention to every detail.
+                We believe every woman deserves to feel special. Our team focuses on quality,
+                comfort and attention to every detail.
               </p>
             </div>
           </Reveal>
@@ -800,12 +743,8 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
                   <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-accent">
                     <item.icon className="size-7 text-primary" />
                   </div>
-                  <h3 className="mt-5 text-lg font-semibold">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    {item.copy}
-                  </p>
+                  <h3 className="mt-5 text-lg font-semibold">{item.title}</h3>
+                  <p className="mt-2 text-sm text-muted-foreground">{item.copy}</p>
                 </div>
               </Reveal>
             ))}
@@ -818,15 +757,10 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
         <Reveal>
           <div className="flex flex-col items-center justify-between gap-4 text-center md:flex-row md:text-left">
             <div>
-              <p className="font-script text-3xl text-primary">
-                Beauty in Every Detail
-              </p>
-              <h2 className="mt-2 text-3xl md:text-4xl">
-                Featured Work
-              </h2>
+              <p className="font-script text-3xl text-primary">Beauty in Every Detail</p>
+              <h2 className="mt-2 text-3xl md:text-4xl">Featured Work</h2>
               <p className="mt-3 max-w-xl text-sm leading-7 text-muted-foreground">
-                A glimpse of bridal transformations, party looks and
-                beautiful styling by our team.
+                A glimpse of bridal transformations, party looks and beautiful styling by our team.
               </p>
             </div>
 
@@ -891,9 +825,7 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
             aria-label="Previous image"
             onClick={(event) => {
               event.stopPropagation();
-              setLightbox(
-                (lightbox - 1 + gallery.length) % gallery.length,
-              );
+              setLightbox((lightbox - 1 + gallery.length) % gallery.length);
             }}
             className="absolute left-3 top-1/2 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-card/90 text-foreground md:left-6"
           >
@@ -926,12 +858,8 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
         <div className="mx-auto page-shell">
           <Reveal>
             <div className="text-center">
-              <p className="font-script text-3xl text-primary">
-                Kind Words
-              </p>
-              <h2 className="mt-2 text-3xl md:text-4xl">
-                What Our Clients Say
-              </h2>
+              <p className="font-script text-3xl text-primary">Kind Words</p>
+              <h2 className="mt-2 text-3xl md:text-4xl">What Our Clients Say</h2>
               <p className="mt-3 text-sm text-muted-foreground">
                 Every smile and every special moment means a lot to us.
               </p>
@@ -942,16 +870,9 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
             {testimonials.map((testimonial, index) => (
               <Reveal key={testimonial.name} delay={index * 80}>
                 <figure className="flex h-full flex-col rounded-2xl border border-border/70 bg-card p-7 shadow-soft">
-                  <div
-                    className="flex gap-1 text-gold"
-                    aria-label="5 out of 5 stars"
-                  >
+                  <div className="flex gap-1 text-gold" aria-label="5 out of 5 stars">
                     {Array.from({ length: 5 }).map((_, starIndex) => (
-                      <Star
-                        key={starIndex}
-                        className="size-4 fill-current"
-                        aria-hidden
-                      />
+                      <Star key={starIndex} className="size-4 fill-current" aria-hidden />
                     ))}
                   </div>
 
@@ -964,12 +885,8 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
                       {testimonial.name.charAt(0)}
                     </div>
                     <div>
-                      <p className="text-sm font-semibold">
-                        {testimonial.name}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {testimonial.area}
-                      </p>
+                      <p className="text-sm font-semibold">{testimonial.name}</p>
+                      <p className="text-xs text-muted-foreground">{testimonial.area}</p>
                     </div>
                   </figcaption>
                 </figure>
@@ -984,15 +901,11 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
         <div className="mx-auto page-shell">
           <Reveal>
             <div className="text-center">
-              <p className="font-script text-3xl text-primary">
-                Visit Lush Beauty Salon
-              </p>
-              <h2 className="mt-2 text-3xl md:text-4xl">
-                Find Your Nearest Branch
-              </h2>
+              <p className="font-script text-3xl text-primary">Visit Lush Beauty Salon</p>
+              <h2 className="mt-2 text-3xl md:text-4xl">Find Your Nearest Branch</h2>
               <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">
-                Choose your preferred location and plan your next visit.
-                Our team is ready to welcome you.
+                Choose your preferred location and plan your next visit. Our team is ready to
+                welcome you.
               </p>
             </div>
           </Reveal>
@@ -1017,9 +930,8 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
                     </h3>
 
                     <p className="mt-3 text-sm leading-7 text-muted-foreground">
-                      Visit your nearest Lush Beauty Salon location for
-                      personalised beauty services and a welcoming salon
-                      experience.
+                      Visit your nearest Lush Beauty Salon location for personalised beauty services
+                      and a welcoming salon experience.
                     </p>
 
                     <div className="mt-7 space-y-5">
@@ -1028,9 +940,7 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
                           <MapPin className="size-5 text-primary" />
                         </div>
                         <div>
-                          <p className="text-sm font-semibold">
-                            Branch Address
-                          </p>
+                          <p className="text-sm font-semibold">Branch Address</p>
                           <p className="mt-1 text-sm leading-6 text-muted-foreground">
                             {selectedBranch.address}
                           </p>
@@ -1042,9 +952,7 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
                           <Phone className="size-5 text-primary" />
                         </div>
                         <div>
-                          <p className="text-sm font-semibold">
-                            Contact Number
-                          </p>
+                          <p className="text-sm font-semibold">Contact Number</p>
                           <a
                             href={selectedBranch.phoneHref}
                             className="mt-1 text-sm text-muted-foreground transition-colors hover:text-primary"
@@ -1059,9 +967,7 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
                           <Clock className="size-5 text-primary" />
                         </div>
                         <div>
-                          <p className="text-sm font-semibold">
-                            Opening Hours
-                          </p>
+                          <p className="text-sm font-semibold">Opening Hours</p>
                           <p className="mt-1 text-sm text-muted-foreground">
                             {selectedBranch.hours}
                           </p>
@@ -1139,9 +1045,7 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
                         type="button"
                         onClick={() => setSelectedBranchName(branch.name)}
                         aria-label={`Show ${branch.name}`}
-                        aria-current={
-                          selectedBranchIndex === index ? "true" : undefined
-                        }
+                        aria-current={selectedBranchIndex === index ? "true" : undefined}
                         className={`h-2.5 rounded-full transition-all duration-300 ${
                           selectedBranchIndex === index
                             ? "w-9 bg-primary"
@@ -1182,15 +1086,11 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
         <div className="mx-auto page-shell">
           <Reveal>
             <div className="text-center">
-              <p className="font-script text-3xl text-primary">
-                Virtual Visit
-              </p>
-              <h2 className="mt-2 text-3xl md:text-4xl">
-                Explore Our Salon
-              </h2>
+              <p className="font-script text-3xl text-primary">Virtual Visit</p>
+              <h2 className="mt-2 text-3xl md:text-4xl">Explore Our Salon</h2>
               <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-muted-foreground">
-                Take a virtual look inside our Commercial Market branch
-                and experience the Lush Beauty Salon atmosphere.
+                Take a virtual look inside our Commercial Market branch and experience the Lush
+                Beauty Salon atmosphere.
               </p>
             </div>
 
@@ -1227,17 +1127,15 @@ const homeBridalPackages = bridalPackages.slice(0, 4);
         />
 
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-foreground/65 px-4 text-center">
-          <p className="font-script text-3xl text-white">
-            Your Beauty Journey Starts Here
-          </p>
+          <p className="font-script text-3xl text-white">Your Beauty Journey Starts Here</p>
 
           <h2 className="mt-3 text-3xl font-semibold text-white md:text-5xl">
             Ready to Look Your Best?
           </h2>
 
           <p className="mt-4 max-w-xl text-sm leading-6 text-white/85">
-            Book your appointment with Lush Beauty Salon and let our
-            team create a look you will always remember.
+            Book your appointment with Lush Beauty Salon and let our team create a look you will
+            always remember.
           </p>
 
           <div className="mt-7 flex flex-wrap justify-center gap-3">

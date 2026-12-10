@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from "react";
 import {
   CalendarDays,
@@ -12,6 +11,7 @@ import {
   CircleDot,
 } from "lucide-react";
 import type { BookingRow } from "@/features/booking/api/bookings.functions";
+import { SalonLoader } from "@/shared/components/SalonLoader";
 
 function formatDate(date: Date) {
   const y = date.getFullYear();
@@ -52,9 +52,7 @@ export function AppointmentCalendar({
   loading: boolean;
 }) {
   const [currentMonth, setCurrentMonth] = useState(() => new Date());
-  const [selectedDate, setSelectedDate] = useState(() =>
-    formatDate(new Date()),
-  );
+  const [selectedDate, setSelectedDate] = useState(() => formatDate(new Date()));
 
   const year = currentMonth.getFullYear();
   const month = currentMonth.getMonth();
@@ -72,9 +70,7 @@ export function AppointmentCalendar({
 
     return Array.from({ length: total }, (_, i) => {
       const day = i - offset + 1;
-      return day > 0 && day <= last.getDate()
-        ? new Date(year, month, day)
-        : null;
+      return day > 0 && day <= last.getDate() ? new Date(year, month, day) : null;
     });
   }, [year, month]);
 
@@ -99,13 +95,9 @@ export function AppointmentCalendar({
     [bookings, selectedDate],
   );
 
-  const confirmedCount = monthBookings.filter(
-    (b) => b.status === "confirmed",
-  ).length;
+  const confirmedCount = monthBookings.filter((b) => b.status === "confirmed").length;
 
-  const pendingCount = monthBookings.filter(
-    (b) => b.status === "pending",
-  ).length;
+  const pendingCount = monthBookings.filter((b) => b.status === "pending").length;
 
   const goToMonth = (direction: number) => {
     const next = new Date(year, month + direction, 1);
@@ -132,9 +124,7 @@ export function AppointmentCalendar({
               </h2>
               <Sparkles className="h-4 w-4 text-pink-500" />
             </div>
-            <p className="mt-1 text-sm text-gray-500">
-              Your salon schedule, beautifully organized
-            </p>
+            <p className="mt-1 text-sm text-gray-500">Your salon schedule, beautifully organized</p>
           </div>
         </div>
 
@@ -159,9 +149,7 @@ export function AppointmentCalendar({
             </span>
             <CalendarCheck className="h-5 w-5 text-pink-500" />
           </div>
-          <p className="mt-3 text-3xl font-bold text-gray-900">
-            {monthBookings.length}
-          </p>
+          <p className="mt-3 text-3xl font-bold text-gray-900">{monthBookings.length}</p>
           <p className="mt-1 text-xs text-gray-500">This month</p>
         </div>
 
@@ -172,9 +160,7 @@ export function AppointmentCalendar({
             </span>
             <CircleDot className="h-5 w-5 text-emerald-500" />
           </div>
-          <p className="mt-3 text-3xl font-bold text-gray-900">
-            {confirmedCount}
-          </p>
+          <p className="mt-3 text-3xl font-bold text-gray-900">{confirmedCount}</p>
           <p className="mt-1 text-xs text-gray-500">Ready for appointments</p>
         </div>
 
@@ -185,9 +171,7 @@ export function AppointmentCalendar({
             </span>
             <Clock className="h-5 w-5 text-amber-500" />
           </div>
-          <p className="mt-3 text-3xl font-bold text-gray-900">
-            {pendingCount}
-          </p>
+          <p className="mt-3 text-3xl font-bold text-gray-900">{pendingCount}</p>
           <p className="mt-1 text-xs text-gray-500">Awaiting confirmation</p>
         </div>
       </div>
@@ -199,9 +183,7 @@ export function AppointmentCalendar({
               <p className="text-xs font-semibold uppercase tracking-widest text-pink-500">
                 Your schedule
               </p>
-              <h3 className="mt-1 text-xl font-bold text-gray-900">
-                {monthName}
-              </h3>
+              <h3 className="mt-1 text-xl font-bold text-gray-900">{monthName}</h3>
             </div>
 
             <div className="flex gap-2">
@@ -225,25 +207,18 @@ export function AppointmentCalendar({
           </div>
 
           <div className="grid grid-cols-7 gap-1 sm:gap-2">
-            {["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].map(
-              (day) => (
-                <div
-                  key={day}
-                  className="py-2 text-center text-[10px] font-bold tracking-wider text-gray-400 sm:text-xs"
-                >
-                  {day}
-                </div>
-              ),
-            )}
+            {["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].map((day) => (
+              <div
+                key={day}
+                className="py-2 text-center text-[10px] font-bold tracking-wider text-gray-400 sm:text-xs"
+              >
+                {day}
+              </div>
+            ))}
 
             {days.map((date, index) => {
               if (!date) {
-                return (
-                  <div
-                    key={`empty-${index}`}
-                    className="min-h-[65px] sm:min-h-[82px]"
-                  />
-                );
+                return <div key={`empty-${index}`} className="min-h-[65px] sm:min-h-[82px]" />;
               }
 
               const dateKey = formatDate(date);
@@ -264,16 +239,12 @@ export function AppointmentCalendar({
                         : "border-transparent bg-gray-50 text-gray-700 hover:border-pink-200 hover:bg-pink-50"
                   }`}
                 >
-                  <span className="text-sm font-bold sm:text-base">
-                    {date.getDate()}
-                  </span>
+                  <span className="text-sm font-bold sm:text-base">{date.getDate()}</span>
 
                   {count > 0 && (
                     <span
                       className={`rounded-full px-2 py-0.5 text-[9px] font-bold sm:text-[10px] ${
-                        selected
-                          ? "bg-white/20 text-white"
-                          : "bg-pink-100 text-pink-700"
+                        selected ? "bg-white/20 text-white" : "bg-pink-100 text-pink-700"
                       }`}
                     >
                       {count} {count === 1 ? "booking" : "bookings"}
@@ -308,10 +279,11 @@ export function AppointmentCalendar({
               Daily schedule
             </p>
             <h3 className="mt-1 text-lg font-bold text-gray-900">
-              {new Date(`${selectedDate}T00:00:00`).toLocaleDateString(
-                "en-US",
-                { weekday: "long", day: "numeric", month: "long" },
-              )}
+              {new Date(`${selectedDate}T00:00:00`).toLocaleDateString("en-US", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+              })}
             </h3>
             <p className="mt-1 text-sm text-gray-500">
               {selectedBookings.length} appointments scheduled
@@ -319,8 +291,9 @@ export function AppointmentCalendar({
           </div>
 
           {loading ? (
-            <div className="flex flex-1 items-center justify-center py-12 text-sm text-gray-500">
-              Loading appointments...
+            <div className="flex flex-1 items-center justify-center gap-2 py-12 text-sm text-gray-500">
+              <SalonLoader variant="inline" message="Loading appointments" />
+              Loading appointments
             </div>
           ) : selectedBookings.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-pink-200 bg-white/70 px-4 py-10 text-center">
@@ -328,9 +301,7 @@ export function AppointmentCalendar({
                 <CalendarDays className="h-7 w-7" />
               </div>
               <p className="font-semibold text-gray-800">A little free time!</p>
-              <p className="mt-1 text-sm text-gray-500">
-                No appointments booked for this day.
-              </p>
+              <p className="mt-1 text-sm text-gray-500">No appointments booked for this day.</p>
             </div>
           ) : (
             <div className="max-h-[520px] flex-1 space-y-3 overflow-y-auto pr-1">
@@ -344,9 +315,7 @@ export function AppointmentCalendar({
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="truncate font-bold text-gray-900">
-                          {booking.customer_name}
-                        </p>
+                        <p className="truncate font-bold text-gray-900">{booking.customer_name}</p>
                         <p className="mt-1 truncate text-sm text-pink-600">
                           {booking.service_name}
                         </p>

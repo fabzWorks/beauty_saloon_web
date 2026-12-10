@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -8,7 +7,6 @@ import {
   UserRound,
   Check,
   CheckCheck,
-  Loader2,
   RefreshCw,
   Inbox,
 } from "lucide-react";
@@ -20,6 +18,7 @@ import {
   timeAgo,
   type AppNotification,
 } from "@/features/admin/model/notifications";
+import { SalonLoader } from "@/shared/components/SalonLoader";
 
 type NotificationsSectionProps = {
   onOpenNotification: (notification: AppNotification) => void;
@@ -27,9 +26,7 @@ type NotificationsSectionProps = {
 
 type NotificationFilter = "all" | "unread" | "read";
 
-export function NotificationsSection({
-  onOpenNotification,
-}: NotificationsSectionProps) {
+export function NotificationsSection({ onOpenNotification }: NotificationsSectionProps) {
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<NotificationFilter>("all");
 
@@ -41,9 +38,7 @@ export function NotificationsSection({
 
   const notifications = notificationsQuery.data ?? [];
 
-  const unreadCount = notifications.filter(
-    (notification) => !notification.read
-  ).length;
+  const unreadCount = notifications.filter((notification) => !notification.read).length;
 
   const filteredNotifications = notifications.filter((notification) => {
     if (filter === "unread") return !notification.read;
@@ -94,13 +89,9 @@ export function NotificationsSection({
       {/* HEADER */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-[#9A8B70]">
-            Management
-          </p>
+          <p className="text-sm font-medium text-[#9A8B70]">Management</p>
 
-          <h1 className="mt-1 text-3xl font-semibold text-[#29483D]">
-            Notifications
-          </h1>
+          <h1 className="mt-1 text-3xl font-semibold text-[#29483D]">Notifications</h1>
 
           <p className="mt-2 text-sm text-[#89938C]">
             Stay updated with bookings and customer activity.
@@ -112,13 +103,13 @@ export function NotificationsSection({
             type="button"
             onClick={() => void notificationsQuery.refetch()}
             disabled={notificationsQuery.isFetching}
-            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#DDE4DD] bg-white px-4 text-sm font-medium text-[#526158] hover:bg-[#F5F7F4] disabled:opacity-60"
+            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#DDE4DD] bg-white px-4 text-sm font-medium text-[#68766D] hover:bg-[#F5F7F4] disabled:opacity-60"
           >
-            <RefreshCw
-              className={`size-4 ${
-                notificationsQuery.isFetching ? "animate-spin" : ""
-              }`}
-            />
+            {notificationsQuery.isFetching ? (
+              <SalonLoader variant="inline" message="Refreshing notifications" />
+            ) : (
+              <RefreshCw className="size-4" />
+            )}
             Refresh
           </button>
 
@@ -129,7 +120,7 @@ export function NotificationsSection({
             className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#29483D] px-4 text-sm font-medium text-white hover:bg-[#203C32] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {markAllMutation.isPending ? (
-              <Loader2 className="size-4 animate-spin" />
+              <SalonLoader variant="inline" message="Updating notifications" />
             ) : (
               <CheckCheck className="size-4" />
             )}
@@ -145,13 +136,9 @@ export function NotificationsSection({
             <Bell className="size-5" />
           </div>
 
-          <p className="mt-4 text-sm text-[#89938C]">
-            Total Notifications
-          </p>
+          <p className="mt-4 text-sm text-[#89938C]">Total Notifications</p>
 
-          <p className="mt-1 text-3xl font-semibold text-[#29483D]">
-            {notifications.length}
-          </p>
+          <p className="mt-1 text-3xl font-semibold text-[#29483D]">{notifications.length}</p>
         </div>
 
         <div className="rounded-2xl border border-[#E9EDE8] bg-white p-5 shadow-sm">
@@ -159,13 +146,9 @@ export function NotificationsSection({
             <BellRing className="size-5" />
           </div>
 
-          <p className="mt-4 text-sm text-[#89938C]">
-            Unread Notifications
-          </p>
+          <p className="mt-4 text-sm text-[#89938C]">Unread Notifications</p>
 
-          <p className="mt-1 text-3xl font-semibold text-[#29483D]">
-            {unreadCount}
-          </p>
+          <p className="mt-1 text-3xl font-semibold text-[#29483D]">{unreadCount}</p>
         </div>
 
         <div className="rounded-2xl border border-[#E9EDE8] bg-white p-5 shadow-sm">
@@ -173,9 +156,7 @@ export function NotificationsSection({
             <Check className="size-5" />
           </div>
 
-          <p className="mt-4 text-sm text-[#89938C]">
-            Read Notifications
-          </p>
+          <p className="mt-4 text-sm text-[#89938C]">Read Notifications</p>
 
           <p className="mt-1 text-3xl font-semibold text-[#29483D]">
             {notifications.length - unreadCount}
@@ -186,9 +167,7 @@ export function NotificationsSection({
       {/* FILTERS */}
       <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-[#29483D]">
-            Notification History
-          </h2>
+          <h2 className="text-lg font-semibold text-[#29483D]">Notification History</h2>
 
           <p className="mt-1 text-xs text-[#89938C]">
             Select a notification to open its related record.
@@ -222,24 +201,19 @@ export function NotificationsSection({
       {/* ERROR */}
       {notificationsQuery.isError && (
         <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          Could not load notifications:{" "}
-          {notificationsQuery.error.message}
+          Could not load notifications: {notificationsQuery.error.message}
         </div>
       )}
 
       {/* LIST */}
       <div className="mt-5 overflow-hidden rounded-2xl border border-[#E9EDE8] bg-white shadow-sm">
         {notificationsQuery.isLoading ? (
-          <div className="flex justify-center py-16">
-            <Loader2 className="size-7 animate-spin text-[#29483D]" />
-          </div>
+          <SalonLoader message="Loading notifications" />
         ) : filteredNotifications.length === 0 ? (
           <div className="px-5 py-16 text-center">
             <Inbox className="mx-auto size-10 text-[#A5B0A8]" />
 
-            <p className="mt-3 font-medium text-[#29483D]">
-              No notifications found
-            </p>
+            <p className="mt-3 font-medium text-[#29483D]">No notifications found</p>
 
             <p className="mt-1 text-sm text-[#89938C]">
               {filter === "unread"
@@ -277,33 +251,21 @@ export function NotificationsSection({
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-semibold text-[#29483D]">
-                        {notification.title}
-                      </p>
+                      <p className="font-semibold text-[#29483D]">{notification.title}</p>
 
-                      {!notification.read && (
-                        <span className="size-2 rounded-full bg-[#29483D]" />
-                      )}
+                      {!notification.read && <span className="size-2 rounded-full bg-[#29483D]" />}
                     </div>
 
-                    <p className="mt-1 text-sm leading-6 text-[#68766D]">
-                      {notification.body}
-                    </p>
+                    <p className="mt-1 text-sm leading-6 text-[#68766D]">{notification.body}</p>
 
                     <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[#89938C]">
                       <span>{timeAgo(notification.createdAt)}</span>
 
-                      <span className="capitalize">
-                        {notification.kind}
-                      </span>
+                      <span className="capitalize">{notification.kind}</span>
 
-                      {notification.bookingId && (
-                        <span>Booking record</span>
-                      )}
+                      {notification.bookingId && <span>Booking record</span>}
 
-                      {notification.customerId && (
-                        <span>Customer record</span>
-                      )}
+                      {notification.customerId && <span>Customer record</span>}
                     </div>
                   </div>
 

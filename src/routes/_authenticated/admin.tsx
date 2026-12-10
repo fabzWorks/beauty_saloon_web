@@ -1,4 +1,3 @@
-
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ServicesSection } from "@/features/admin/components/ServicesSection";
@@ -11,17 +10,12 @@ import { SettingsSection } from "@/features/admin/components/SettingsSection";
 import { NotificationsSection } from "@/features/admin/components/NotificationsSection";
 import { DashboardSection } from "@/features/admin/components/DashboardSection";
 import { BookingsSection } from "@/features/admin/components/BookingsSection";
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
   Wallet,
   CalendarDays,
-  Loader2,
   LogOut,
   LayoutDashboard,
   Scissors,
@@ -37,14 +31,8 @@ import {
 } from "lucide-react";
 
 import { supabase } from "@/infrastructure/supabase/client";
-import {
-  getIsAdmin,
-  listBookings,
-  updateBooking,
-} from "@/features/booking/api/bookings.functions";
-import type {
-  BookingStatus,
-} from "@/features/booking/api/bookings.functions";
+import { getIsAdmin, listBookings, updateBooking } from "@/features/booking/api/bookings.functions";
+import type { BookingStatus } from "@/features/booking/api/bookings.functions";
 import { bookingsToCsv, downloadCsv } from "@/features/admin/model/csv";
 import {
   DEFAULT_TEMPLATES,
@@ -53,6 +41,7 @@ import {
 } from "@/features/admin/model/wa-templates";
 import { NotificationsBell } from "@/features/site/components/NotificationsBell";
 import type { AppNotification } from "@/features/admin/model/notifications";
+import { SalonLoader } from "@/shared/components/SalonLoader";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -67,16 +56,11 @@ export const Route = createFileRoute("/_authenticated/admin")({
   }),
   component: AdminPage,
   errorComponent: ({ error }) => (
-    <div
-      role="alert"
-      className="mx-auto max-w-2xl px-4 py-20 text-center text-sm text-destructive"
-    >
+    <div role="alert" className="mx-auto max-w-2xl px-4 py-20 text-center text-sm text-destructive">
       {error.message}
     </div>
   ),
-  notFoundComponent: () => (
-    <div className="px-4 py-20 text-center">Not found.</div>
-  ),
+  notFoundComponent: () => <div className="px-4 py-20 text-center">Not found.</div>,
 });
 
 type AdminSection =
@@ -130,17 +114,14 @@ function AdminPage() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
 
-  const [selectedBookingId, setSelectedBookingId] =
-    useState<string | null>(null);
+  const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
 
-  const [selectedCustomerId, setSelectedCustomerId] =
-    useState<string | null>(null);
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
 
   const [customerOpenKey, setCustomerOpenKey] = useState(0);
 
   const [showTemplates, setShowTemplates] = useState(false);
-  const [templates, setTemplates] =
-    useState<Record<BookingStatus, string>>(DEFAULT_TEMPLATES);
+  const [templates, setTemplates] = useState<Record<BookingStatus, string>>(DEFAULT_TEMPLATES);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [accountName, setAccountName] = useState("Administrator");
   const [accountEmail, setAccountEmail] = useState("");
@@ -167,7 +148,9 @@ function AdminPage() {
     void supabase.auth.getUser().then(({ data }) => {
       if (active) updateAccount(data.user);
     });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       updateAccount(session?.user ?? null);
     });
 
@@ -217,12 +200,9 @@ function AdminPage() {
 
       if (!q) return true;
 
-      return [
-        b.reference,
-        b.customer_name,
-        b.phone,
-        b.service_name,
-      ].some((v) => String(v).toLowerCase().includes(q));
+      return [b.reference, b.customer_name, b.phone, b.service_name].some((v) =>
+        String(v).toLowerCase().includes(q),
+      );
     });
   }, [bookings, query, filter, from, to]);
 
@@ -282,11 +262,7 @@ function AdminPage() {
   }
 
   if (adminQuery.isLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F7F8F6]">
-        <Loader2 className="size-8 animate-spin text-[#29483D]" />
-      </div>
-    );
+    return <SalonLoader variant="screen" message="Opening your admin dashboard" />;
   }
 
   if (!isAdmin) {
@@ -297,13 +273,11 @@ function AdminPage() {
             <LogOut className="size-7 text-destructive" />
           </div>
 
-          <h1 className="mt-5 text-2xl font-semibold">
-            Admin access required
-          </h1>
+          <h1 className="mt-5 text-2xl font-semibold">Admin access required</h1>
 
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            Your account is signed in but has no admin role yet.
-            Ask the salon owner to grant admin access to this account.
+            Your account is signed in but has no admin role yet. Ask the salon owner to grant admin
+            access to this account.
           </p>
 
           <button
@@ -330,27 +304,16 @@ function AdminPage() {
               className="rounded-lg p-2 hover:bg-white/10 lg:hidden"
               aria-label="Toggle sidebar"
             >
-              {sidebarOpen ? (
-                <X className="size-5" />
-              ) : (
-                <Menu className="size-5" />
-              )}
+              {sidebarOpen ? <X className="size-5" /> : <Menu className="size-5" />}
             </button>
-
             <div className="flex size-10 items-center justify-center rounded-xl bg-[#D7C5A2] text-[#203C32]">
               <Scissors className="size-5" />
             </div>
-
             <div>
-              <h1 className="font-serif text-lg font-semibold tracking-wide">
-                LUSH BEAUTY SALON
-              </h1>
-              <p className="text-[10px] tracking-[0.22em] text-[#D7C5A2]">
-                ADMIN PANEL
-              </p>
+              <h1 className="font-serif text-lg font-semibold tracking-wide">LUSH BEAUTY SALON</h1>
+              <p className="text-[10px] tracking-[0.22em] text-[#D7C5A2]">ADMIN PANEL</p>
             </div>
           </div>
-
           <div className="flex items-center gap-3 md:gap-5">
             <div className="hidden items-center gap-2 sm:flex">
               <div className="flex size-9 items-center justify-center rounded-full bg-white/10">
@@ -358,19 +321,13 @@ function AdminPage() {
               </div>
               <div>
                 <p className="text-sm font-medium">Welcome, {accountName}</p>
-                <p className="text-[11px] text-white/60">
-                  {accountEmail || "Signed-in account"}
-                </p>
+                <p className="text-[11px] text-white/60">{accountEmail || "Signed-in account"}</p>
               </div>
             </div>
-
             <div className="flex items-center gap-2">
               <div className="rounded-full bg-white/10 p-2">
-                <NotificationsBell
-                  onOpenNotification={handleOpenNotification}
-                />
+                <NotificationsBell onOpenNotification={handleOpenNotification} />
               </div>
-
               <button
                 type="button"
                 onClick={handleLogout}
@@ -379,7 +336,6 @@ function AdminPage() {
                 <LogOut className="size-4" />
                 Logout
               </button>
-
               <button
                 type="button"
                 onClick={handleLogout}
@@ -402,61 +358,42 @@ function AdminPage() {
             className="fixed inset-0 z-30 bg-black/40 lg:hidden"
           />
         )}
-
         <aside
-          className={`fixed bottom-0 left-0 top-[72px] z-30 flex w-[260px] flex-col border-r border-[#E8EBE6] bg-white transition-transform duration-200 lg:sticky lg:top-[72px] lg:h-[calc(100vh-72px)] lg:translate-x-0 ${
-            sidebarOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
+          className={`fixed bottom-0 left-0 top-[72px] z-30 flex w-[260px] flex-col border-r border-[#E8EBE6] bg-white transition-transform duration-200 lg:sticky lg:top-[72px] lg:h-[calc(100vh-72px)] lg:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}
         >
           <div className="border-b border-[#EEF0EC] px-6 py-6">
             <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[#9A8B70]">
               Main Menu
             </p>
           </div>
-
           <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-5">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = section === item.id;
-
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => openSection(item.id)}
-                  className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-4 text-left text-sm font-medium transition ${
-                    active
-                      ? "bg-[#E9EFEA] text-[#29483D]"
-                      : "text-[#65716A] hover:bg-[#F5F7F4] hover:text-[#29483D]"
-                  }`}
+                  className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-4 text-left text-sm font-medium transition ${active ? "bg-[#E9EFEA] text-[#29483D]" : "text-[#65716A] hover:bg-[#F5F7F4] hover:text-[#29483D]"}`}
                 >
                   <Icon className="size-[19px]" />
                   <span>{item.label}</span>
-
                   {item.id === "bookings" && counts.pending > 0 && (
                     <span className="ml-auto rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
                       {counts.pending}
                     </span>
                   )}
-
-                  {active && (
-                    <ChevronRight className="ml-auto size-4" />
-                  )}
+                  {active && <ChevronRight className="ml-auto size-4" />}
                 </button>
               );
             })}
           </nav>
-
           <div className="border-t border-[#EEF0EC] p-4">
             <div className="mb-3 rounded-xl bg-[#F5F7F4] p-3">
-              <p className="text-xs font-medium text-[#29483D]">
-                Lush Beauty Salon
-              </p>
-              <p className="mt-1 text-[11px] text-[#87918A]">
-                Management Dashboard
-              </p>
+              <p className="text-xs font-medium text-[#29483D]">Lush Beauty Salon</p>
+              <p className="mt-1 text-[11px] text-[#87918A]">Management Dashboard</p>
             </div>
-
             <button
               type="button"
               onClick={handleLogout}
@@ -536,23 +473,15 @@ function AdminPage() {
           {section === "expenses" && <ExpensesSection />}
 
           {section === "customers" && (
-            <CustomersSection
-              key={customerOpenKey}
-              initialCustomerId={selectedCustomerId}
-            />
+            <CustomersSection key={customerOpenKey} initialCustomerId={selectedCustomerId} />
           )}
 
           {section === "notifications" && (
-            <NotificationsSection
-              onOpenNotification={handleOpenNotification}
-            />
+            <NotificationsSection onOpenNotification={handleOpenNotification} />
           )}
 
           {section === "monthly-analytics" && (
-            <MonthlyAnalyticsSection
-              bookings={bookings}
-              loading={bookingsQuery.isLoading}
-            />
+            <MonthlyAnalyticsSection bookings={bookings} loading={bookingsQuery.isLoading} />
           )}
 
           {section === "settings" && <SettingsSection />}

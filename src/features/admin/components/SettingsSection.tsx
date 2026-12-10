@@ -1,9 +1,7 @@
-
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Save,
-  Loader2,
   Building2,
   Phone,
   MapPin,
@@ -15,6 +13,7 @@ import {
 
 import { supabase } from "@/infrastructure/supabase/client";
 import type { Json } from "@/infrastructure/supabase/types";
+import { SalonLoader } from "@/shared/components/SalonLoader";
 import {
   Dialog,
   DialogContent,
@@ -71,7 +70,7 @@ const DEFAULT_BRANCH_SETTINGS: BranchSettings = {
 };
 
 const inputClass =
-  "w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10";
+  "w-full rounded-xl border border-[#DDE4DD] bg-white px-3 py-2.5 text-sm text-[#26352F] outline-none transition focus:border-[#9A8B70] focus:ring-2 focus:ring-[#9A8B70]/10";
 
 function Field({
   label,
@@ -88,7 +87,7 @@ function Field({
 }) {
   return (
     <label className="block space-y-2">
-      <span className="text-sm font-medium text-foreground">{label}</span>
+      <span className="text-sm font-medium text-[#29483D]">{label}</span>
       <input
         type={type}
         value={value}
@@ -112,14 +111,14 @@ function SectionCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-2xl border border-border bg-card">
-      <div className="flex items-center gap-3 border-b border-border p-5">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+    <section className="overflow-hidden rounded-2xl border border-[#E9EDE8] bg-white shadow-sm">
+      <div className="flex items-center gap-3 border-b border-[#EEF0EC] p-5">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EAF0EB] text-[#29483D]">
           {icon}
         </div>
         <div>
-          <h3 className="font-semibold text-foreground">{title}</h3>
-          <p className="mt-1 text-xs text-muted-foreground">{description}</p>
+          <h3 className="font-semibold text-[#29483D]">{title}</h3>
+          <p className="mt-1 text-xs text-[#89938C]">{description}</p>
         </div>
       </div>
 
@@ -132,12 +131,8 @@ export function SettingsSection() {
   const queryClient = useQueryClient();
 
   const [selectedBranchId, setSelectedBranchId] = useState("");
-  const [globalForm, setGlobalForm] = useState<GlobalSettings>(
-    DEFAULT_GLOBAL_SETTINGS,
-  );
-  const [branchForm, setBranchForm] = useState<BranchSettings>(
-    DEFAULT_BRANCH_SETTINGS,
-  );
+  const [globalForm, setGlobalForm] = useState<GlobalSettings>(DEFAULT_GLOBAL_SETTINGS);
+  const [branchForm, setBranchForm] = useState<BranchSettings>(DEFAULT_BRANCH_SETTINGS);
   const [saveFeedback, setSaveFeedback] = useState<SaveFeedback | null>(null);
 
   // Load all branches
@@ -188,11 +183,7 @@ export function SettingsSection() {
 
   // Load common settings into form
   useEffect(() => {
-    if (
-      settingsData &&
-      typeof settingsData === "object" &&
-      !Array.isArray(settingsData)
-    ) {
+    if (settingsData && typeof settingsData === "object" && !Array.isArray(settingsData)) {
       const settings = settingsData as Partial<GlobalSettings>;
 
       setGlobalForm({
@@ -231,10 +222,7 @@ export function SettingsSection() {
     setGlobalForm((prev) => ({ ...prev, [key]: value }));
   };
 
-  const updateSocial = (
-    key: keyof GlobalSettings["social"],
-    value: string,
-  ) => {
+  const updateSocial = (key: keyof GlobalSettings["social"], value: string) => {
     setSaveFeedback(null);
     setGlobalForm((prev) => ({
       ...prev,
@@ -274,16 +262,14 @@ export function SettingsSection() {
       if (branchError) throw branchError;
 
       // Save common salon information
-      const { error: settingsError } = await supabase
-        .from("salon_settings")
-        .upsert(
-          {
-            id: 1,
-            settings: globalForm as unknown as Json,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "id" },
-        );
+      const { error: settingsError } = await supabase.from("salon_settings").upsert(
+        {
+          id: 1,
+          settings: globalForm as unknown as Json,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "id" },
+      );
 
       if (settingsError) throw settingsError;
     },
@@ -309,46 +295,43 @@ export function SettingsSection() {
     onError: (error) => {
       setSaveFeedback({
         success: false,
-        message: error instanceof Error
-          ? error.message
-          : "The server could not save your settings. Please try again.",
+        message:
+          error instanceof Error
+            ? error.message
+            : "The server could not save your settings. Please try again.",
       });
     },
   });
 
   if (branchesLoading || settingsLoading) {
-    return (
-      <div className="flex min-h-60 items-center justify-center">
-        <Loader2 className="h-7 w-7 animate-spin text-primary" />
-      </div>
-    );
+    return <SalonLoader message="Loading salon settings" />;
   }
 
   if (branchesError || settingsError) {
     return (
       <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive">
-        Could not load settings:{" "}
-        {(branchesError || settingsError as Error)?.message}
+        Could not load settings: {(branchesError || (settingsError as Error))?.message}
       </div>
     );
   }
 
   if (branches.length === 0) {
     return (
-      <div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
+      <div className="rounded-xl border border-[#E9EDE8] bg-white p-6 text-sm text-[#89938C]">
         No branches found. Please add a branch from the Branches section first.
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-[1400px] space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-2xl font-bold text-foreground">
+          <p className="text-sm font-medium text-[#9A8B70]">Administration</p>
+          <h2 className="mt-1 text-3xl font-semibold tracking-tight text-[#29483D]">
             Salon Settings
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-2 text-sm text-[#89938C]">
             Manage common salon information and individual branch settings.
           </p>
         </div>
@@ -357,10 +340,10 @@ export function SettingsSection() {
           type="button"
           onClick={() => saveMutation.mutate()}
           disabled={saveMutation.isPending || !selectedBranchId}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#29483D] px-5 text-sm font-medium text-white transition hover:bg-[#203C32] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {saveMutation.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <SalonLoader variant="inline" message="Saving salon settings" />
           ) : (
             <Save className="h-4 w-4" />
           )}
@@ -368,10 +351,7 @@ export function SettingsSection() {
         </button>
       </div>
 
-      <Dialog
-        open={saveFeedback !== null}
-        onOpenChange={(open) => !open && setSaveFeedback(null)}
-      >
+      <Dialog open={saveFeedback !== null} onOpenChange={(open) => !open && setSaveFeedback(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader className="items-center text-center">
             {saveFeedback?.success ? (
@@ -387,7 +367,7 @@ export function SettingsSection() {
           <button
             type="button"
             onClick={() => setSaveFeedback(null)}
-            className="mt-2 w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
+            className="mt-2 w-full rounded-xl bg-[#29483D] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#203C32]"
           >
             {saveFeedback?.success ? "Done" : "Close"}
           </button>
@@ -395,10 +375,10 @@ export function SettingsSection() {
       </Dialog>
 
       {/* Branch selector */}
-      <section className="rounded-2xl border border-border bg-card p-5">
+      <section className="rounded-2xl border border-[#E9EDE8] bg-white p-5 shadow-sm">
         <div className="mb-3 flex items-center gap-2">
-          <Building2 className="h-5 w-5 text-primary" />
-          <h3 className="font-semibold text-foreground">Select Branch</h3>
+          <Building2 className="h-5 w-5 text-[#29483D]" />
+          <h3 className="font-semibold text-[#29483D]">Select Branch</h3>
         </div>
 
         <div className="relative">
@@ -414,10 +394,10 @@ export function SettingsSection() {
               </option>
             ))}
           </select>
-          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#89938C]" />
         </div>
 
-        <p className="mt-2 text-xs text-muted-foreground">
+        <p className="mt-2 text-xs text-[#89938C]">
           Changes below will apply only to the selected branch.
         </p>
       </section>
@@ -471,9 +451,7 @@ export function SettingsSection() {
         />
         <div className="sm:col-span-2">
           <label className="block space-y-2">
-            <span className="text-sm font-medium text-foreground">
-              Full Address
-            </span>
+            <span className="text-sm font-medium text-[#29483D]">Full Address</span>
             <textarea
               rows={3}
               value={branchForm.address}
@@ -537,10 +515,10 @@ export function SettingsSection() {
           type="button"
           onClick={() => saveMutation.mutate()}
           disabled={saveMutation.isPending || !selectedBranchId}
-          className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
+          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#29483D] px-5 text-sm font-medium text-white transition hover:bg-[#203C32] disabled:opacity-60"
         >
           {saveMutation.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <SalonLoader variant="inline" message="Saving salon settings" />
           ) : (
             <Save className="h-4 w-4" />
           )}

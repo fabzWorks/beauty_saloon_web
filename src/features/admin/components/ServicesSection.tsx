@@ -1,21 +1,10 @@
-
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Plus,
-  Search,
-  Pencil,
-  Trash2,
-  Eye,
-  X,
-  Save,
-  Loader2,
-  Scissors,
-  Power,
-} from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Eye, X, Save, Scissors, Power } from "lucide-react";
 
 import { supabase } from "@/infrastructure/supabase/client";
 import type { Tables } from "@/infrastructure/supabase/types";
+import { SalonLoader } from "@/shared/components/SalonLoader";
 
 type Service = Tables<"services">;
 
@@ -48,7 +37,7 @@ const EMPTY_FORM: ServiceForm = {
 };
 
 const inputClass =
-  "mt-2 min-h-11 w-full rounded-xl border border-[#E4E9E3] bg-[#FAFBF9] px-3 text-sm outline-none focus:border-[#29483D]";
+  "mt-2 min-h-11 w-full rounded-xl border border-[#E9EDE8] bg-[#FAFBF9] px-3 text-sm outline-none focus:border-[#29483D]";
 
 export function ServicesSection() {
   const queryClient = useQueryClient();
@@ -105,10 +94,7 @@ export function ServicesSection() {
       }
 
       if (modal === "edit" && selected) {
-        const { error } = await supabase
-          .from("services")
-          .update(payload)
-          .eq("id", selected.id);
+        const { error } = await supabase.from("services").update(payload).eq("id", selected.id);
 
         if (error) throw error;
       } else {
@@ -146,10 +132,7 @@ export function ServicesSection() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from("services")
-        .delete()
-        .eq("id", id);
+      const { error } = await supabase.from("services").delete().eq("id", id);
 
       if (error) throw error;
     },
@@ -193,13 +176,8 @@ export function ServicesSection() {
       (statusFilter === "active" && service.is_active) ||
       (statusFilter === "inactive" && !service.is_active);
 
-    const matchesSearch = [
-      service.name,
-      service.category,
-      service.price,
-      service.id,
-    ].some((value) =>
-      String(value).toLowerCase().includes(search.toLowerCase()),
+    const matchesSearch = [service.name, service.category, service.price, service.id].some(
+      (value) => String(value).toLowerCase().includes(search.toLowerCase()),
     );
 
     return matchesStatus && matchesSearch;
@@ -242,10 +220,7 @@ export function ServicesSection() {
     setErrorMessage("");
   }
 
-  function updateField<K extends keyof ServiceForm>(
-    key: K,
-    value: ServiceForm[K],
-  ) {
+  function updateField<K extends keyof ServiceForm>(key: K, value: ServiceForm[K]) {
     setForm((old) => ({ ...old, [key]: value }));
   }
 
@@ -260,15 +235,9 @@ export function ServicesSection() {
     <div className="mx-auto max-w-[1400px]">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-[#9A8B70]">
-            Administration
-          </p>
-          <h1 className="mt-1 text-3xl font-semibold text-[#29483D]">
-            Services Management
-          </h1>
-          <p className="mt-2 text-sm text-[#89938C]">
-            Add, update and manage your salon services.
-          </p>
+          <p className="text-sm font-medium text-[#9A8B70]">Administration</p>
+          <h1 className="mt-1 text-3xl font-semibold text-[#29483D]">Services Management</h1>
+          <p className="mt-2 text-sm text-[#89938C]">Add, update and manage your salon services.</p>
         </div>
 
         <button
@@ -288,9 +257,7 @@ export function ServicesSection() {
           className={statCardClass("all")}
         >
           <p className="text-sm text-[#89938C]">Total Services</p>
-          <p className="mt-2 text-3xl font-semibold text-[#29483D]">
-            {services.length}
-          </p>
+          <p className="mt-2 text-3xl font-semibold text-[#29483D]">{services.length}</p>
         </button>
 
         <button
@@ -299,9 +266,7 @@ export function ServicesSection() {
           className={statCardClass("active")}
         >
           <p className="text-sm text-[#89938C]">Active Services</p>
-          <p className="mt-2 text-3xl font-semibold text-emerald-700">
-            {activeCount}
-          </p>
+          <p className="mt-2 text-3xl font-semibold text-emerald-700">{activeCount}</p>
         </button>
 
         <button
@@ -310,13 +275,11 @@ export function ServicesSection() {
           className={statCardClass("inactive")}
         >
           <p className="text-sm text-[#89938C]">Inactive Services</p>
-          <p className="mt-2 text-3xl font-semibold text-amber-700">
-            {inactiveCount}
-          </p>
+          <p className="mt-2 text-3xl font-semibold text-amber-700">{inactiveCount}</p>
         </button>
       </div>
 
-      <div className="mt-6 flex items-center gap-3 rounded-xl border border-[#E4E9E3] bg-white px-4">
+      <div className="mt-6 flex items-center gap-3 rounded-xl border border-[#E9EDE8] bg-white px-4">
         <Search className="size-4 shrink-0 text-[#89938C]" />
         <input
           value={search}
@@ -327,9 +290,7 @@ export function ServicesSection() {
       </div>
 
       {servicesQuery.isLoading ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="size-7 animate-spin text-[#29483D]" />
-        </div>
+        <SalonLoader message="Loading salon services" />
       ) : servicesQuery.isError ? (
         <div className="mt-6 rounded-2xl border border-red-200 bg-white p-8 text-center text-sm text-red-600">
           Could not load services: {servicesQuery.error.message}
@@ -337,9 +298,7 @@ export function ServicesSection() {
       ) : filtered.length === 0 ? (
         <div className="mt-6 rounded-2xl border border-[#E9EDE8] bg-white py-16 text-center">
           <Scissors className="mx-auto size-9 text-[#A5B0A8]" />
-          <p className="mt-3 font-medium text-[#29483D]">
-            No services found
-          </p>
+          <p className="mt-3 font-medium text-[#29483D]">No services found</p>
           <p className="mt-1 text-sm text-[#89938C]">
             Add a new service or change your search or status filter.
           </p>
@@ -362,22 +321,12 @@ export function ServicesSection() {
                 {filtered.map((service) => (
                   <tr key={service.id} className="hover:bg-[#FAFBF9]">
                     <td className="px-5 py-4">
-                      <p className="font-medium text-[#29483D]">
-                        {service.name}
-                      </p>
-                      <p className="mt-1 text-xs text-[#89938C]">
-                        {service.id}
-                      </p>
+                      <p className="font-medium text-[#29483D]">{service.name}</p>
+                      <p className="mt-1 text-xs text-[#89938C]">{service.id}</p>
                     </td>
-                    <td className="px-5 py-4 text-[#68766D]">
-                      {service.category}
-                    </td>
-                    <td className="px-5 py-4 font-medium text-[#29483D]">
-                      {service.price}
-                    </td>
-                    <td className="px-5 py-4 text-[#68766D]">
-                      {service.duration}
-                    </td>
+                    <td className="px-5 py-4 text-[#68766D]">{service.category}</td>
+                    <td className="px-5 py-4 font-medium text-[#29483D]">{service.price}</td>
+                    <td className="px-5 py-4 text-[#68766D]">{service.duration}</td>
                     <td className="px-5 py-4">
                       <span
                         className={`rounded-full px-3 py-1 text-xs font-medium ${
@@ -422,9 +371,7 @@ export function ServicesSection() {
                           disabled={deleteMutation.isPending}
                           onClick={() => {
                             if (
-                              window.confirm(
-                                `Delete "${service.name}"? This cannot be undone.`,
-                              )
+                              window.confirm(`Delete "${service.name}"? This cannot be undone.`)
                             ) {
                               deleteMutation.mutate(service.id);
                             }
@@ -444,9 +391,7 @@ export function ServicesSection() {
       )}
 
       {deleteMutation.isError && (
-        <p className="mt-3 text-sm text-red-600">
-          Delete failed: {deleteMutation.error.message}
-        </p>
+        <p className="mt-3 text-sm text-red-600">Delete failed: {deleteMutation.error.message}</p>
       )}
 
       {toggleMutation.isError && (
@@ -472,9 +417,7 @@ export function ServicesSection() {
                       ? "Edit Service"
                       : "Service Details"}
                 </h2>
-                <p className="mt-1 text-xs text-[#89938C]">
-                  Lush Beauty Salon service information
-                </p>
+                <p className="mt-1 text-xs text-[#89938C]">Lush Beauty Salon service information</p>
               </div>
               <button
                 type="button"
@@ -490,22 +433,16 @@ export function ServicesSection() {
               <div className="space-y-5 p-5 md:p-7">
                 <div>
                   <p className="text-xs text-[#89938C]">Service name</p>
-                  <p className="mt-1 text-lg font-semibold text-[#29483D]">
-                    {selected.name}
-                  </p>
+                  <p className="mt-1 text-lg font-semibold text-[#29483D]">{selected.name}</p>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <p className="text-xs text-[#89938C]">Category</p>
-                    <p className="mt-1 text-sm text-[#29483D]">
-                      {selected.category}
-                    </p>
+                    <p className="mt-1 text-sm text-[#29483D]">{selected.category}</p>
                   </div>
                   <div>
                     <p className="text-xs text-[#89938C]">Price</p>
-                    <p className="mt-1 text-sm font-medium text-[#29483D]">
-                      {selected.price}
-                    </p>
+                    <p className="mt-1 text-sm font-medium text-[#29483D]">{selected.price}</p>
                   </div>
                   <div>
                     <p className="text-xs text-[#89938C]">Amount</p>
@@ -515,9 +452,7 @@ export function ServicesSection() {
                   </div>
                   <div>
                     <p className="text-xs text-[#89938C]">Duration</p>
-                    <p className="mt-1 text-sm text-[#29483D]">
-                      {selected.duration}
-                    </p>
+                    <p className="mt-1 text-sm text-[#29483D]">{selected.duration}</p>
                   </div>
                   <div>
                     <p className="text-xs text-[#89938C]">Image key</p>
@@ -534,9 +469,7 @@ export function ServicesSection() {
                 </div>
                 <div>
                   <p className="text-xs text-[#89938C]">Description</p>
-                  <p className="mt-1 text-sm leading-6 text-[#68766D]">
-                    {selected.summary}
-                  </p>
+                  <p className="mt-1 text-sm leading-6 text-[#68766D]">{selected.summary}</p>
                 </div>
                 <div>
                   <p className="text-xs text-[#89938C]">What's included</p>
@@ -564,121 +497,103 @@ export function ServicesSection() {
                 className="max-h-[75vh] space-y-4 overflow-y-auto p-5 md:p-7"
               >
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="block text-sm font-medium text-[#526158]">
+                  <label className="block text-sm font-medium text-[#68766D]">
                     Service Name *
                     <input
                       required
                       value={form.name}
-                      onChange={(event) =>
-                        updateField("name", event.target.value)
-                      }
+                      onChange={(event) => updateField("name", event.target.value)}
                       className={inputClass}
                       placeholder="e.g. Bridal Makeup"
                     />
                   </label>
 
-                  <label className="block text-sm font-medium text-[#526158]">
+                  <label className="block text-sm font-medium text-[#68766D]">
                     Category Note
                     <input
                       value={form.category_note}
-                      onChange={(event) =>
-                        updateField("category_note", event.target.value)
-                      }
+                      onChange={(event) => updateField("category_note", event.target.value)}
                       className={inputClass}
                       placeholder="Optional note shown under the category"
                     />
                   </label>
 
-                  <label className="block text-sm font-medium text-[#526158]">
+                  <label className="block text-sm font-medium text-[#68766D]">
                     Category *
                     <input
                       required
                       value={form.category}
-                      onChange={(event) =>
-                        updateField("category", event.target.value)
-                      }
+                      onChange={(event) => updateField("category", event.target.value)}
                       className={inputClass}
                       placeholder="e.g. Bridal Services"
                     />
                   </label>
 
-                  <label className="block text-sm font-medium text-[#526158]">
+                  <label className="block text-sm font-medium text-[#68766D]">
                     Display Price *
                     <input
                       required
                       value={form.price}
-                      onChange={(event) =>
-                        updateField("price", event.target.value)
-                      }
+                      onChange={(event) => updateField("price", event.target.value)}
                       className={inputClass}
                       placeholder="e.g. Rs. 15,000"
                     />
                   </label>
 
-                  <label className="block text-sm font-medium text-[#526158]">
+                  <label className="block text-sm font-medium text-[#68766D]">
                     Numeric Amount (PKR) *
                     <input
                       required
                       type="number"
                       min="0"
                       value={form.amount}
-                      onChange={(event) =>
-                        updateField("amount", event.target.value)
-                      }
+                      onChange={(event) => updateField("amount", event.target.value)}
                       className={inputClass}
                       placeholder="15000"
                     />
                   </label>
 
-                  <label className="block text-sm font-medium text-[#526158]">
+                  <label className="block text-sm font-medium text-[#68766D]">
                     Duration *
                     <input
                       required
                       value={form.duration}
-                      onChange={(event) =>
-                        updateField("duration", event.target.value)
-                      }
+                      onChange={(event) => updateField("duration", event.target.value)}
                       className={inputClass}
                       placeholder="e.g. 2–3 hours"
                     />
                   </label>
 
-                  <label className="block text-sm font-medium text-[#526158]">
+                  <label className="block text-sm font-medium text-[#68766D]">
                     Image Key *
                     <input
                       required
                       value={form.image_key}
-                      onChange={(event) =>
-                        updateField("image_key", event.target.value)
-                      }
+                      onChange={(event) => updateField("image_key", event.target.value)}
                       className={inputClass}
                       placeholder="e.g. heroBride"
                     />
                   </label>
                 </div>
 
-                <label className="block text-sm font-medium text-[#526158]">
+                <label className="block text-sm font-medium text-[#68766D]">
                   Description *
                   <textarea
                     required
                     rows={3}
                     value={form.summary}
-                    onChange={(event) =>
-                      updateField("summary", event.target.value)
-                    }
+                    onChange={(event) => updateField("summary", event.target.value)}
                     className={inputClass}
                     placeholder="Describe this salon service..."
                   />
                 </label>
 
-                <label className="block text-sm font-medium text-[#526158]">
+                <label className="block text-sm font-medium text-[#68766D]">
                   What's Included
                   <textarea
                     rows={4}
                     value={form.includes}
-                    onChange={(event) =>
-                      updateField("includes", event.target.value)
-                    }
+                    onChange={(event) => updateField("includes", event.target.value)}
                     className={inputClass}
                     placeholder={"Skin preparation\nHD makeup\nHairstyling"}
                   />
@@ -691,18 +606,14 @@ export function ServicesSection() {
                   <input
                     type="checkbox"
                     checked={form.is_active}
-                    onChange={(event) =>
-                      updateField("is_active", event.target.checked)
-                    }
+                    onChange={(event) => updateField("is_active", event.target.checked)}
                     className="size-4 accent-[#29483D]"
                   />
                   Show this service as active
                 </label>
 
                 {errorMessage && (
-                  <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">
-                    {errorMessage}
-                  </p>
+                  <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{errorMessage}</p>
                 )}
 
                 <div className="flex flex-wrap justify-end gap-2 border-t border-[#EEF0EC] pt-4">
@@ -710,7 +621,7 @@ export function ServicesSection() {
                     type="button"
                     onClick={closeModal}
                     disabled={saveMutation.isPending}
-                    className="min-h-10 rounded-full border border-[#DDE4DD] px-5 text-sm font-medium text-[#526158]"
+                    className="min-h-10 rounded-full border border-[#DDE4DD] px-5 text-sm font-medium text-[#68766D]"
                   >
                     Cancel
                   </button>
@@ -720,7 +631,7 @@ export function ServicesSection() {
                     className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#29483D] px-5 text-sm font-medium text-white disabled:opacity-60"
                   >
                     {saveMutation.isPending ? (
-                      <Loader2 className="size-4 animate-spin" />
+                      <SalonLoader variant="inline" message="Saving service" />
                     ) : (
                       <Save className="size-4" />
                     )}

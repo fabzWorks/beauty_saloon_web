@@ -1,14 +1,36 @@
 import { useEffect, type Dispatch, type SetStateAction } from "react";
-import { CalendarDays, CheckCircle2, Clock, Download, Loader2, MessageCircle, MessageSquareText, RefreshCw, RotateCcw, Save, Search, XCircle } from "lucide-react";
+import {
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  Download,
+  MessageCircle,
+  MessageSquareText,
+  RefreshCw,
+  RotateCcw,
+  Save,
+  Search,
+  XCircle,
+} from "lucide-react";
 import type { BookingRow, BookingStatus } from "@/features/booking/api/bookings.functions";
 import { updateBooking } from "@/features/booking/api/bookings.functions";
 import { pkr } from "@/features/booking/model/payments";
-import { DEFAULT_TEMPLATES, TEMPLATE_TOKENS, renderTemplate } from "@/features/admin/model/wa-templates";
+import {
+  DEFAULT_TEMPLATES,
+  TEMPLATE_TOKENS,
+  renderTemplate,
+} from "@/features/admin/model/wa-templates";
 import { waLink } from "@/features/salon/model/config";
+import { SalonLoader } from "@/shared/components/SalonLoader";
 import type { UseMutationResult } from "@tanstack/react-query";
 
 type BookingUpdateVariables = { id: string; status?: BookingStatus; whatsappSent?: boolean };
-type BookingMutation = UseMutationResult<Awaited<ReturnType<typeof updateBooking>>, Error, BookingUpdateVariables, unknown>;
+type BookingMutation = UseMutationResult<
+  Awaited<ReturnType<typeof updateBooking>>,
+  Error,
+  BookingUpdateVariables,
+  unknown
+>;
 const STATUS_STYLES: Record<BookingStatus, string> = {
   pending: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
   confirmed: "bg-whatsapp/15 text-whatsapp",
@@ -78,9 +100,7 @@ export function BookingsSection({
   useEffect(() => {
     if (!selectedBookingId || loading) return;
 
-    const element = document.getElementById(
-      `booking-${selectedBookingId}`,
-    );
+    const element = document.getElementById(`booking-${selectedBookingId}`);
 
     element?.scrollIntoView({
       behavior: "smooth",
@@ -92,15 +112,9 @@ export function BookingsSection({
     <div className="mx-auto max-w-[1400px]">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-[#9A8B70]">
-            Management
-          </p>
-          <h1 className="mt-1 text-3xl font-semibold text-[#29483D]">
-            Bookings
-          </h1>
-          <p className="mt-2 text-sm text-[#89938C]">
-            Review and manage customer appointments.
-          </p>
+          <p className="text-sm font-medium text-[#9A8B70]">Management</p>
+          <h1 className="mt-1 text-3xl font-semibold text-[#29483D]">Bookings</h1>
+          <p className="mt-2 text-sm text-[#89938C]">Review and manage customer appointments.</p>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -127,39 +141,37 @@ export function BookingsSection({
             onClick={onRefresh}
             className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#29483D] px-4 text-sm font-medium text-white hover:bg-[#203C32]"
           >
-            <RefreshCw
-              className={`size-4 ${fetching ? "animate-spin" : ""}`}
-            />
+            {fetching ? (
+              <SalonLoader variant="inline" message="Refreshing bookings" />
+            ) : (
+              <RefreshCw className="size-4" />
+            )}
             Refresh
           </button>
         </div>
       </div>
 
       <div className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {(["all", "pending", "confirmed", "cancelled"] as const).map(
-          (key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setFilter(key)}
-              className={`rounded-2xl border p-4 text-left transition ${
-                filter === key
-                  ? "border-[#29483D] bg-[#EAF0EB]"
-                  : "border-[#E9EDE8] bg-white hover:bg-[#F5F7F4]"
-              }`}
-            >
-              <p className="text-xs uppercase tracking-wide text-[#89938C]">
-                {key === "all" ? "Total bookings" : `${key} bookings`}
-              </p>
-              <p className="mt-2 text-2xl font-semibold text-[#29483D]">
-                {counts[key]}
-              </p>
-            </button>
-          ),
-        )}
+        {(["all", "pending", "confirmed", "cancelled"] as const).map((key) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setFilter(key)}
+            className={`rounded-2xl border p-4 text-left transition ${
+              filter === key
+                ? "border-[#29483D] bg-[#EAF0EB]"
+                : "border-[#E9EDE8] bg-white hover:bg-[#F5F7F4]"
+            }`}
+          >
+            <p className="text-xs uppercase tracking-wide text-[#89938C]">
+              {key === "all" ? "Total bookings" : `${key} bookings`}
+            </p>
+            <p className="mt-2 text-2xl font-semibold text-[#29483D]">{counts[key]}</p>
+          </button>
+        ))}
       </div>
 
-      <div className="mt-6 flex items-center gap-3 rounded-xl border border-[#E4E9E3] bg-white px-4">
+      <div className="mt-6 flex items-center gap-3 rounded-xl border border-[#E9EDE8] bg-white px-4">
         <Search className="size-4 shrink-0 text-[#89938C]" />
         <input
           value={query}
@@ -177,7 +189,7 @@ export function BookingsSection({
             type="date"
             value={from}
             onChange={(e) => setFrom(e.target.value)}
-            className="min-h-10 rounded-full border border-[#E4E9E3] bg-white px-4"
+            className="min-h-10 rounded-full border border-[#E9EDE8] bg-white px-4"
           />
         </label>
 
@@ -187,7 +199,7 @@ export function BookingsSection({
             type="date"
             value={to}
             onChange={(e) => setTo(e.target.value)}
-            className="min-h-10 rounded-full border border-[#E4E9E3] bg-white px-4"
+            className="min-h-10 rounded-full border border-[#E9EDE8] bg-white px-4"
           />
         </label>
 
@@ -207,36 +219,30 @@ export function BookingsSection({
       </div>
 
       {showTemplates && (
-        <div className="mt-6 rounded-2xl border border-[#E4E9E3] bg-white p-5 md:p-6">
-          <h2 className="text-lg font-semibold text-[#29483D]">
-            WhatsApp Message Templates
-          </h2>
+        <div className="mt-6 rounded-2xl border border-[#E9EDE8] bg-white p-5 md:p-6">
+          <h2 className="text-lg font-semibold text-[#29483D]">WhatsApp Message Templates</h2>
 
           <p className="mt-1 text-xs text-[#89938C]">
             Available tokens: {TEMPLATE_TOKENS.join(" ")}
           </p>
 
           <div className="mt-4 grid gap-4 md:grid-cols-3">
-            {(["pending", "confirmed", "cancelled"] as const).map(
-              (status) => (
-                <label key={status} className="block text-sm">
-                  <span className="capitalize text-[#68766D]">
-                    {status}
-                  </span>
-                  <textarea
-                    value={templates[status]}
-                    onChange={(e) =>
-                      setTemplates((t) => ({
-                        ...t,
-                        [status]: e.target.value,
-                      }))
-                    }
-                    rows={6}
-                    className="mt-2 w-full rounded-xl border border-[#E4E9E3] bg-[#FAFBF9] p-3 text-sm outline-none focus:border-[#29483D]"
-                  />
-                </label>
-              ),
-            )}
+            {(["pending", "confirmed", "cancelled"] as const).map((status) => (
+              <label key={status} className="block text-sm">
+                <span className="capitalize text-[#68766D]">{status}</span>
+                <textarea
+                  value={templates[status]}
+                  onChange={(e) =>
+                    setTemplates((t) => ({
+                      ...t,
+                      [status]: e.target.value,
+                    }))
+                  }
+                  rows={6}
+                  className="mt-2 w-full rounded-xl border border-[#E9EDE8] bg-[#FAFBF9] p-3 text-sm outline-none focus:border-[#29483D]"
+                />
+              </label>
+            ))}
           </div>
 
           <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -264,28 +270,18 @@ export function BookingsSection({
               Reset defaults
             </button>
 
-            {savedAt && (
-              <span className="text-xs text-[#89938C]">
-                Saved at {savedAt}
-              </span>
-            )}
+            {savedAt && <span className="text-xs text-[#89938C]">Saved at {savedAt}</span>}
           </div>
         </div>
       )}
 
       {loading ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="size-7 animate-spin text-[#29483D]" />
-        </div>
+        <SalonLoader message="Loading bookings" />
       ) : bookings.length === 0 ? (
         <div className="mt-7 rounded-2xl border border-[#E9EDE8] bg-white py-16 text-center">
           <CalendarDays className="mx-auto size-9 text-[#A5B0A8]" />
-          <p className="mt-3 font-medium text-[#29483D]">
-            No bookings found
-          </p>
-          <p className="mt-1 text-sm text-[#89938C]">
-            Try changing your search or filters.
-          </p>
+          <p className="mt-3 font-medium text-[#29483D]">No bookings found</p>
+          <p className="mt-1 text-sm text-[#89938C]">Try changing your search or filters.</p>
         </div>
       ) : (
         <div className="mt-7 space-y-4">
@@ -295,13 +291,8 @@ export function BookingsSection({
               booking={booking}
               template={templates[booking.status]}
               selected={booking.id === selectedBookingId}
-              busy={
-                mutation.isPending &&
-                mutation.variables?.id === booking.id
-              }
-              onUpdate={(vars) =>
-                mutation.mutate({ id: booking.id, ...vars })
-              }
+              busy={mutation.isPending && mutation.variables?.id === booking.id}
+              onUpdate={(vars) => mutation.mutate({ id: booking.id, ...vars })}
             />
           ))}
         </div>
@@ -321,31 +312,21 @@ function BookingCard({
   template: string;
   busy: boolean;
   selected: boolean;
-  onUpdate: (vars: {
-    status?: BookingStatus;
-    whatsappSent?: boolean;
-  }) => void;
+  onUpdate: (vars: { status?: BookingStatus; whatsappSent?: boolean }) => void;
 }) {
-  const message = renderTemplate(
-    template || DEFAULT_TEMPLATES[booking.status],
-    booking,
-  );
+  const message = renderTemplate(template || DEFAULT_TEMPLATES[booking.status], booking);
 
   return (
     <article
       id={`booking-${booking.id}`}
       className={`rounded-2xl border bg-white p-5 shadow-sm transition md:p-6 ${
-        selected
-          ? "border-[#29483D] ring-2 ring-[#29483D]/30"
-          : "border-[#E9EDE8]"
+        selected ? "border-[#29483D] ring-2 ring-[#29483D]/30" : "border-[#E9EDE8]"
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-lg font-semibold text-[#29483D]">
-              {booking.customer_name}
-            </h2>
+            <h2 className="text-lg font-semibold text-[#29483D]">{booking.customer_name}</h2>
 
             <span
               className={`rounded-full px-3 py-1 text-xs font-medium ${STATUS_STYLES[booking.status]}`}
@@ -362,22 +343,15 @@ function BookingCard({
           </div>
 
           <p className="mt-1 text-sm text-[#89938C]">
-            Ref{" "}
-            <span className="font-medium text-[#29483D]">
-              {booking.reference}
-            </span>
+            Ref <span className="font-medium text-[#29483D]">{booking.reference}</span>
             {" · "}
             {booking.phone}
           </p>
         </div>
 
         <div className="text-right">
-          <p className="text-sm font-semibold text-[#29483D]">
-            {pkr(booking.amount_due)} paid
-          </p>
-          <p className="text-xs text-[#89938C]">
-            of {pkr(booking.total_amount)} total
-          </p>
+          <p className="text-sm font-semibold text-[#29483D]">{pkr(booking.amount_due)} paid</p>
+          <p className="text-xs text-[#89938C]">of {pkr(booking.total_amount)} total</p>
         </div>
       </div>
 
@@ -392,15 +366,11 @@ function BookingCard({
           <span>{booking.slot || "Flexible"}</span>
         </div>
 
-        <div className="text-[#68766D]">
-          Service: {booking.service_name}
-        </div>
+        <div className="text-[#68766D]">Service: {booking.service_name}</div>
 
         <div className="text-[#68766D]">
           {booking.method_name} · {booking.plan}
-          {booking.transaction_id
-            ? ` · TID ${booking.transaction_id}`
-            : ""}
+          {booking.transaction_id ? ` · TID ${booking.transaction_id}` : ""}
         </div>
       </dl>
 
@@ -433,7 +403,7 @@ function BookingCard({
             type="button"
             disabled={busy}
             onClick={() => onUpdate({ status: "pending" })}
-            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#E4E9E3] px-4 text-sm font-medium hover:bg-[#F5F7F4] disabled:opacity-60"
+            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#E9EDE8] px-4 text-sm font-medium hover:bg-[#F5F7F4] disabled:opacity-60"
           >
             <Clock className="size-4" />
             Mark pending
@@ -454,7 +424,7 @@ function BookingCard({
 
         {busy && (
           <span className="inline-flex items-center gap-2 text-xs text-[#89938C]">
-            <Loader2 className="size-4 animate-spin" />
+            <SalonLoader variant="inline" message="Updating booking" />
             Updating...
           </span>
         )}

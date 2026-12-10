@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -7,7 +6,6 @@ import {
   Trash2,
   X,
   Save,
-  Loader2,
   Wallet,
   TrendingUp,
   TrendingDown,
@@ -19,6 +17,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/infrastructure/supabase/client";
 import { pkr } from "@/features/booking/model/payments";
+import { SalonLoader } from "@/shared/components/SalonLoader";
 
 type Expense = {
   id: string;
@@ -95,10 +94,7 @@ export function ExpensesSection() {
   const branchesQuery = useQuery({
     queryKey: ["expense-branches"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("branches")
-        .select("id, name")
-        .order("name");
+      const { data, error } = await supabase.from("branches").select("id, name").order("name");
 
       if (error) throw error;
       return data as Branch[];
@@ -127,17 +123,15 @@ export function ExpensesSection() {
     return expenses.filter((expense) => {
       if (!expense.expense_date.startsWith(month)) return false;
 
-      if (
-        branchFilter !== "all" &&
-        expense.branch_id !== branchFilter
-      ) {
+      if (branchFilter !== "all" && expense.branch_id !== branchFilter) {
         return false;
       }
 
       if (
         q &&
-        ![expense.title, expense.category, expense.description]
-          .some((value) => String(value).toLowerCase().includes(q))
+        ![expense.title, expense.category, expense.description].some((value) =>
+          String(value).toLowerCase().includes(q),
+        )
       ) {
         return false;
       }
@@ -149,9 +143,7 @@ export function ExpensesSection() {
   const monthlyBookings = useMemo(
     () =>
       bookings.filter(
-        (booking) =>
-          booking.booking_date.startsWith(month) &&
-          booking.status !== "cancelled",
+        (booking) => booking.booking_date.startsWith(month) && booking.status !== "cancelled",
       ),
     [bookings, month],
   );
@@ -208,12 +200,10 @@ export function ExpensesSection() {
       } else {
         const { data: authData } = await supabase.auth.getUser();
 
-        const { error } = await (supabase as any)
-          .from("salon_expenses")
-          .insert({
-            ...payload,
-            created_by: authData.user?.id ?? null,
-          });
+        const { error } = await (supabase as any).from("salon_expenses").insert({
+          ...payload,
+          created_by: authData.user?.id ?? null,
+        });
 
         if (error) throw error;
       }
@@ -226,10 +216,7 @@ export function ExpensesSection() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await (supabase as any)
-        .from("salon_expenses")
-        .delete()
-        .eq("id", id);
+      const { error } = await (supabase as any).from("salon_expenses").delete().eq("id", id);
 
       if (error) throw error;
     },
@@ -267,30 +254,21 @@ export function ExpensesSection() {
     setShowForm(true);
   }
 
-  const selectedMonthName = new Date(`${month}-01T00:00:00`).toLocaleDateString(
-    "en-US",
-    { month: "long", year: "numeric" },
-  );
+  const selectedMonthName = new Date(`${month}-01T00:00:00`).toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+  });
 
-  const loading =
-    expensesQuery.isLoading ||
-    branchesQuery.isLoading ||
-    bookingsQuery.isLoading;
+  const loading = expensesQuery.isLoading || branchesQuery.isLoading || bookingsQuery.isLoading;
 
   if (loading) {
-    return (
-      <div className="flex min-h-80 items-center justify-center">
-        <Loader2 className="size-8 animate-spin text-[#29483D]" />
-      </div>
-    );
+    return <SalonLoader message="Loading salon finances" />;
   }
 
   if (expensesQuery.isError || bookingsQuery.isError || branchesQuery.isError) {
     return (
       <div className="rounded-2xl border border-red-200 bg-white p-8 text-center">
-        <p className="font-semibold text-red-600">
-          Could not load financial data.
-        </p>
+        <p className="font-semibold text-red-600">Could not load financial data.</p>
         <p className="mt-2 text-sm text-gray-500">
           {String(
             expensesQuery.error?.message ||
@@ -318,12 +296,8 @@ export function ExpensesSection() {
     <div className="mx-auto max-w-[1400px] space-y-7">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-[#9A8B70]">
-            Financial Management
-          </p>
-          <h1 className="mt-1 text-3xl font-semibold text-[#29483D]">
-            Expenses & Profit
-          </h1>
+          <p className="text-sm font-medium text-[#9A8B70]">Financial Management</p>
+          <h1 className="mt-1 text-3xl font-semibold text-[#29483D]">Expenses & Profit</h1>
           <p className="mt-2 text-sm text-[#89938C]">
             Track salon income, expenses and business performance.
           </p>
@@ -341,14 +315,12 @@ export function ExpensesSection() {
 
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#E9EDE8] bg-white p-4">
         <CalendarDays className="size-5 text-[#9A8B70]" />
-        <label className="text-sm font-medium text-[#68766D]">
-          Select month
-        </label>
+        <label className="text-sm font-medium text-[#68766D]">Select month</label>
         <input
           type="month"
           value={month}
           onChange={(event) => setMonth(event.target.value)}
-          className="min-h-10 rounded-xl border border-[#E4E9E3] bg-white px-3 text-sm outline-none focus:border-[#29483D]"
+          className="min-h-10 rounded-xl border border-[#E9EDE8] bg-white px-3 text-sm outline-none focus:border-[#29483D]"
         />
 
         <label className="ml-0 flex items-center gap-2 text-sm font-medium text-[#68766D] sm:ml-auto">
@@ -358,7 +330,7 @@ export function ExpensesSection() {
         <select
           value={branchFilter}
           onChange={(event) => setBranchFilter(event.target.value)}
-          className="min-h-10 rounded-xl border border-[#E4E9E3] bg-white px-3 text-sm outline-none focus:border-[#29483D]"
+          className="min-h-10 rounded-xl border border-[#E9EDE8] bg-white px-3 text-sm outline-none focus:border-[#29483D]"
         >
           <option value="all">All branches</option>
           {branches.map((branch) => (
@@ -404,9 +376,7 @@ export function ExpensesSection() {
       <div className="grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
         <section className="rounded-2xl border border-[#E9EDE8] bg-white p-5 shadow-sm md:p-6">
           <div>
-            <h2 className="text-lg font-semibold text-[#29483D]">
-              Financial Overview
-            </h2>
+            <h2 className="text-lg font-semibold text-[#29483D]">Financial Overview</h2>
             <p className="mt-1 text-sm text-[#89938C]">
               Income and expenses for {selectedMonthName}
             </p>
@@ -435,53 +405,33 @@ export function ExpensesSection() {
 
           <div className="mt-7 rounded-xl bg-[#F5F7F4] p-4">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-sm text-[#68766D]">
-                Total booking value
-              </span>
-              <span className="font-semibold text-[#29483D]">
-                {pkr(totalBookingValue)}
-              </span>
+              <span className="text-sm text-[#68766D]">Total booking value</span>
+              <span className="font-semibold text-[#29483D]">{pkr(totalBookingValue)}</span>
             </div>
             <div className="mt-3 flex items-center justify-between gap-3">
-              <span className="text-sm text-[#68766D]">
-                Received payments
-              </span>
-              <span className="font-semibold text-emerald-700">
-                {pkr(revenue)}
-              </span>
+              <span className="text-sm text-[#68766D]">Received payments</span>
+              <span className="font-semibold text-emerald-700">{pkr(revenue)}</span>
             </div>
           </div>
         </section>
 
         <section className="rounded-2xl border border-[#E9EDE8] bg-white p-5 shadow-sm md:p-6">
-          <h2 className="text-lg font-semibold text-[#29483D]">
-            Expense Categories
-          </h2>
-          <p className="mt-1 text-sm text-[#89938C]">
-            Where your money is being spent
-          </p>
+          <h2 className="text-lg font-semibold text-[#29483D]">Expense Categories</h2>
+          <p className="mt-1 text-sm text-[#89938C]">Where your money is being spent</p>
 
           <div className="mt-5 space-y-4">
             {Object.entries(
-              filteredExpenses.reduce<Record<string, number>>(
-                (result, expense) => {
-                  result[expense.category] =
-                    (result[expense.category] || 0) + Number(expense.amount);
-                  return result;
-                },
-                {},
-              ),
+              filteredExpenses.reduce<Record<string, number>>((result, expense) => {
+                result[expense.category] = (result[expense.category] || 0) + Number(expense.amount);
+                return result;
+              }, {}),
             )
               .sort((a, b) => b[1] - a[1])
               .map(([category, amount]) => (
                 <div key={category}>
                   <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">
-                    <span className="font-medium text-[#526158]">
-                      {category}
-                    </span>
-                    <span className="font-semibold text-[#29483D]">
-                      {pkr(amount)}
-                    </span>
+                    <span className="font-medium text-[#68766D]">{category}</span>
+                    <span className="font-semibold text-[#29483D]">{pkr(amount)}</span>
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-[#EEF1ED]">
                     <div
@@ -506,15 +456,11 @@ export function ExpensesSection() {
       <section className="overflow-hidden rounded-2xl border border-[#E9EDE8] bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EEF0EC] p-5 md:p-6">
           <div>
-            <h2 className="text-lg font-semibold text-[#29483D]">
-              Expense History
-            </h2>
-            <p className="mt-1 text-sm text-[#89938C]">
-              Manage recorded salon expenses
-            </p>
+            <h2 className="text-lg font-semibold text-[#29483D]">Expense History</h2>
+            <p className="mt-1 text-sm text-[#89938C]">Manage recorded salon expenses</p>
           </div>
 
-          <div className="flex min-h-10 items-center gap-2 rounded-full border border-[#E4E9E3] px-4">
+          <div className="flex min-h-10 items-center gap-2 rounded-full border border-[#E9EDE8] px-4">
             <Search className="size-4 text-[#89938C]" />
             <input
               value={search}
@@ -528,9 +474,7 @@ export function ExpensesSection() {
         {filteredExpenses.length === 0 ? (
           <div className="px-5 py-16 text-center">
             <Receipt className="mx-auto size-10 text-[#A5B0A8]" />
-            <h3 className="mt-3 font-semibold text-[#29483D]">
-              No expenses found
-            </h3>
+            <h3 className="mt-3 font-semibold text-[#29483D]">No expenses found</h3>
             <p className="mt-1 text-sm text-[#89938C]">
               Add your first expense to start tracking salon costs.
             </p>
@@ -559,34 +503,24 @@ export function ExpensesSection() {
               </thead>
               <tbody className="divide-y divide-[#EEF0EC]">
                 {filteredExpenses.map((expense) => {
-                  const branch = branches.find(
-                    (item) => item.id === expense.branch_id,
-                  );
+                  const branch = branches.find((item) => item.id === expense.branch_id);
 
                   return (
                     <tr key={expense.id} className="hover:bg-[#FAFBF9]">
                       <td className="px-5 py-4">
-                        <p className="font-semibold text-[#29483D]">
-                          {expense.title}
-                        </p>
+                        <p className="font-semibold text-[#29483D]">{expense.title}</p>
                         {expense.description && (
                           <p className="mt-1 max-w-48 truncate text-xs text-[#89938C]">
                             {expense.description}
                           </p>
                         )}
                       </td>
-                      <td className="px-5 py-4 text-[#68766D]">
-                        {expense.category}
-                      </td>
-                      <td className="px-5 py-4 text-[#68766D]">
-                        {expense.expense_date}
-                      </td>
+                      <td className="px-5 py-4 text-[#68766D]">{expense.category}</td>
+                      <td className="px-5 py-4 text-[#68766D]">{expense.expense_date}</td>
                       <td className="px-5 py-4 text-[#68766D]">
                         {branch?.name || "All / Not assigned"}
                       </td>
-                      <td className="px-5 py-4 text-[#68766D]">
-                        {expense.payment_method}
-                      </td>
+                      <td className="px-5 py-4 text-[#68766D]">{expense.payment_method}</td>
                       <td className="px-5 py-4 text-right font-semibold text-[#29483D]">
                         {pkr(Number(expense.amount))}
                       </td>
@@ -596,7 +530,7 @@ export function ExpensesSection() {
                             type="button"
                             onClick={() => openEditForm(expense)}
                             aria-label="Edit expense"
-                            className="rounded-lg border border-[#E4E9E3] p-2 text-[#29483D] hover:bg-[#EAF0EB]"
+                            className="rounded-lg border border-[#E9EDE8] p-2 text-[#29483D] hover:bg-[#EAF0EB]"
                           >
                             <Pencil className="size-4" />
                           </button>
@@ -632,9 +566,7 @@ export function ExpensesSection() {
                 <h2 className="text-xl font-semibold text-[#29483D]">
                   {editingId ? "Edit Expense" : "Add New Expense"}
                 </h2>
-                <p className="mt-1 text-sm text-[#89938C]">
-                  Enter your salon expense details.
-                </p>
+                <p className="mt-1 text-sm text-[#89938C]">Enter your salon expense details.</p>
               </div>
               <button
                 type="button"
@@ -657,9 +589,7 @@ export function ExpensesSection() {
                 <input
                   required
                   value={form.title}
-                  onChange={(event) =>
-                    setForm({ ...form, title: event.target.value })
-                  }
+                  onChange={(event) => setForm({ ...form, title: event.target.value })}
                   placeholder="e.g. Monthly shop rent"
                   className="form-input"
                 />
@@ -669,9 +599,7 @@ export function ExpensesSection() {
                 <FormField label="Category">
                   <select
                     value={form.category}
-                    onChange={(event) =>
-                      setForm({ ...form, category: event.target.value })
-                    }
+                    onChange={(event) => setForm({ ...form, category: event.target.value })}
                     className="form-input"
                   >
                     {CATEGORIES.map((category) => (
@@ -687,9 +615,7 @@ export function ExpensesSection() {
                     min="0.01"
                     step="0.01"
                     value={form.amount}
-                    onChange={(event) =>
-                      setForm({ ...form, amount: event.target.value })
-                    }
+                    onChange={(event) => setForm({ ...form, amount: event.target.value })}
                     placeholder="e.g. 25000"
                     className="form-input"
                   />
@@ -700,9 +626,7 @@ export function ExpensesSection() {
                     required
                     type="date"
                     value={form.expense_date}
-                    onChange={(event) =>
-                      setForm({ ...form, expense_date: event.target.value })
-                    }
+                    onChange={(event) => setForm({ ...form, expense_date: event.target.value })}
                     className="form-input"
                   />
                 </FormField>
@@ -710,9 +634,7 @@ export function ExpensesSection() {
                 <FormField label="Branch">
                   <select
                     value={form.branch_id}
-                    onChange={(event) =>
-                      setForm({ ...form, branch_id: event.target.value })
-                    }
+                    onChange={(event) => setForm({ ...form, branch_id: event.target.value })}
                     className="form-input"
                   >
                     <option value="">All / Not assigned</option>
@@ -727,9 +649,7 @@ export function ExpensesSection() {
                 <FormField label="Payment method">
                   <select
                     value={form.payment_method}
-                    onChange={(event) =>
-                      setForm({ ...form, payment_method: event.target.value })
-                    }
+                    onChange={(event) => setForm({ ...form, payment_method: event.target.value })}
                     className="form-input"
                   >
                     {PAYMENT_METHODS.map((method) => (
@@ -743,9 +663,7 @@ export function ExpensesSection() {
                 <textarea
                   rows={3}
                   value={form.description}
-                  onChange={(event) =>
-                    setForm({ ...form, description: event.target.value })
-                  }
+                  onChange={(event) => setForm({ ...form, description: event.target.value })}
                   placeholder="Additional expense details..."
                   className="form-input resize-none"
                 />
@@ -771,7 +689,7 @@ export function ExpensesSection() {
                   className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#29483D] px-6 text-sm font-medium text-white hover:bg-[#203C32] disabled:opacity-60"
                 >
                   {saveMutation.isPending ? (
-                    <Loader2 className="size-4 animate-spin" />
+                    <SalonLoader variant="inline" message="Saving expense" />
                   ) : (
                     <Save className="size-4" />
                   )}
@@ -793,7 +711,7 @@ export function ExpensesSection() {
         .form-input {
           width: 100%;
           min-height: 44px;
-          border: 1px solid #E4E9E3;
+          border: 1px solid #E9EDE8;
           border-radius: 12px;
           background: white;
           padding: 10px 13px;
@@ -828,16 +746,12 @@ function StatCard({
   return (
     <div className="rounded-2xl border border-[#E9EDE8] bg-white p-5 shadow-sm">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-[#87918A]">{title}</p>
+        <p className="text-sm text-[#89938C]">{title}</p>
         <div className={`flex size-10 items-center justify-center rounded-xl ${color}`}>
           <Icon className="size-5" />
         </div>
       </div>
-      <p
-        className={`mt-4 text-2xl font-bold ${
-          negative ? "text-red-600" : "text-[#29483D]"
-        }`}
-      >
+      <p className={`mt-4 text-2xl font-bold ${negative ? "text-red-600" : "text-[#29483D]"}`}>
         {value}
       </p>
       <p className="mt-1 text-xs text-[#89938C]">{note}</p>
@@ -862,9 +776,7 @@ function FinancialBar({
     <div>
       <div className="mb-2 flex items-center justify-between gap-3">
         <span className="text-sm font-medium text-[#68766D]">{label}</span>
-        <span className="text-sm font-semibold text-[#29483D]">
-          {pkr(amount)}
-        </span>
+        <span className="text-sm font-semibold text-[#29483D]">{pkr(amount)}</span>
       </div>
       <div className="h-3 overflow-hidden rounded-full bg-[#EEF1ED]">
         <div
@@ -876,16 +788,10 @@ function FinancialBar({
   );
 }
 
-function FormField({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
+function FormField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block space-y-2">
-      <span className="text-sm font-medium text-[#526158]">{label}</span>
+      <span className="text-sm font-medium text-[#68766D]">{label}</span>
       {children}
     </label>
   );
