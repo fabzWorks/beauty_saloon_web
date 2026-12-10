@@ -11,14 +11,22 @@ import { SalonLoader } from "@/shared/components/SalonLoader";
 export const Route = createFileRoute("/my-bookings")({
   ssr: false,
   beforeLoad: async () => {
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) {
+    let user = null;
+
+    try {
+      const { data, error } = await supabase.auth.getUser();
+      if (!error) user = data.user;
+    } catch (error) {
+      console.warn("Could not verify customer session", error);
+    }
+
+    if (!user) {
       throw redirect({
         to: "/customer-login",
         search: { mode: "signup" },
       });
     }
-    return { user: data.user };
+    return { user };
   },
   head: () => ({
     meta: [{ title: "My Bookings | Lush Beauty Salon" }, { name: "robots", content: "noindex" }],
