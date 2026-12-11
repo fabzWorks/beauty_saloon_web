@@ -1,6 +1,8 @@
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
+import { readFileSync } from "node:fs";
+import swaggerUi from "swagger-ui-express";
 import { corsOrigins } from "./config/env.js";
 import { createSupabaseClient } from "./infrastructure/supabase.js";
 import { accountRouter } from "./modules/account/routes.js";
@@ -10,6 +12,7 @@ import { publicRouter } from "./modules/public/routes.js";
 import { errorHandler } from "./shared/http.js";
 
 export const app = express();
+const openApiSpec = JSON.parse(readFileSync(new URL("../openapi.json", import.meta.url), "utf8"));
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
 app.use(helmet());
@@ -21,6 +24,8 @@ app.get("/api/health/ready", async (_req, res) => {
   if (error) return res.status(503).json({ status: "not_ready", dependency: "supabase" });
   return res.json({ status: "ready", dependency: "supabase" });
 });
+app.get("/api/docs/openapi.json", (_req, res) => res.json(openApiSpec));
+app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(openApiSpec));
 app.use("/api/public", publicRouter);
 app.use("/api/bookings", bookingsRouter);
 app.use("/api/auth", accountRouter);

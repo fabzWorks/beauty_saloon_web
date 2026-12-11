@@ -32,6 +32,8 @@ The API uses the caller's bearer token for authenticated operations and the publ
 
 - `GET /api/health`
 - `GET /api/health/ready` (checks Supabase connectivity)
+- `GET /api/docs` (interactive Swagger UI)
+- `GET /api/docs/openapi.json` (OpenAPI document)
 - `GET /api/public/services`, `/branches`, `/bridal-packages`, `/salon-events`
 - `GET /api/public/availability?date=YYYY-MM-DD&branchId=...`
 - `POST /api/bookings` (guest or signed-in booking)
@@ -55,3 +57,8 @@ The `salon_expenses` API uses the table schema prepared for the existing expense
 Apply [`sql/booking_safety.sql`](sql/booking_safety.sql) in Supabase before testing the booking endpoints. It adds branch-aware slot uniqueness and RPCs for dynamic availability and server-calculated booking totals. Availability reads `salon_settings.settings.bookingSlots` when that value is a JSON array and otherwise uses the current six booking slots.
 
 `POST /api/bookings` expects `customerName`, `phone`, `serviceId`, `branchId`, `bookingDate` (`YYYY-MM-DD`), `slot`, `plan`, `methodId`, and optional `reference`/`transactionId`. It deliberately ignores browser-supplied prices and labels; the database resolves those from active service/branch rows and generates a reference when omitted. `GET /api/public/availability` returns the valid slots and whether each is available. A pending `onplace` booking releases its slot after 24 hours.
+
+## API clients
+
+- Swagger UI: start the API and open `http://localhost:4000/api/docs`.
+- Postman: import [`postman/Lush_Beauty_Salon_API.postman_collection.json`](postman/Lush_Beauty_Salon_API.postman_collection.json), set `serviceId` and `branchId` from the public list requests, and set `accessToken` for signed-in/admin requests. The booking date is moved forward automatically by the collection pre-request script. Sample create/delete requests are marked and should be used against a development database.

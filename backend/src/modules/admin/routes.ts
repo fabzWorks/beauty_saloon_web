@@ -104,7 +104,10 @@ adminRouter.delete("/expenses/:id", asyncHandler(async (req, res) => {
   res.status(204).end();
 }));
 
-const resources = new Set(["services", "branches", "bridal_packages", "salon_events", "event_branches"]);
+const resources = new Map([
+  ["services", "services"], ["branches", "branches"], ["bridal-packages", "bridal_packages"],
+  ["salon-events", "salon_events"], ["event-branches", "event_branches"],
+]);
 const text = (max = 5000) => z.string().max(max);
 const nullableText = (max = 5000) => text(max).nullable();
 const serviceFields = {
@@ -163,8 +166,9 @@ const resourceSchemas: Record<string, { create: z.ZodType; update: z.ZodType }> 
 };
 const resourceFrom = (req: Request) => {
   const value = req.params.resource;
-  if (typeof value !== "string" || !resources.has(value)) throw new HttpError(404, "Admin resource not found");
-  return value;
+  const resource = typeof value === "string" ? resources.get(value) : undefined;
+  if (!resource) throw new HttpError(404, "Admin resource not found");
+  return resource;
 };
 const idFrom = (req: Request) => {
   const value = req.params.id;

@@ -1,0 +1,114 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Lush Beauty Salon API",
+    "version": "1.0.0",
+    "description": "API for the Lush Beauty Salon website and admin panel. Authenticated routes require a Supabase access token. Booking creation and availability require backend/sql/booking_safety.sql to be applied."
+  },
+  "servers": [{ "url": "http://localhost:4000", "description": "Local API" }],
+  "tags": [
+    { "name": "Health" }, { "name": "Public data" }, { "name": "Bookings" },
+    { "name": "Account" }, { "name": "Admin" }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": { "tags": ["Health"], "summary": "Check API process", "responses": { "200": { "$ref": "#/components/responses/Health" } } }
+    },
+    "/api/health/ready": {
+      "get": { "tags": ["Health"], "summary": "Check Supabase connectivity", "responses": { "200": { "description": "Supabase is reachable" }, "503": { "description": "Supabase is not ready" } } }
+    },
+    "/api/public/services": { "get": { "tags": ["Public data"], "summary": "List active public records", "responses": { "200": { "$ref": "#/components/responses/DataList" }, "502": { "$ref": "#/components/responses/Error" } } } },
+    "/api/public/branches": { "get": { "tags": ["Public data"], "summary": "List active public records", "responses": { "200": { "$ref": "#/components/responses/DataList" }, "502": { "$ref": "#/components/responses/Error" } } } },
+    "/api/public/bridal-packages": { "get": { "tags": ["Public data"], "summary": "List active public records", "responses": { "200": { "$ref": "#/components/responses/DataList" }, "502": { "$ref": "#/components/responses/Error" } } } },
+    "/api/public/salon-events": { "get": { "tags": ["Public data"], "summary": "List active public records", "responses": { "200": { "$ref": "#/components/responses/DataList" }, "502": { "$ref": "#/components/responses/Error" } } } },
+    "/api/public/availability": {
+      "get": {
+        "tags": ["Public data"], "summary": "Get branch slot availability",
+        "parameters": [
+          { "name": "date", "in": "query", "required": true, "schema": { "type": "string", "format": "date", "example": "2026-12-20" } },
+          { "name": "branchId", "in": "query", "required": true, "schema": { "type": "string", "example": "commercial-market-branch-1" } }
+        ],
+        "responses": { "200": { "description": "Slots and their availability", "content": { "application/json": { "example": { "date": "2026-12-20", "branchId": "commercial-market-branch-1", "slots": [{ "time": "10:00 AM", "available": true }, { "time": "11:30 AM", "available": false }] } } } }, "400": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/Error" } }
+      }
+    },
+    "/api/bookings": {
+      "get": { "tags": ["Bookings"], "summary": "List bookings (admin)", "security": [{ "BearerAuth": [] }], "responses": { "200": { "$ref": "#/components/responses/DataList" }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" } }
+    },
+      "post": {
+        "tags": ["Bookings"], "summary": "Create a booking as guest or signed-in customer",
+        "description": "The database resolves active service/branch details and calculates totals. Never send a price as trusted data. A slot conflict returns 409.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateBooking" }, "example": { "customerName": "Ayesha Khan", "phone": "+923001234567", "serviceId": "hair-cut-1734567890000", "branchId": "commercial-market-branch-1", "bookingDate": "2026-12-20", "slot": "10:00 AM", "plan": "onplace", "methodId": "cash" } } } },
+        "responses": { "201": { "description": "Booking created", "content": { "application/json": { "example": { "ok": true, "reference": "LB-8A71BC02D11F", "amount_due": 0, "total_amount": 2500 } } } }, "400": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/Error" }, "409": { "$ref": "#/components/responses/Error" } }
+      }
+    },
+    "/api/bookings/mine": {
+      "get": { "tags": ["Bookings"], "summary": "List the signed-in customer's bookings", "security": [{ "BearerAuth": [] }], "responses": { "200": { "$ref": "#/components/responses/DataList" }, "401": { "$ref": "#/components/responses/Error" } } }
+    },
+    "/api/bookings/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "patch": { "tags": ["Bookings"], "summary": "Update booking status or notes (admin)", "security": [{ "BearerAuth": [] }], "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BookingUpdate" }, "example": { "status": "confirmed", "whatsappSent": true, "notes": "Customer confirmed by phone" } } } }, "responses": { "200": { "$ref": "#/components/responses/Ok" }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" } } },
+      "delete": { "tags": ["Bookings"], "summary": "Delete booking (admin)", "security": [{ "BearerAuth": [] }], "responses": { "204": { "description": "Booking deleted" }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" } } }
+    },
+    "/api/auth/me": {
+      "get": { "tags": ["Account"], "summary": "Get current user and roles", "security": [{ "BearerAuth": [] }], "responses": { "200": { "description": "Authenticated profile", "content": { "application/json": { "example": { "id": "user-uuid", "email": "ayesha@example.com", "name": "Ayesha Khan", "roles": ["user"], "isAdmin": false, "isStaff": false } } } }, "401": { "$ref": "#/components/responses/Error" } } }
+    },
+    "/api/admin/settings": {
+      "get": { "tags": ["Admin"], "summary": "Read salon settings", "security": [{ "BearerAuth": [] }], "responses": { "200": { "$ref": "#/components/responses/Data" }, "403": { "$ref": "#/components/responses/Error" } } },
+      "put": { "tags": ["Admin"], "summary": "Replace salon settings JSON", "security": [{ "BearerAuth": [] }], "requestBody": { "required": true, "content": { "application/json": { "example": { "name": "Lush Beauty Salon", "owner": "Hira Azhar", "bookingSlots": ["10:00 AM", "11:30 AM"] } } } }, "responses": { "200": { "$ref": "#/components/responses/Data" }, "400": { "$ref": "#/components/responses/Error" } } }
+    },
+    "/api/admin/expenses": {
+      "get": { "tags": ["Admin"], "summary": "List salon expenses", "security": [{ "BearerAuth": [] }], "responses": { "200": { "$ref": "#/components/responses/DataList" } } },
+      "post": { "tags": ["Admin"], "summary": "Create salon expense", "security": [{ "BearerAuth": [] }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Expense" }, "example": { "title": "Hair products", "category": "Products", "amount": 12500, "expense_date": "2026-12-10", "branch_id": "commercial-market-branch-1", "payment_method": "Bank Transfer", "description": "Monthly stock" } } } }, "responses": { "201": { "$ref": "#/components/responses/Data" }, "400": { "$ref": "#/components/responses/Error" } } }
+    },
+    "/api/admin/expenses/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "patch": { "tags": ["Admin"], "summary": "Update salon expense", "security": [{ "BearerAuth": [] }], "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ExpenseUpdate" }, "example": { "amount": 13000, "description": "Updated stock amount" } } } }, "responses": { "200": { "$ref": "#/components/responses/Data" }, "404": { "$ref": "#/components/responses/Error" } } },
+      "delete": { "tags": ["Admin"], "summary": "Delete salon expense", "security": [{ "BearerAuth": [] }], "responses": { "204": { "description": "Expense deleted" } } }
+    },
+    "/api/admin/customers": {
+      "get": { "tags": ["Admin"], "summary": "List customers", "security": [{ "BearerAuth": [] }], "responses": { "200": { "$ref": "#/components/responses/DataList" } } },
+      "post": { "tags": ["Admin"], "summary": "Create customer", "security": [{ "BearerAuth": [] }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Customer" }, "example": { "name": "Ayesha Khan", "phone": "+923001234567", "notes": "Prefers morning bookings" } } } }, "responses": { "201": { "$ref": "#/components/responses/Data" } } }
+    },
+    "/api/admin/customers/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "patch": { "tags": ["Admin"], "summary": "Update customer", "security": [{ "BearerAuth": [] }], "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CustomerUpdate" }, "example": { "phone": "+923001234567", "notes": "Updated notes" } } } }, "responses": { "200": { "$ref": "#/components/responses/Data" } } },
+      "delete": { "tags": ["Admin"], "summary": "Delete customer", "security": [{ "BearerAuth": [] }], "responses": { "204": { "description": "Customer deleted" } } }
+    },
+    "/api/admin/notifications": { "get": { "tags": ["Admin"], "summary": "List notifications", "security": [{ "BearerAuth": [] }], "responses": { "200": { "$ref": "#/components/responses/DataList" } } } },
+    "/api/admin/notifications/{id}/read": { "parameters": [{ "$ref": "#/components/parameters/Id" }], "patch": { "tags": ["Admin"], "summary": "Mark notification as read", "security": [{ "BearerAuth": [] }], "responses": { "200": { "$ref": "#/components/responses/Ok" } } } },
+    "/api/admin/notifications/read-all": { "patch": { "tags": ["Admin"], "summary": "Mark all notifications as read", "security": [{ "BearerAuth": [] }], "responses": { "200": { "$ref": "#/components/responses/Ok" } } } },
+    "/api/admin/event-branches": { "delete": { "tags": ["Admin"], "summary": "Remove event branch assignments", "security": [{ "BearerAuth": [] }], "parameters": [{ "name": "eventId", "in": "query", "required": true, "schema": { "type": "string", "format": "uuid" } }], "responses": { "204": { "description": "Assignments removed" } } } },
+    "/api/admin/{resource}": {
+      "parameters": [{ "name": "resource", "in": "path", "required": true, "schema": { "type": "string", "enum": ["services", "branches", "bridal-packages", "salon-events", "event-branches"] } }],
+      "get": { "tags": ["Admin"], "summary": "List an admin resource", "security": [{ "BearerAuth": [] }], "responses": { "200": { "$ref": "#/components/responses/DataList" } } },
+      "post": { "tags": ["Admin"], "summary": "Create a resource (event-branches accepts an array)", "security": [{ "BearerAuth": [] }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": true }, "example": { "id": "eyebrow-threading", "category": "Threading", "name": "Eyebrow Threading", "price": "Rs. 500", "amount": 500, "duration": "15 minutes", "summary": "Eyebrow shaping", "includes": [], "is_active": true, "sort_order": 1 } } } }, "responses": { "201": { "$ref": "#/components/responses/Data" } } }
+    },
+    "/api/admin/{resource}/{id}": {
+      "parameters": [
+        { "name": "resource", "in": "path", "required": true, "schema": { "type": "string", "enum": ["services", "branches", "bridal-packages", "salon-events", "event-branches"] } },
+        { "$ref": "#/components/parameters/Id" }
+      ],
+      "patch": { "tags": ["Admin"], "summary": "Update an admin resource", "security": [{ "BearerAuth": [] }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": true }, "example": { "is_active": false } } } }, "responses": { "200": { "$ref": "#/components/responses/Data" } } },
+      "delete": { "tags": ["Admin"], "summary": "Delete an admin resource", "security": [{ "BearerAuth": [] }], "responses": { "204": { "description": "Resource deleted" } } }
+    }
+  },
+  "components": {
+    "securitySchemes": { "BearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "Supabase access token" } },
+    "parameters": { "Id": { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } },
+    "responses": {
+      "Health": { "description": "API is running", "content": { "application/json": { "example": { "status": "ok" } } } },
+      "Ok": { "description": "Operation succeeded", "content": { "application/json": { "example": { "ok": true } } } },
+      "Data": { "description": "Resource returned", "content": { "application/json": { "example": { "data": { "id": "example-id" } } } } },
+      "DataList": { "description": "List returned", "content": { "application/json": { "example": { "data": [] } } } },
+      "Error": { "description": "Request failed", "content": { "application/json": { "example": { "error": "Invalid request" } } } }
+    },
+    "schemas": {
+      "CreateBooking": { "type": "object", "required": ["customerName", "phone", "serviceId", "branchId", "bookingDate", "slot", "plan", "methodId"], "properties": { "reference": { "type": "string", "example": "LB-12345" }, "customerName": { "type": "string", "example": "Ayesha Khan" }, "phone": { "type": "string", "example": "+923001234567" }, "serviceId": { "type": "string", "example": "hair-cut-1734567890000" }, "branchId": { "type": "string", "example": "commercial-market-branch-1" }, "bookingDate": { "type": "string", "format": "date", "example": "2026-12-20" }, "slot": { "type": "string", "example": "10:00 AM" }, "plan": { "type": "string", "enum": ["advance50", "full", "onplace"] }, "methodId": { "type": "string", "enum": ["easypaisa", "jazzcash", "bank", "cash"] }, "transactionId": { "type": "string", "example": "" } }, "additionalProperties": false },
+      "BookingUpdate": { "type": "object", "properties": { "status": { "type": "string", "enum": ["pending", "confirmed", "cancelled"] }, "whatsappSent": { "type": "boolean" }, "notes": { "type": "string" } }, "additionalProperties": false },
+      "Expense": { "type": "object", "required": ["title", "category", "amount", "expense_date", "branch_id", "payment_method", "description"], "properties": { "title": { "type": "string", "example": "Hair products" }, "category": { "type": "string", "example": "Products" }, "amount": { "type": "number", "exclusiveMinimum": 0, "example": 12500 }, "expense_date": { "type": "string", "format": "date", "example": "2026-12-10" }, "branch_id": { "type": "string", "nullable": true }, "payment_method": { "type": "string", "example": "Bank Transfer" }, "description": { "type": "string", "example": "Monthly stock" } }, "additionalProperties": false },
+      "ExpenseUpdate": { "type": "object", "properties": { "title": { "type": "string" }, "category": { "type": "string" }, "amount": { "type": "number", "exclusiveMinimum": 0 }, "expense_date": { "type": "string", "format": "date" }, "branch_id": { "type": "string", "nullable": true }, "payment_method": { "type": "string" }, "description": { "type": "string" } }, "additionalProperties": false },
+      "Customer": { "type": "object", "required": ["name", "phone"], "properties": { "name": { "type": "string", "example": "Ayesha Khan" }, "phone": { "type": "string", "example": "+923001234567" }, "notes": { "type": "string", "nullable": true } }, "additionalProperties": false },
+      "CustomerUpdate": { "type": "object", "properties": { "name": { "type": "string" }, "phone": { "type": "string" }, "notes": { "type": "string", "nullable": true } }, "additionalProperties": false }
+    }
+  }
+}
