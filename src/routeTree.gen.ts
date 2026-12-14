@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BookingRouteImport } from './routes/booking'
+import { Route as BookingAssistantRouteImport } from './routes/booking-assistant'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CustomerLoginRouteImport } from './routes/customer-login'
 import { Route as DeskRouteImport } from './routes/desk'
@@ -47,6 +48,11 @@ const AuthRoute = AuthRouteImport.update({
 const BookingRoute = BookingRouteImport.update({
   id: '/booking',
   path: '/booking',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BookingAssistantRoute = BookingAssistantRouteImport.update({
+  id: '/booking-assistant',
+  path: '/booking-assistant',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -105,6 +111,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/booking': typeof BookingRoute
+  '/booking-assistant': typeof BookingAssistantRoute
   '/contact': typeof ContactRoute
   '/customer-login': typeof CustomerLoginRoute
   '/desk': typeof DeskRoute
@@ -121,6 +128,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/booking': typeof BookingRoute
+  '/booking-assistant': typeof BookingAssistantRoute
   '/contact': typeof ContactRoute
   '/customer-login': typeof CustomerLoginRoute
   '/desk': typeof DeskRoute
@@ -139,6 +147,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/booking': typeof BookingRoute
+  '/booking-assistant': typeof BookingAssistantRoute
   '/contact': typeof ContactRoute
   '/customer-login': typeof CustomerLoginRoute
   '/desk': typeof DeskRoute
@@ -157,6 +166,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/auth'
     | '/booking'
+    | '/booking-assistant'
     | '/contact'
     | '/customer-login'
     | '/desk'
@@ -173,6 +183,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/auth'
     | '/booking'
+    | '/booking-assistant'
     | '/contact'
     | '/customer-login'
     | '/desk'
@@ -190,6 +201,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/auth'
     | '/booking'
+    | '/booking-assistant'
     | '/contact'
     | '/customer-login'
     | '/desk'
@@ -208,6 +220,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AuthRoute: typeof AuthRoute
   BookingRoute: typeof BookingRoute
+  BookingAssistantRoute: typeof BookingAssistantRoute
   ContactRoute: typeof ContactRoute
   CustomerLoginRoute: typeof CustomerLoginRoute
   DeskRoute: typeof DeskRoute
@@ -254,6 +267,13 @@ declare module '@tanstack/react-router' {
       path: '/booking'
       fullPath: '/booking'
       preLoaderRoute: typeof BookingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/booking-assistant': {
+      id: '/booking-assistant'
+      path: '/booking-assistant'
+      fullPath: '/booking-assistant'
+      preLoaderRoute: typeof BookingAssistantRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -346,6 +366,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AuthRoute: AuthRoute,
   BookingRoute: BookingRoute,
+  BookingAssistantRoute: BookingAssistantRoute,
   ContactRoute: ContactRoute,
   CustomerLoginRoute: CustomerLoginRoute,
   DeskRoute: DeskRoute,

@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -28,6 +28,7 @@ import {
   MessageCircle,
   Navigation,
   Phone,
+  Sparkles,
 } from "lucide-react";
 
 import { SALON, waLink } from "@/features/salon/model/config";
@@ -337,6 +338,10 @@ Please confirm this appointment.`;
           bank transfer or cash — or confirm on WhatsApp.
           Open {SALON.hours}.
         </p>
+
+        <Link to="/booking-assistant" className="mx-auto mt-6 inline-flex items-center gap-2 rounded-full border border-[#D9E3D8] bg-[#F7F9F5] px-5 py-3 text-sm font-medium text-[#29483D] transition hover:border-[#29483D] hover:bg-[#EEF3EC]">
+          <Sparkles className="size-4" /> Book by text with our assistant
+        </Link>
       </div>
 
       <div className="mt-10 grid gap-8 lg:grid-cols-[1.05fr_1fr]">

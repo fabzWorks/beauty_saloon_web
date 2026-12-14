@@ -37,6 +37,7 @@ The API uses the caller's bearer token for authenticated operations and the publ
 - `GET /api/public/services`, `/branches`, `/bridal-packages`, `/salon-events`
 - `GET /api/public/availability?date=YYYY-MM-DD&branchId=...`
 - `POST /api/bookings` (guest or signed-in booking)
+- `POST /api/agent/chat` (text-based booking assistant)
 - `GET /api/bookings/mine` (signed-in customer)
 - `GET /api/bookings`, `PATCH|DELETE /api/bookings/:id` (admin)
 - `GET /api/auth/me` (signed-in user and role summary)
@@ -57,6 +58,8 @@ The `salon_expenses` API uses the table schema prepared for the existing expense
 Apply [`sql/booking_safety.sql`](sql/booking_safety.sql) in Supabase before testing the booking endpoints. It adds branch-aware slot uniqueness and RPCs for dynamic availability and server-calculated booking totals. Availability reads `salon_settings.settings.bookingSlots` when that value is a JSON array and otherwise uses the current six booking slots.
 
 `POST /api/bookings` expects `customerName`, `phone`, `serviceId`, `branchId`, `bookingDate` (`YYYY-MM-DD`), `slot`, `plan`, `methodId`, and optional `reference`/`transactionId`. It deliberately ignores browser-supplied prices and labels; the database resolves those from active service/branch rows and generates a reference when omitted. `GET /api/public/availability` returns the valid slots and whether each is available. A pending `onplace` booking releases its slot after 24 hours.
+
+The text assistant is available on the frontend at `/booking-assistant` and uses `POST /api/agent/chat`. Its conversation state is sent between the browser and API, so no conversation table or additional schema is required. It uses rule-based intent matching and live database data; no paid AI, speech, or telephony service is used.
 
 ## API clients
 

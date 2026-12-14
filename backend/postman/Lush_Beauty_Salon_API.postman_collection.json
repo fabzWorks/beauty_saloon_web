@@ -26,13 +26,47 @@
     {
       "name": "Health and public data",
       "item": [
-        { "name": "API health", "request": { "method": "GET", "url": "{{baseUrl}}/api/health" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('API is running', () => pm.response.to.have.status(200));"] } }] },
-        { "name": "Supabase readiness", "request": { "method": "GET", "url": "{{baseUrl}}/api/health/ready" } },
-        { "name": "List active services", "request": { "method": "GET", "url": "{{baseUrl}}/api/public/services" } },
-        { "name": "List active branches", "request": { "method": "GET", "url": "{{baseUrl}}/api/public/branches" } },
-        { "name": "List bridal packages", "request": { "method": "GET", "url": "{{baseUrl}}/api/public/bridal-packages" } },
-        { "name": "List salon events", "request": { "method": "GET", "url": "{{baseUrl}}/api/public/salon-events" } },
-        { "name": "Check booking availability", "request": { "method": "GET", "url": "{{baseUrl}}/api/public/availability?date={{bookingDate}}&branchId={{branchId}}", "description": "Uses real branch/date bookings. A slot is available only if no active booking holds it." } }
+        {
+          "name": "API health",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/health" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('API is running', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Supabase readiness",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/health/ready" }
+        },
+        {
+          "name": "List active services",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/public/services" }
+        },
+        {
+          "name": "List active branches",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/public/branches" }
+        },
+        {
+          "name": "List bridal packages",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/public/bridal-packages" }
+        },
+        {
+          "name": "List salon events",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/public/salon-events" }
+        },
+        {
+          "name": "Check booking availability",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/public/availability?date={{bookingDate}}&branchId={{branchId}}",
+            "description": "Uses real branch/date bookings. A slot is available only if no active booking holds it."
+          }
+        }
       ]
     },
     {
@@ -43,38 +77,239 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"customerName\": \"Postman Test Customer\",\n  \"phone\": \"+923001234567\",\n  \"serviceId\": \"{{serviceId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"bookingDate\": \"{{bookingDate}}\",\n  \"slot\": \"{{slot}}\",\n  \"plan\": \"onplace\",\n  \"methodId\": \"cash\"\n}", "options": { "raw": { "language": "json" } } },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Postman Test Customer\",\n  \"phone\": \"+923001234567\",\n  \"serviceId\": \"{{serviceId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"bookingDate\": \"{{bookingDate}}\",\n  \"slot\": \"{{slot}}\",\n  \"plan\": \"onplace\",\n  \"methodId\": \"cash\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
             "url": "{{baseUrl}}/api/bookings",
             "description": "Uses a real active service, branch, future date and available slot. The API calculates the amount and creates a reference. Run only against your development Supabase project."
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Booking created', () => pm.response.to.have.status(201));", "const body = pm.response.json();", "if (body.reference) pm.collectionVariables.set('bookingReference', body.reference);"] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Booking created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "if (body.reference) pm.collectionVariables.set('bookingReference', body.reference);"
+                ]
+              }
+            }
+          ]
         },
-        { "name": "Try to book same slot again (expect 409)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"customerName\": \"Second Test Customer\",\n  \"phone\": \"+923001234568\",\n  \"serviceId\": \"{{serviceId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"bookingDate\": \"{{bookingDate}}\",\n  \"slot\": \"{{slot}}\",\n  \"plan\": \"onplace\",\n  \"methodId\": \"cash\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/bookings", "description": "Send after the create-booking request with the same branch, date and slot. Expected result: 409 conflict." } },
-        { "name": "List my bookings", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/bookings/mine" } },
-        { "name": "List all bookings (admin)", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/bookings" } }
+        {
+          "name": "Try to book same slot again (expect 409)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Second Test Customer\",\n  \"phone\": \"+923001234568\",\n  \"serviceId\": \"{{serviceId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"bookingDate\": \"{{bookingDate}}\",\n  \"slot\": \"{{slot}}\",\n  \"plan\": \"onplace\",\n  \"methodId\": \"cash\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/bookings",
+            "description": "Send after the create-booking request with the same branch, date and slot. Expected result: 409 conflict."
+          }
+        },
+        {
+          "name": "List my bookings",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/bookings/mine"
+          }
+        },
+        {
+          "name": "List all bookings (admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/bookings"
+          }
+        }
       ]
     },
     {
       "name": "Account",
       "item": [
-        { "name": "Current user and roles", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/auth/me" } }
+        {
+          "name": "Current user and roles",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Text booking agent",
+      "description": "Send one message per request. The test script saves the returned state into agentState automatically. Change agentMessage before each Send. Use choice values from the previous response when prompted. No paid AI or voice provider is used.",
+      "item": [
+        {
+          "name": "Send a chat message",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}", "disabled": true }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"{{agentMessage}}\",\n  \"state\": {{agentState}}\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/agent/chat",
+            "description": "Start with agentMessage=hello. The response includes choices and state. Set agentMessage to a choice value or customer text and resend. Set accessToken and enable the Authorization header if you want the resulting booking linked to a signed-in customer."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const result = pm.response.json();",
+                  "  pm.collectionVariables.set('agentState', JSON.stringify(result.state || {}));",
+                  "  pm.collectionVariables.set('agentReply', result.reply || '');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
       ]
     },
     {
       "name": "Admin examples",
       "item": [
-        { "name": "Read salon settings", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/admin/settings" } },
-        { "name": "List expenses", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/admin/expenses" } },
-        { "name": "Create expense", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Postman test expense\",\n  \"category\": \"Other\",\n  \"amount\": 100,\n  \"expense_date\": \"{{bookingDate}}\",\n  \"branch_id\": null,\n  \"payment_method\": \"Cash\",\n  \"description\": \"Temporary API verification record\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/admin/expenses", "description": "Creates a real expense record. Use only in development and delete the record after verification." } },
-        { "name": "List customers", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/admin/customers" } },
-        { "name": "Create customer", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Postman Test Customer\",\n  \"phone\": \"+923001234569\",\n  \"notes\": \"Temporary API verification record\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/admin/customers", "description": "Creates a real customer record. Use only in development and delete the record after verification." } },
-        { "name": "List notifications", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/admin/notifications" } },
-        { "name": "Mark all notifications read", "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/admin/notifications/read-all", "description": "Changes read state for notifications visible to the authenticated admin under RLS." } },
-        { "name": "List admin services", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/admin/services" } },
-        { "name": "Create sample service", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"id\": \"{{testServiceId}}\",\n  \"category\": \"Postman tests\",\n  \"category_note\": null,\n  \"name\": \"Postman test service\",\n  \"price\": \"Rs. 100\",\n  \"amount\": 100,\n  \"duration\": \"15 minutes\",\n  \"image_key\": null,\n  \"summary\": \"Temporary service for API verification\",\n  \"includes\": [],\n  \"is_active\": false,\n  \"sort_order\": 9999\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/admin/services", "description": "Creates an inactive test service. Delete it after testing." } },
-        { "name": "Delete sample service", "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/admin/services/{{testServiceId}}", "description": "Deletes the sample service created by the request above." } },
-        { "name": "List admin bridal packages", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/admin/bridal-packages" } },
-        { "name": "List admin events", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/admin/salon-events" } }
+        {
+          "name": "Read salon settings",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/admin/settings"
+          }
+        },
+        {
+          "name": "List expenses",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/admin/expenses"
+          }
+        },
+        {
+          "name": "Create expense",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman test expense\",\n  \"category\": \"Other\",\n  \"amount\": 100,\n  \"expense_date\": \"{{bookingDate}}\",\n  \"branch_id\": null,\n  \"payment_method\": \"Cash\",\n  \"description\": \"Temporary API verification record\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/admin/expenses",
+            "description": "Creates a real expense record. Use only in development and delete the record after verification."
+          }
+        },
+        {
+          "name": "List customers",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/admin/customers"
+          }
+        },
+        {
+          "name": "Create customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Test Customer\",\n  \"phone\": \"+923001234569\",\n  \"notes\": \"Temporary API verification record\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/admin/customers",
+            "description": "Creates a real customer record. Use only in development and delete the record after verification."
+          }
+        },
+        {
+          "name": "List notifications",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/admin/notifications"
+          }
+        },
+        {
+          "name": "Mark all notifications read",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/admin/notifications/read-all",
+            "description": "Changes read state for notifications visible to the authenticated admin under RLS."
+          }
+        },
+        {
+          "name": "List admin services",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/admin/services"
+          }
+        },
+        {
+          "name": "Create sample service",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{testServiceId}}\",\n  \"category\": \"Postman tests\",\n  \"category_note\": null,\n  \"name\": \"Postman test service\",\n  \"price\": \"Rs. 100\",\n  \"amount\": 100,\n  \"duration\": \"15 minutes\",\n  \"image_key\": null,\n  \"summary\": \"Temporary service for API verification\",\n  \"includes\": [],\n  \"is_active\": false,\n  \"sort_order\": 9999\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/admin/services",
+            "description": "Creates an inactive test service. Delete it after testing."
+          }
+        },
+        {
+          "name": "Delete sample service",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/admin/services/{{testServiceId}}",
+            "description": "Deletes the sample service created by the request above."
+          }
+        },
+        {
+          "name": "List admin bridal packages",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/admin/bridal-packages"
+          }
+        },
+        {
+          "name": "List admin events",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/admin/salon-events"
+          }
+        }
       ]
     }
   ],
@@ -86,6 +321,9 @@
     { "key": "bookingDate", "value": "2026-12-20", "type": "string" },
     { "key": "slot", "value": "10:00 AM", "type": "string" },
     { "key": "testServiceId", "value": "postman-test-service", "type": "string" },
-    { "key": "bookingReference", "value": "", "type": "string" }
+    { "key": "bookingReference", "value": "", "type": "string" },
+    { "key": "agentMessage", "value": "hello", "type": "string" },
+    { "key": "agentState", "value": "{}", "type": "string" },
+    { "key": "agentReply", "value": "", "type": "string" }
   ]
 }
