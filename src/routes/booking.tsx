@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 
 import { SALON, waLink } from "@/features/salon/model/config";
+import { useSelectedBranch } from "@/features/salon/model/SelectedBranchProvider";
 import {
   TIME_SLOTS,
   dayStates,
@@ -94,6 +95,7 @@ function makeReference(seed: string) {
 }
 
 function BookingPage() {
+  const { selectedBranchId, selectBranch } = useSelectedBranch();
   const { service: serviceParam } = Route.useSearch();
   const navigate = useNavigate({ from: "/booking" });
   const servicesQuery = useQuery({
@@ -144,10 +146,16 @@ function BookingPage() {
   }, [serviceParam, services]);
 
   useEffect(() => {
+    const sharedBranch = branches.find((branch) => branch.id === selectedBranchId);
+    if (sharedBranch && sharedBranch.name !== branchName) {
+      setBranchName(sharedBranch.name);
+      return;
+    }
     if (!branches.some((branch) => branch.name === branchName)) {
       setBranchName(branches[0]?.name ?? "");
+      if (branches[0]) selectBranch(branches[0].id);
     }
-  }, [branches, branchName]);
+  }, [branches, branchName, selectedBranchId, selectBranch]);
 
   const selectedBranch =
     branches.find((branch) => branch.name === branchName) ??
@@ -561,7 +569,11 @@ Please confirm this appointment.`;
 
               <select
                 value={branchName}
-                onChange={(e) => setBranchName(e.target.value)}
+                onChange={(e) => {
+                  setBranchName(e.target.value);
+                  const branch = branches.find((item) => item.name === e.target.value);
+                  if (branch) selectBranch(branch.id);
+                }}
                 className="mt-1 w-full min-h-11 rounded-xl border border-input bg-background px-4 text-sm outline-none focus:border-primary"
               >
                 {branches.length === 0 && (

@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   XCircle,
   ChevronDown,
+  UserRound,
 } from "lucide-react";
 
 import { supabase } from "@/infrastructure/supabase/client";
@@ -134,6 +135,52 @@ export function SettingsSection() {
   const [globalForm, setGlobalForm] = useState<GlobalSettings>(DEFAULT_GLOBAL_SETTINGS);
   const [branchForm, setBranchForm] = useState<BranchSettings>(DEFAULT_BRANCH_SETTINGS);
   const [saveFeedback, setSaveFeedback] = useState<SaveFeedback | null>(null);
+  const [profileFeedback, setProfileFeedback] = useState<SaveFeedback | null>(null);
+  const [profileForm, setProfileForm] = useState({ name: "", email: "" });
+
+  const profileQuery = useQuery({
+    queryKey: ["admin-account-profile"],
+    queryFn: async () => {
+      const { data, error } = await supabase.auth.getUser();
+      if (error) throw error;
+      return data.user;
+    },
+  });
+
+  useEffect(() => {
+    const user = profileQuery.data;
+    if (!user) return;
+    const name = [user.user_metadata["full_name"], user.user_metadata["name"]].find(
+      (value): value is string => typeof value === "string",
+    );
+    setProfileForm({ name: name ?? "", email: user.email ?? "" });
+  }, [profileQuery.data]);
+
+  const profileMutation = useMutation({
+    mutationFn: async () => {
+      if (!profileForm.name.trim()) throw new Error("Enter your display name.");
+      if (!profileForm.email.trim()) throw new Error("Enter a valid email address.");
+      const user = profileQuery.data;
+      const nextEmail = profileForm.email.trim();
+      const emailChanged = nextEmail !== user?.email;
+      const { error } = await supabase.auth.updateUser({
+        ...(emailChanged ? { email: nextEmail } : {}),
+        data: { ...user?.user_metadata, full_name: profileForm.name.trim() },
+      });
+      if (error) throw error;
+      return emailChanged;
+    },
+    onSuccess: async (emailChanged) => {
+      await queryClient.invalidateQueries({ queryKey: ["admin-account-profile"] });
+      setProfileFeedback({
+        success: true,
+        message: emailChanged
+          ? "Your profile was saved. Check your inbox to confirm the new email address."
+          : "Your account profile was updated successfully.",
+      });
+    },
+    onError: (error) => setProfileFeedback({ success: false, message: error.message }),
+  });
 
   // Load all branches
   const {
@@ -262,10 +309,14 @@ export function SettingsSection() {
       if (branchError) throw branchError;
 
       // Save common salon information
+      const currentSettings =
+        settingsData && typeof settingsData === "object" && !Array.isArray(settingsData)
+          ? (settingsData as Record<string, Json>)
+          : {};
       const { error: settingsError } = await supabase.from("salon_settings").upsert(
         {
           id: 1,
-          settings: globalForm as unknown as Json,
+          settings: { ...currentSettings, ...globalForm } as Json,
           updated_at: new Date().toISOString(),
         },
         { onConflict: "id" },
@@ -283,7 +334,13 @@ export function SettingsSection() {
           queryKey: ["admin-branches"],
         }),
         queryClient.invalidateQueries({
+          queryKey: ["public-branches"],
+        }),
+        queryClient.invalidateQueries({
           queryKey: ["admin-salon-settings"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["public-salon-settings"],
         }),
       ]);
 
@@ -509,6 +566,84 @@ export function SettingsSection() {
           onChange={(v) => updateSocial("tiktok", v)}
         />
       </SectionCard>
+
+      <section className="overflow-hidden rounded-2xl border border-[#E9EDE8] bg-white shadow-sm">
+        <div className="flex items-center gap-3 border-b border-[#EEF0EC] p-5">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EAF0EB] text-[#29483D]">
+            <UserRound className="size-5" />
+          </div>
+          <div>
+            <h3 className="font-semibold text-[#29483D]">Your Account</h3>
+            <p className="mt-1 text-xs text-[#89938C]">
+              Update the name and email for the signed-in admin account.
+            </p>
+          </div>
+        </div>
+        <form
+          className="grid gap-4 p-5 sm:grid-cols-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            profileMutation.mutate();
+          }}
+        >
+          <Field
+            label="Display Name"
+            value={profileForm.name}
+            onChange={(name) => setProfileForm((current) => ({ ...current, name }))}
+          />
+          <Field
+            label="Account Email"
+            type="email"
+            value={profileForm.email}
+            onChange={(email) => setProfileForm((current) => ({ ...current, email }))}
+          />
+          {profileQuery.isError && (
+            <p role="alert" className="text-sm text-red-700 sm:col-span-2">
+              Could not load account: {profileQuery.error.message}
+            </p>
+          )}
+          <div className="flex justify-end sm:col-span-2">
+            <button
+              type="submit"
+              disabled={profileMutation.isPending || profileQuery.isLoading}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#29483D] px-5 text-sm font-medium text-white disabled:opacity-60"
+            >
+              {profileMutation.isPending ? (
+                <SalonLoader variant="inline" message="Updating account" />
+              ) : (
+                <Save className="size-4" />
+              )}
+              {profileMutation.isPending ? "Saving profile…" : "Save Account"}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <Dialog
+        open={profileFeedback !== null}
+        onOpenChange={(open) => !open && setProfileFeedback(null)}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader className="items-center text-center">
+            {profileFeedback?.success ? (
+              <CheckCircle2 className="h-12 w-12 text-green-600" />
+            ) : (
+              <XCircle className="h-12 w-12 text-destructive" />
+            )}
+            <DialogTitle>
+              {profileFeedback?.success ? "Account updated" : "Could not update account"}
+            </DialogTitle>
+            <DialogDescription>{profileFeedback?.message}</DialogDescription>
+          </DialogHeader>
+          <button
+            type="button"
+            onClick={() => setProfileFeedback(null)}
+            className="mt-2 w-full rounded-xl bg-[#29483D] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#203C32]"
+          >
+            Done
+          </button>
+        </DialogContent>
+      </Dialog>
 
       <div className="flex justify-end">
         <button

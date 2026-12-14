@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { SALON, waLink } from "@/features/salon/model/config";
+import { useSelectedBranch } from "@/features/salon/model/SelectedBranchProvider";
 import {
   FALLBACK_PUBLIC_BRANCHES,
   fetchPublicBranches,
@@ -64,6 +65,7 @@ const SERVICES = [
 ];
 
 function ContactPage() {
+  const { selectedBranchId, selectBranch: saveSelectedBranch } = useSelectedBranch();
   const branchesQuery = useQuery({
     queryKey: PUBLIC_BRANCHES_QUERY_KEY,
     queryFn: fetchPublicBranches,
@@ -88,7 +90,7 @@ function ContactPage() {
   );
 
   const selectedBranch =
-    branches.find(
+    branches.find((branch) => branch.id === selectedBranchId) ?? branches.find(
       (branch) => branch.name === selectedBranchName,
     ) ?? branches[0] ?? FALLBACK_PUBLIC_BRANCHES[0]!;
 
@@ -109,12 +111,19 @@ function ContactPage() {
   });
 
   useEffect(() => {
+    const sharedBranch = branches.find((branch) => branch.id === selectedBranchId);
+    if (sharedBranch && sharedBranch.name !== selectedBranchName) {
+      setSelectedBranchName(sharedBranch.name);
+      setForm((current) => ({ ...current, branch: sharedBranch.name }));
+      return;
+    }
     if (!branches.some((branch) => branch.name === selectedBranchName)) {
       const nextBranch = branches[0]?.name ?? "";
       setSelectedBranchName(nextBranch);
       setForm((current) => ({ ...current, branch: nextBranch }));
+      if (branches[0]) saveSelectedBranch(branches[0].id);
     }
-  }, [branches, selectedBranchName]);
+  }, [branches, selectedBranchId, selectedBranchName, saveSelectedBranch]);
 
   useEffect(() => {
     if (services.length > 0 && !services.includes(form.service)) {
@@ -127,6 +136,8 @@ function ContactPage() {
 
   function selectBranch(branchName: string) {
     setSelectedBranchName(branchName);
+    const branch = branches.find((item) => item.name === branchName);
+    if (branch) saveSelectedBranch(branch.id);
     setForm((previous) => ({
       ...previous,
       branch: branchName,

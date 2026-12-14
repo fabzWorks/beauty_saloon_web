@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import {
   AlertCircle,
   CalendarCheck,
@@ -11,6 +12,8 @@ import type { BookingRow, BookingStatus } from "@/features/booking/api/bookings.
 import { AppointmentCalendar } from "@/features/admin/components/AppointmentCalendar";
 import { DashboardInsights } from "@/features/admin/components/DashboardInsights";
 import { SalonLoader } from "@/shared/components/SalonLoader";
+import { supabase } from "@/infrastructure/supabase/client";
+import type { Json } from "@/infrastructure/supabase/types";
 
 const STATUS_STYLES: Record<BookingStatus, string> = {
   pending: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
@@ -40,6 +43,50 @@ export function DashboardSection({
   onOpenBookings: () => void;
   onFilter: (status: "all" | BookingStatus) => void;
 }) {
+  const customersQuery = useQuery({
+    queryKey: ["admin-dashboard-customer-count"],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("customers")
+        .select("id", { count: "exact", head: true });
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+  const servicesQuery = useQuery({
+    queryKey: ["admin-dashboard-service-count"],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("services")
+        .select("id", { count: "exact", head: true })
+        .eq("is_active", true);
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+  const staffQuery = useQuery({
+    queryKey: ["admin-dashboard-staff-count"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("salon_settings")
+        .select("settings")
+        .eq("id", 1)
+        .maybeSingle();
+      if (error) throw error;
+      const value = data?.settings;
+      if (!value || typeof value !== "object" || Array.isArray(value)) return 0;
+      const staff = (value as Record<string, Json>)["staff"];
+      return Array.isArray(staff)
+        ? staff.filter(
+            (member) =>
+              typeof member === "object" &&
+              member !== null &&
+              !Array.isArray(member) &&
+              member["active"] === true,
+          ).length
+        : 0;
+    },
+  });
   const stats = [
     {
       label: "Total Bookings",
@@ -124,6 +171,49 @@ export function DashboardSection({
           );
         })}
       </div>
+
+      <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        {[
+          {
+            label: "Customers",
+            value: customersQuery.data,
+            loading: customersQuery.isLoading,
+            detail: "Customer records",
+          },
+          {
+            label: "Active Services",
+            value: servicesQuery.data,
+            loading: servicesQuery.isLoading,
+            detail: "Shown on the website",
+          },
+          {
+            label: "Active Staff",
+            value: staffQuery.data,
+            loading: staffQuery.isLoading,
+            detail: "Salon team directory",
+          },
+        ].map((item) => (
+          <div
+            key={item.label}
+            className="rounded-2xl border border-[#E9EDE8] bg-white p-5 shadow-sm"
+          >
+            <p className="text-sm text-[#89938C]">{item.label}</p>
+            <p className="mt-2 text-3xl font-semibold text-[#29483D]">
+              {item.loading ? "—" : (item.value ?? "—")}
+            </p>
+            <p className="mt-1 text-xs text-[#89938C]">{item.detail}</p>
+          </div>
+        ))}
+      </div>
+      {(customersQuery.isError || servicesQuery.isError || staffQuery.isError) && (
+        <p
+          role="alert"
+          className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
+        >
+          Some salon summary totals could not be loaded. Refresh the dashboard or check your
+          connection.
+        </p>
+      )}
 
       <DashboardInsights
         bookings={bookings}

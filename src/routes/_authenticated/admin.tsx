@@ -7,6 +7,7 @@ import { BranchesSection } from "@/features/admin/components/BranchesSection";
 import { CustomersSection } from "@/features/admin/components/CustomersSection";
 import { BridalPackagesSection } from "@/features/admin/components/BridalPackagesSection";
 import { SettingsSection } from "@/features/admin/components/SettingsSection";
+import { StaffSection } from "@/features/admin/components/StaffSection";
 import { NotificationsSection } from "@/features/admin/components/NotificationsSection";
 import { DashboardSection } from "@/features/admin/components/DashboardSection";
 import { BookingsSection } from "@/features/admin/components/BookingsSection";
@@ -22,6 +23,7 @@ import {
   Gem,
   MapPin,
   Users,
+  UserRoundCheck,
   Settings,
   Menu,
   X,
@@ -71,6 +73,7 @@ type AdminSection =
   | "bridal-events"
   | "branches"
   | "customers"
+  | "staff"
   | "expenses"
   | "monthly-analytics"
   | "settings"
@@ -96,6 +99,7 @@ const NAV_ITEMS: {
   { id: "monthly-analytics", label: "Monthly Analytics", icon: TrendingUp },
   { id: "branches", label: "Branches", icon: MapPin },
   { id: "customers", label: "Customers", icon: Users },
+  { id: "staff", label: "Staff", icon: UserRoundCheck },
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
@@ -477,6 +481,8 @@ function AdminPage() {
           {section === "customers" && (
             <CustomersSection key={customerOpenKey} initialCustomerId={selectedCustomerId} />
           )}
+
+          {section === "staff" && <StaffSection />}
 
           {section === "notifications" && (
             <NotificationsSection onOpenNotification={handleOpenNotification} />

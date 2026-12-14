@@ -1,7 +1,7 @@
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, Clock3, LogOut, MapPin, RefreshCw } from "lucide-react";
+import { CalendarDays, Clock3, LogOut, MapPin, RefreshCw, Sparkles } from "lucide-react";
 import { listCustomerBookings } from "@/features/booking/api/bookings.functions";
 import type { BookingStatus } from "@/features/booking/api/bookings.functions";
 import { pkr } from "@/features/booking/model/payments";
@@ -120,12 +120,20 @@ function MyBookingsPage() {
             Choose a service and reserve a time at your preferred branch.
           </p>
         </div>
-        <Link
-          to="/booking"
-          className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-        >
-          Book an appointment
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to="/booking-assistant"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-primary/20 bg-background px-5 text-sm font-medium text-primary hover:bg-primary/5"
+          >
+            <Sparkles className="size-4" aria-hidden /> Chat to book
+          </Link>
+          <Link
+            to="/booking"
+            className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            Book an appointment
+          </Link>
+        </div>
       </div>
 
       {bookingsQuery.isLoading ? (

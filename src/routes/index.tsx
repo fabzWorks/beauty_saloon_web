@@ -51,6 +51,7 @@ import { Reveal } from "@/features/site/components/Reveal";
 import { TeamSection } from "@/features/site/components/TeamSection";
 import { PanoViewer } from "@/features/site/components/PanoViewer";
 import { SalonLoader } from "@/shared/components/SalonLoader";
+import { useSelectedBranch } from "@/features/salon/model/SelectedBranchProvider";
 
 const fallbackServices = [
   {
@@ -153,6 +154,7 @@ const trust = [
 const formatPrice = (price: number) => `Rs. ${Number(price).toLocaleString("en-PK")}`;
 
 function Home() {
+  const { selectedBranchId, selectBranch } = useSelectedBranch();
   const [lightbox, setLightbox] = useState<number | null>(null);
   const [selectedBranchName, setSelectedBranchName] = useState<string>(
     SALON.branches[0]?.name ?? "",
@@ -193,7 +195,18 @@ function Home() {
     : (branchesQuery.data ?? FALLBACK_PUBLIC_BRANCHES);
 
   const selectedBranch =
-    branches.find((branch) => branch.name === selectedBranchName) ?? branches[0];
+    branches.find((branch) => branch.id === selectedBranchId) ??
+    branches.find((branch) => branch.name === selectedBranchName) ??
+    branches[0];
+
+  useEffect(() => {
+    const sharedBranch = branches.find((item) => item.id === selectedBranchId);
+    const branch =
+      sharedBranch ?? branches.find((item) => item.name === selectedBranchName) ?? branches[0];
+    if (!branch) return;
+    setSelectedBranchName(branch.name);
+    if (branch.id !== selectedBranchId) selectBranch(branch.id);
+  }, [branches, selectedBranchId, selectedBranchName, selectBranch]);
 
   const selectedBranchIndex = selectedBranch
     ? Math.max(
@@ -208,6 +221,7 @@ function Home() {
     const nextIndex = (selectedBranchIndex + direction + branches.length) % branches.length;
 
     setSelectedBranchName(branches[nextIndex]!.name);
+    selectBranch(branches[nextIndex]!.id);
   };
 
   const publicServices = servicesQuery.isError
@@ -1043,7 +1057,10 @@ function Home() {
                       <button
                         key={branch.id}
                         type="button"
-                        onClick={() => setSelectedBranchName(branch.name)}
+                        onClick={() => {
+                          setSelectedBranchName(branch.name);
+                          selectBranch(branch.id);
+                        }}
                         aria-label={`Show ${branch.name}`}
                         aria-current={selectedBranchIndex === index ? "true" : undefined}
                         className={`h-2.5 rounded-full transition-all duration-300 ${
@@ -1060,7 +1077,10 @@ function Home() {
                       <button
                         key={branch.id}
                         type="button"
-                        onClick={() => setSelectedBranchName(branch.name)}
+                        onClick={() => {
+                          setSelectedBranchName(branch.name);
+                          selectBranch(branch.id);
+                        }}
                         className={`rounded-full border px-4 py-2 text-xs font-medium transition-all ${
                           selectedBranch.id === branch.id
                             ? "border-primary bg-accent text-primary"

@@ -15,6 +15,9 @@ import { reportLovableError } from "@/shared/lib/errors/lovable-error-reporting"
 import { Header } from "@/features/site/components/Header";
 import { Footer } from "@/features/site/components/Footer";
 import { StickyCTA } from "@/features/site/components/StickyCTA";
+import { BookingAssistantProvider } from "@/features/agent/BookingAssistantProvider";
+import { BookingAssistantWidget } from "@/features/agent/BookingAssistantWidget";
+import { SelectedBranchProvider } from "@/features/salon/model/SelectedBranchProvider";
 
 function NotFoundComponent() {
   return (
@@ -144,15 +147,20 @@ function RootComponent() {
   const isAdminRoute = pathname.startsWith("/admin");
 
   return (
-    <QueryClientProvider client={queryClient}>
-      {!isAdminRoute && <Header />}
+    <BookingAssistantProvider>
+      <QueryClientProvider client={queryClient}>
+        <SelectedBranchProvider>
+          {!isAdminRoute && <Header />}
 
-      <main>
-        <Outlet />
-      </main>
+          <main>
+            <Outlet />
+          </main>
 
-      {!isAdminRoute && <Footer />}
-      {!isAdminRoute && <StickyCTA />}
-    </QueryClientProvider>
+          {!isAdminRoute && <Footer />}
+          {!isAdminRoute && <StickyCTA />}
+          <BookingAssistantWidget />
+        </SelectedBranchProvider>
+      </QueryClientProvider>
+    </BookingAssistantProvider>
   );
 }

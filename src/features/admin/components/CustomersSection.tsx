@@ -7,6 +7,10 @@ import type { Tables } from "@/infrastructure/supabase/types";
 import { SalonLoader } from "@/shared/components/SalonLoader";
 
 type Customer = Tables<"customers">;
+type CustomerBooking = Pick<
+  Tables<"bookings">,
+  "phone" | "reference" | "service_name" | "booking_date" | "status"
+>;
 
 type CustomerForm = {
   name: string;
@@ -46,6 +50,17 @@ export function CustomersSection({ initialCustomerId }: CustomersSectionProps) {
 
       if (error) throw error;
       return data as Customer[];
+    },
+  });
+  const bookingHistoryQuery = useQuery({
+    queryKey: ["admin-customer-booking-history"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("bookings")
+        .select("phone, reference, service_name, booking_date, status")
+        .order("booking_date", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as CustomerBooking[];
     },
   });
 
@@ -115,6 +130,15 @@ export function CustomersSection({ initialCustomerId }: CustomersSectionProps) {
   });
 
   const customers = customersQuery.data ?? [];
+  const bookingCount = (phone: string) =>
+    (bookingHistoryQuery.data ?? []).filter(
+      (booking) => booking.phone.replace(/\D/g, "") === phone.replace(/\D/g, ""),
+    ).length;
+  const selectedCustomerBookings = selectedCustomer
+    ? (bookingHistoryQuery.data ?? []).filter(
+        (booking) => booking.phone.replace(/\D/g, "") === selectedCustomer.phone.replace(/\D/g, ""),
+      )
+    : [];
 
   const filteredCustomers = customers.filter((customer) => {
     const value = search.trim().toLowerCase();
@@ -287,6 +311,7 @@ export function CustomersSection({ initialCustomerId }: CustomersSectionProps) {
                     <th className="px-7 py-4 font-medium">Customer</th>
                     <th className="px-7 py-4 font-medium">Phone</th>
                     <th className="px-7 py-4 font-medium">Notes</th>
+                    <th className="px-7 py-4 font-medium">Bookings</th>
                     <th className="px-7 py-4 text-right font-medium">Actions</th>
                   </tr>
                 </thead>
@@ -302,6 +327,9 @@ export function CustomersSection({ initialCustomerId }: CustomersSectionProps) {
 
                       <td className="max-w-[260px] truncate px-7 py-4 text-[#89938C]">
                         {customer.notes || "—"}
+                      </td>
+                      <td className="px-7 py-4 text-[#68766D]">
+                        {bookingHistoryQuery.isLoading ? "—" : bookingCount(customer.phone)}
                       </td>
 
                       <td className="px-7 py-4">
@@ -339,6 +367,11 @@ export function CustomersSection({ initialCustomerId }: CustomersSectionProps) {
                       <p className="font-semibold text-[#29483D]">{customer.name}</p>
 
                       <p className="mt-1 text-sm text-[#89938C]">{customer.phone}</p>
+                      <p className="mt-1 text-xs text-[#89938C]">
+                        {bookingHistoryQuery.isLoading
+                          ? "Loading bookings…"
+                          : `${bookingCount(customer.phone)} bookings`}
+                      </p>
                     </div>
 
                     <div className="flex gap-1">
@@ -423,6 +456,37 @@ export function CustomersSection({ initialCustomerId }: CustomersSectionProps) {
                   <p className="mt-1 whitespace-pre-wrap text-sm text-[#68766D]">
                     {selectedCustomer.notes || "No notes available."}
                   </p>
+                </div>
+
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-wide text-[#9A8B70]">
+                    Booking History
+                  </p>
+                  {bookingHistoryQuery.isLoading ? (
+                    <p className="mt-2 text-sm text-[#89938C]">Loading booking history…</p>
+                  ) : bookingHistoryQuery.isError ? (
+                    <p className="mt-2 text-sm text-red-700">Could not load booking history.</p>
+                  ) : selectedCustomerBookings.length === 0 ? (
+                    <p className="mt-2 text-sm text-[#89938C]">
+                      No bookings linked to this phone number.
+                    </p>
+                  ) : (
+                    <ul className="mt-2 max-h-48 space-y-2 overflow-y-auto">
+                      {selectedCustomerBookings.slice(0, 10).map((booking) => (
+                        <li key={booking.reference} className="rounded-lg bg-[#F7F9F6] p-3 text-sm">
+                          <div className="flex justify-between gap-3">
+                            <span className="font-medium text-[#29483D]">
+                              {booking.service_name}
+                            </span>
+                            <span className="capitalize text-[#68766D]">{booking.status}</span>
+                          </div>
+                          <p className="mt-1 text-xs text-[#89938C]">
+                            {booking.booking_date} · {booking.reference}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
 
                 <button
