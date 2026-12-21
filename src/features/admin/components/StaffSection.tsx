@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Save, UserRound, UserRoundX } from "lucide-react";
-import { supabase } from "@/infrastructure/supabase/client";
+import { apiRequest } from "@/infrastructure/api/client";
 import type { Json } from "@/infrastructure/supabase/types";
 import { SalonLoader } from "@/shared/components/SalonLoader";
 
@@ -48,12 +48,7 @@ export function StaffSection() {
   const settingsQuery = useQuery({
     queryKey: ["admin-salon-settings"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("salon_settings")
-        .select("settings")
-        .eq("id", 1)
-        .maybeSingle();
-      if (error) throw error;
+      const {data} = await apiRequest<{data: {settings: Json} | null}>('/api/admin/settings');
       return data?.settings;
     },
   });
@@ -70,12 +65,7 @@ export function StaffSection() {
         branch: form.branch.trim(),
       };
       if (!member.name || !member.title) throw new Error("Enter a staff name and job title.");
-      const { data, error } = await supabase
-        .from("salon_settings")
-        .select("settings")
-        .eq("id", 1)
-        .maybeSingle();
-      if (error) throw error;
+      const {data} = await apiRequest<{data: {settings: Json} | null}>('/api/admin/settings');
       const current =
         data?.settings && typeof data.settings === "object" && !Array.isArray(data.settings)
           ? (data.settings as Record<string, Json>)
@@ -84,13 +74,7 @@ export function StaffSection() {
       const nextStaff = editingId
         ? currentStaff.map((item) => (item.id === editingId ? member : item))
         : [member, ...currentStaff];
-      const { error: saveError } = await supabase
-        .from("salon_settings")
-        .upsert(
-          { id: 1, settings: { ...current, staff: nextStaff } as Json },
-          { onConflict: "id" },
-        );
-      if (saveError) throw saveError;
+      await apiRequest('/api/admin/settings', {method: 'PUT', body: JSON.stringify({...current, staff: nextStaff})});
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["admin-salon-settings"] });
@@ -104,29 +88,12 @@ export function StaffSection() {
 
   const removeMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { data, error } = await supabase
-        .from("salon_settings")
-        .select("settings")
-        .eq("id", 1)
-        .maybeSingle();
-      if (error) throw error;
+      const {data} = await apiRequest<{data: {settings: Json} | null}>('/api/admin/settings');
       const current =
         data?.settings && typeof data.settings === "object" && !Array.isArray(data.settings)
           ? (data.settings as Record<string, Json>)
           : {};
-      const { error: saveError } = await supabase
-        .from("salon_settings")
-        .upsert(
-          {
-            id: 1,
-            settings: {
-              ...current,
-              staff: parseStaff(data?.settings).filter((item) => item.id !== id),
-            } as Json,
-          },
-          { onConflict: "id" },
-        );
-      if (saveError) throw saveError;
+      await apiRequest('/api/admin/settings', {method: 'PUT', body: JSON.stringify({...current, staff: parseStaff(data?.settings).filter((item) => item.id !== id)})});
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-salon-settings"] }),
     onError: (error) => setErrorMessage(error.message),

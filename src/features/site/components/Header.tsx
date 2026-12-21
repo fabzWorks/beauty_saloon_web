@@ -1,8 +1,11 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
 import { Menu, X, MessageCircle } from "lucide-react";
 import logo from "@/assets/logo.png";
-import { waLink } from "@/features/salon/model/config";
+import { SALON, waLink } from "@/features/salon/model/config";
+import { getPublicSalonSettings } from "@/features/salon/api/public-settings.functions";
 import { ThemeToggle } from "@/features/site/components/ThemeToggle";
 
 const NAV = [
@@ -17,12 +20,30 @@ const NAV = [
 
 export function Header() {
   const [open, setOpen] = useState(false);
+  const fetchSettings = useServerFn(getPublicSalonSettings);
+  const { data: salonSettings } = useQuery({
+    queryKey: ["public-salon-settings"],
+    queryFn: () => fetchSettings({}),
+    staleTime: 60_000,
+  });
+  const salonName = salonSettings?.name ?? SALON.name;
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur">
       <div className="mx-auto flex items-center justify-between page-shell py-3">
-        <Link to="/" className="flex items-center" onClick={() => setOpen(false)}>
-          <img src={logo} alt="Lush Beauty Salon by Hira Azhar logo" width={180} height={90} className="h-11 w-auto" />
+        <Link to="/" className="flex items-center gap-2" onClick={() => setOpen(false)}>
+          <img
+            src={logo}
+            alt={`${salonName} logo`}
+            width={180}
+            height={90}
+            className="h-11 w-auto"
+          />
+          {salonName !== SALON.name && (
+            <span className="hidden max-w-40 truncate text-sm font-medium text-foreground sm:inline">
+              {salonName}
+            </span>
+          )}
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex">
@@ -45,7 +66,10 @@ export function Header() {
               />
             </Link>
           ))}
-          <Link to="/my-bookings" className="ml-1 rounded-full px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
+          <Link
+            to="/my-bookings"
+            className="ml-1 rounded-full px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
             My bookings
           </Link>
           <a
@@ -54,23 +78,25 @@ export function Header() {
             rel="noopener noreferrer"
             className="ml-2 inline-flex min-h-11 items-center gap-2 rounded-full bg-whatsapp px-5 text-sm font-medium text-whatsapp-foreground shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:brightness-110 active:translate-y-0"
           >
-            <MessageCircle className="size-4 transition-transform duration-300 group-hover:rotate-6" aria-hidden />
+            <MessageCircle
+              className="size-4 transition-transform duration-300 group-hover:rotate-6"
+              aria-hidden
+            />
             Book
           </a>
           <ThemeToggle />
         </nav>
 
-
         <div className="flex items-center gap-2 md:hidden">
           <ThemeToggle />
-        <button
-          type="button"
-          aria-label={open ? "Close menu" : "Open menu"}
-          onClick={() => setOpen((v) => !v)}
-          className="inline-flex size-11 items-center justify-center rounded-full border border-border md:hidden"
-        >
-          {open ? <X className="size-5" /> : <Menu className="size-5" />}
-        </button>
+          <button
+            type="button"
+            aria-label={open ? "Close menu" : "Open menu"}
+            onClick={() => setOpen((v) => !v)}
+            className="inline-flex size-11 items-center justify-center rounded-full border border-border md:hidden"
+          >
+            {open ? <X className="size-5" /> : <Menu className="size-5" />}
+          </button>
         </div>
       </div>
 
@@ -82,7 +108,6 @@ export function Header() {
               to={item.to}
               onClick={() => setOpen(false)}
               className="block rounded-lg border-b border-border/60 px-3 py-3 text-sm text-foreground transition-colors duration-200 last:border-0 hover:bg-primary/10 hover:text-primary"
-
             >
               {item.label}
             </Link>

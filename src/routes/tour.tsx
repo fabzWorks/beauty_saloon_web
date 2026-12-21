@@ -4,16 +4,17 @@ import { MapPin, Navigation } from "lucide-react";
 import salonPano from "@/assets/salon-pano.jpg";
 import bridalPano from "@/assets/bridal-room-pano.jpg";
 import { PanoViewer } from "@/features/site/components/PanoViewer";
+import { InteractiveSalon3D } from "@/features/site/components/InteractiveSalon3D";
 import { SALON } from "@/features/salon/model/config";
 
 export const Route = createFileRoute("/tour")({
   head: () => ({
     meta: [
-      { title: "360° Salon Tour | Lush Beauty Salon Commercial Market Rawalpindi" },
+      { title: "Interactive 3D & 360° Salon Tour | Lush Beauty Salon Rawalpindi" },
       {
         name: "description",
         content:
-          "Take a 360° virtual tour of Lush Beauty Salon in Commercial Market, Satellite Town, Rawalpindi — styling floor, bridal room and more.",
+          "Explore an interactive 3D salon concept and 360° photos of Lush Beauty Salon in Commercial Market, Rawalpindi.",
       },
       { property: "og:title", content: "360° Virtual Tour of Lush Beauty Salon Rawalpindi" },
       {
@@ -55,8 +56,7 @@ function TourPage() {
         <p className="font-script text-3xl text-primary">Step Inside</p>
         <h1 className="mt-2 text-4xl">360° Salon Tour</h1>
         <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">
-          Drag to look around our Commercial Market branch — the same space where every bridal look
-          comes together.
+          Explore the salon in an immersive 360° view. Drag to look around and zoom in for details.
         </p>
       </div>
 
@@ -77,7 +77,24 @@ function TourPage() {
         ))}
       </div>
 
+      <div className="mt-8">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="font-script text-2xl text-primary">Explore the salon</p>
+            <h2 className="mt-1 text-2xl">Immersive 360° Tour</h2>
+          </div>
+          <p className="max-w-md text-xs text-muted-foreground sm:text-sm">
+            Look around the room from every angle. This view uses the salon panorama for a realistic
+            look, with interactive drag and zoom controls.
+          </p>
+        </div>
+        <InteractiveSalon3D room={active} />
+      </div>
+
       <div className="mt-6">
+        <p className="mb-3 text-center text-sm font-semibold text-muted-foreground">
+          More salon photos
+        </p>
         <PanoViewer src={scene.src} alt={scene.alt} className="h-[300px] md:h-[460px]" />
         <p className="mt-4 text-center text-sm text-muted-foreground">{scene.text}</p>
       </div>

@@ -1,17 +1,23 @@
 
 import { createServerFn } from "@tanstack/react-start";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/infrastructure/supabase/auth-middleware";
-import type { Database } from "@/infrastructure/supabase/types";
 
-export type BookingRow = Database["public"]["Tables"]["bookings"]["Row"];
-export type BookingStatus = Database["public"]["Enums"]["booking_status"];
+export type BookingStatus = "pending" | "confirmed" | "cancelled";
+export type BookingRow = {id: string; reference: string; customer_name: string; phone: string; service_id: string; service_name: string; booking_date: string; slot: string; plan: string; method_name: string; amount_due: number; total_amount: number; status: BookingStatus; branch_name: string | null; branch_address: string | null; branch_phone: string | null; whatsapp_sent: boolean; notes: string | null; created_at: string};
+const apiBase = import.meta.env.VITE_API_BASE_URL || process.env["API_BASE_URL"] || process.env["VITE_API_BASE_URL"] || "http://localhost:4000";
+async function callApi<T>(path: string, token?: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${apiBase}${path}`, { ...init, headers: {"Content-Type": "application/json", ...(token ? {Authorization: `Bearer ${token}`} : {}), ...init.headers} });
+  if (!response.ok) { const body = await response.json().catch(() => null); throw new Error(body?.error || `API request failed (${response.status})`); }
+  if (response.status === 204) return undefined as T;
+  return response.json() as Promise<T>;
+}
 
 export type NewBookingInput = {
   reference: string;
   customerName: string;
   phone: string;
   serviceId: string;
+  branchId: string;
   serviceName: string;
   bookingDate: string;
   slot: string;
@@ -34,149 +40,49 @@ function validateNewBooking(input: NewBookingInput) {
   return input;
 }
 
-function publicClient() {
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
-
-  return createClient<Database>(
-    process.env["SUPABASE_URL"]!,
-    key,
-    {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-      global: {
-        fetch: (input, init) => {
-          const h = new Headers(init?.headers);
-
-          if (
-            key.startsWith("sb_") &&
-            h.get("Authorization") === `Bearer ${key}`
-          ) {
-            h.delete("Authorization");
-          }
-
-          h.set("apikey", key);
-
-          return fetch(input, {
-            ...init,
-            headers: h,
-          });
-        },
-      },
-    },
-  );
-}
-
-function bookingPayload(
-  data: NewBookingInput,
-  customerUserId?: string,
-): Database["public"]["Tables"]["bookings"]["Insert"] {
-  return {
-    reference: data.reference,
-    customer_name: data.customerName.slice(0, 120),
-    phone: data.phone.slice(0, 40),
-    service_id: data.serviceId,
-    service_name: data.serviceName,
-    booking_date: data.bookingDate,
-    slot: data.slot,
-    plan: data.plan,
-    method_id: data.methodId,
-    method_name: data.methodName,
-    transaction_id: data.transactionId || null,
-    amount_due: data.amountDue,
-    total_amount: data.totalAmount,
-    branch_name: data.branchName || null,
-    branch_address: data.branchAddress || null,
-    branch_phone: data.branchPhone || null,
-    ...(customerUserId ? { customer_user_id: customerUserId } : {}),
-  };
-}
-
-async function persistBooking(
-  supabase: SupabaseClient<Database>,
-  data: NewBookingInput,
-  customerUserId?: string,
-) {
-  const { error } = await supabase
-    .from("bookings")
-    .insert(bookingPayload(data, customerUserId));
-
-  if (error) {
-    console.error("createBooking failed", error.message);
-    return { ok: false as const };
-  }
-
-  return { ok: true as const, reference: data.reference };
-}
-
 export const createBooking = createServerFn({ method: "POST" })
   .inputValidator(validateNewBooking)
   .handler(async ({ data }) => {
-    return persistBooking(publicClient(), data);
+    const result = await callApi<{reference: string}>("/api/bookings", undefined, {method: "POST", body: JSON.stringify({reference: data.reference, customerName: data.customerName, phone: data.phone, serviceId: data.serviceId, branchId: data.branchId, bookingDate: data.bookingDate, slot: data.slot, plan: data.plan, methodId: data.methodId, transactionId: data.transactionId})});
+    return {ok: true as const, reference: result.reference};
   });
 
 export const createCustomerBooking = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(validateNewBooking)
-  .handler(async ({ data, context }) =>
-    persistBooking(context.supabase, data, context.userId),
+  .handler(async ({ data, context }) => {
+    const result = await callApi<{reference: string}>("/api/bookings", context.accessToken, {method: "POST", body: JSON.stringify({reference: data.reference, customerName: data.customerName, phone: data.phone, serviceId: data.serviceId, branchId: data.branchId, bookingDate: data.bookingDate, slot: data.slot, plan: data.plan, methodId: data.methodId, transactionId: data.transactionId})});
+    return {ok: true as const, reference: result.reference};
+  },
   );
 
 export const getIsAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-
-    return {
-      isAdmin: Boolean(data),
-      userId: context.userId,
-    };
+    const data = await callApi<{isAdmin: boolean}>("/api/auth/me", context.accessToken);
+    return {isAdmin: data.isAdmin, userId: context.userId};
   });
 
 export const listBookings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data, error } = await context.supabase
-      .from("bookings")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(500);
-
-    if (error) {
-      return {
-        bookings: [] as BookingRow[],
-        error: error.message,
-      };
+    try {
+      const {data} = await callApi<{data: BookingRow[]}>("/api/bookings", context.accessToken);
+      return {bookings: data, error: null as string | null};
+    } catch (error) {
+      return {bookings: [] as BookingRow[], error: (error as Error).message};
     }
-
-    return {
-      bookings: (data ?? []) as BookingRow[],
-      error: null as string | null,
-    };
   });
 
 export const listCustomerBookings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data, error } = await context.supabase
-      .from("bookings")
-      .select(
-        "id, reference, service_name, booking_date, slot, plan, method_name, amount_due, total_amount, status, branch_name, branch_address, created_at",
-      )
-      .eq("customer_user_id", context.userId)
-      .order("booking_date", { ascending: false })
-      .limit(100);
-
-    if (error) {
-      console.error("listCustomerBookings failed", error.message);
-      return { bookings: [], error: "Unable to load your bookings." };
+    try {
+      const {data} = await callApi<{data: BookingRow[]}>("/api/bookings/mine", context.accessToken);
+      return {bookings: data, error: null};
+    } catch {
+      return {bookings: [], error: "Unable to load your bookings."};
     }
-
-    return { bookings: data ?? [], error: null };
   });
 
 export const updateBooking = createServerFn({ method: "POST" })
@@ -190,34 +96,10 @@ export const updateBooking = createServerFn({ method: "POST" })
     }) => input,
   )
   .handler(async ({ data, context }) => {
-    const patch: Database["public"]["Tables"]["bookings"]["Update"] = {};
-
-    if (data.status) {
-      patch.status = data.status;
+    try {
+      await callApi(`/api/bookings/${encodeURIComponent(data.id)}`, context.accessToken, {method: "PATCH", body: JSON.stringify({status: data.status, whatsappSent: data.whatsappSent, notes: data.notes})});
+      return {ok: true as const, error: null};
+    } catch (error) {
+      return {ok: false as const, error: (error as Error).message};
     }
-
-    if (typeof data.whatsappSent === "boolean") {
-      patch.whatsapp_sent = data.whatsappSent;
-    }
-
-    if (typeof data.notes === "string") {
-      patch.notes = data.notes;
-    }
-
-    const { error } = await context.supabase
-      .from("bookings")
-      .update(patch)
-      .eq("id", data.id);
-
-    if (error) {
-      return {
-        ok: false as const,
-        error: error.message,
-      };
-    }
-
-    return {
-      ok: true as const,
-      error: null,
-    };
   });

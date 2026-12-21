@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
-import { Clock, Instagram, Facebook, Mail, MapPin, Phone } from "lucide-react";
+import { Clock, Instagram, Facebook, Mail, MapPin, Navigation, Phone } from "lucide-react";
 import logo from "@/assets/logo.png";
 import { SALON } from "@/features/salon/model/config";
 import { useSelectedBranch } from "@/features/salon/model/SelectedBranchProvider";
@@ -109,11 +109,22 @@ export function Footer() {
         </div>
 
         <div>
-          <h3 className="text-lg">Visit Us</h3>
+          <h3 className="text-lg">Visit Us · {branch.name}</h3>
           <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
             <li className="flex gap-2">
               <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
               {branch.address}
+            </li>
+            <li>
+              <a
+                href={branch.mapDirections}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 font-medium text-primary hover:underline"
+              >
+                <Navigation className="size-4" />
+                Branch map &amp; directions
+              </a>
             </li>
             <li className="flex gap-2">
               <Phone className="mt-0.5 size-4 shrink-0 text-primary" />

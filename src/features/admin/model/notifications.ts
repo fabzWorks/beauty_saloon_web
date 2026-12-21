@@ -1,5 +1,5 @@
 
-import { supabase } from "@/infrastructure/supabase/client";
+import { apiRequest } from "@/infrastructure/api/client";
 
 export const NOTIFICATIONS_CONFIG = {
   enabled: true,
@@ -56,52 +56,35 @@ const mapNotification = (row: NotificationRow): AppNotification => ({
 });
 
 export async function fetchNotifications(): Promise<AppNotification[]> {
-  const { data, error } = await supabase
-    .from("notifications")
-    .select(
-      "id, title, message, type, is_read, created_at, booking_id, customer_id"
-    )
-    .order("created_at", { ascending: false })
-    .limit(50);
-
-  if (error) {
+  try {
+    const {data} = await apiRequest<{data: NotificationRow[]}>('/api/admin/notifications');
+    return data.map(mapNotification);
+  } catch (error) {
     console.error("Notifications fetch error:", error);
     return [];
   }
-
-  return (data ?? []).map((row) =>
-    mapNotification(row as NotificationRow)
-  );
 }
 
 export async function markNotificationRead(
   id: string
 ): Promise<boolean> {
-  const { error } = await supabase
-    .from("notifications")
-    .update({ is_read: true })
-    .eq("id", id);
-
-  if (error) {
+  try {
+    await apiRequest(`/api/admin/notifications/${encodeURIComponent(id)}/read`, {method: 'PATCH'});
+    return true;
+  } catch (error) {
     console.error("Mark notification read error:", error);
     return false;
   }
-
-  return true;
 }
 
 export async function markAllNotificationsRead(): Promise<boolean> {
-  const { error } = await supabase
-    .from("notifications")
-    .update({ is_read: true })
-    .eq("is_read", false);
-
-  if (error) {
+  try {
+    await apiRequest('/api/admin/notifications/read-all', {method: 'PATCH'});
+    return true;
+  } catch (error) {
     console.error("Mark all notifications read error:", error);
     return false;
   }
-
-  return true;
 }
 
 export function timeAgo(iso: string): string {

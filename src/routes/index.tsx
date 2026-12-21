@@ -35,7 +35,7 @@ import softGlam from "@/assets/soft-glam.jpg";
 import salonPano from "@/assets/salon-pano.jpg";
 
 import { SALON, localBusinessSchema } from "@/features/salon/model/config";
-import { supabase } from "@/infrastructure/supabase/client";
+import { apiRequest } from "@/infrastructure/api/client";
 import {
   FALLBACK_PUBLIC_BRANCHES,
   fetchPublicBranches,
@@ -179,13 +179,7 @@ function Home() {
   } = useQuery({
     queryKey: ["public-home-bridal-packages"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("bridal_packages")
-        .select("*")
-        .eq("is_active", true)
-        .order("sort_order", { ascending: true });
-
-      if (error) throw error;
+      const {data} = await apiRequest<{data: {id: string; title: string; category: string; description: string; image_url: string; price: number; discounted_price: number | null; included_services: string[]; duration: string; is_featured: boolean}[]}>('/api/public/bridal-packages');
       return data;
     },
   });

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, Pencil, Trash2, Eye, X, Save, Scissors, Power } from "lucide-react";
 
-import { supabase } from "@/infrastructure/supabase/client";
+import { apiRequest } from "@/infrastructure/api/client";
 import type { Tables } from "@/infrastructure/supabase/types";
 import { SalonLoader } from "@/shared/components/SalonLoader";
 
@@ -52,13 +52,8 @@ export function ServicesSection() {
   const servicesQuery = useQuery({
     queryKey: ["admin-services"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("services")
-        .select("*")
-        .order("sort_order", { ascending: true });
-
-      if (error) throw error;
-      return data ?? [];
+      const {data} = await apiRequest<{data: Service[]}>('/api/admin/services');
+      return data;
     },
   });
 
@@ -94,9 +89,7 @@ export function ServicesSection() {
       }
 
       if (modal === "edit" && selected) {
-        const { error } = await supabase.from("services").update(payload).eq("id", selected.id);
-
-        if (error) throw error;
+        await apiRequest(`/api/admin/services/${encodeURIComponent(selected.id)}`, {method: 'PATCH', body: JSON.stringify(payload)});
       } else {
         const id = `${form.name
           .toLowerCase()
@@ -104,13 +97,11 @@ export function ServicesSection() {
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-|-$/g, "")}-${Date.now()}`;
 
-        const { error } = await supabase.from("services").insert({
+        await apiRequest('/api/admin/services', {method: 'POST', body: JSON.stringify({
           id,
           ...payload,
           sort_order: (servicesQuery.data?.length ?? 0) + 1,
-        });
-
-        if (error) throw error;
+        })});
       }
     },
     onSuccess: async () => {
@@ -132,9 +123,7 @@ export function ServicesSection() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("services").delete().eq("id", id);
-
-      if (error) throw error;
+      await apiRequest(`/api/admin/services/${encodeURIComponent(id)}`, {method: 'DELETE'});
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({
@@ -148,12 +137,7 @@ export function ServicesSection() {
 
   const toggleMutation = useMutation({
     mutationFn: async (service: Service) => {
-      const { error } = await supabase
-        .from("services")
-        .update({ is_active: !service.is_active })
-        .eq("id", service.id);
-
-      if (error) throw error;
+      await apiRequest(`/api/admin/services/${encodeURIComponent(service.id)}`, {method: 'PATCH', body: JSON.stringify({is_active: !service.is_active})});
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({

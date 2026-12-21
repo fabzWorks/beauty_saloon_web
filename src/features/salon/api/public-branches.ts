@@ -1,5 +1,5 @@
 import { SALON } from "@/features/salon/model/config";
-import { supabase } from "@/infrastructure/supabase/client";
+import { apiRequest } from "@/infrastructure/api/client";
 
 export type PublicBranch = {
   id: string;
@@ -17,15 +17,9 @@ export type PublicBranch = {
 export const PUBLIC_BRANCHES_QUERY_KEY = ["public-branches"] as const;
 
 export async function fetchPublicBranches(): Promise<PublicBranch[]> {
-  const { data, error } = await supabase
-    .from("branches")
-    .select("*")
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true });
+  const {data} = await apiRequest<{data: {id: string; name: string; address: string; phone: string; phone_href: string | null; map_directions: string | null; map_embed: string | null; hours: string | null; whatsapp: string; email: string}[]}>('/api/public/branches');
 
-  if (error) throw error;
-
-  return (data ?? []).map((branch) => ({
+  return data.map((branch) => ({
     id: branch.id,
     name: branch.name,
     address: branch.address,

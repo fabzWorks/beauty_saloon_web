@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, Pencil, Trash2, Eye, X, Save, MapPin, Power, Phone } from "lucide-react";
 
-import { supabase } from "@/infrastructure/supabase/client";
+import { apiRequest } from "@/infrastructure/api/client";
 import type { Tables } from "@/infrastructure/supabase/types";
 import { SalonLoader } from "@/shared/components/SalonLoader";
 
@@ -44,13 +44,8 @@ export function BranchesSection() {
   const branchesQuery = useQuery({
     queryKey: ["admin-branches"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("branches")
-        .select("*")
-        .order("sort_order", { ascending: true });
-
-      if (error) throw error;
-      return data ?? [];
+      const {data} = await apiRequest<{data: Branch[]}>('/api/admin/branches');
+      return data;
     },
   });
 
@@ -76,9 +71,7 @@ export function BranchesSection() {
       }
 
       if (modal === "edit" && selected) {
-        const { error } = await supabase.from("branches").update(payload).eq("id", selected.id);
-
-        if (error) throw error;
+        await apiRequest(`/api/admin/branches/${encodeURIComponent(selected.id)}`, {method: 'PATCH', body: JSON.stringify(payload)});
       } else {
         const id = `${form.name
           .toLowerCase()
@@ -86,13 +79,11 @@ export function BranchesSection() {
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-|-$/g, "")}-${Date.now()}`;
 
-        const { error } = await supabase.from("branches").insert({
+        await apiRequest('/api/admin/branches', {method: 'POST', body: JSON.stringify({
           id,
           ...payload,
           sort_order: (branchesQuery.data?.length ?? 0) + 1,
-        });
-
-        if (error) throw error;
+        })});
       }
     },
     onSuccess: async () => {
@@ -114,9 +105,7 @@ export function BranchesSection() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("branches").delete().eq("id", id);
-
-      if (error) throw error;
+      await apiRequest(`/api/admin/branches/${encodeURIComponent(id)}`, {method: 'DELETE'});
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({
@@ -130,12 +119,7 @@ export function BranchesSection() {
 
   const toggleMutation = useMutation({
     mutationFn: async (branch: Branch) => {
-      const { error } = await supabase
-        .from("branches")
-        .update({ is_active: !branch.is_active })
-        .eq("id", branch.id);
-
-      if (error) throw error;
+      await apiRequest(`/api/admin/branches/${encodeURIComponent(branch.id)}`, {method: 'PATCH', body: JSON.stringify({is_active: !branch.is_active})});
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({

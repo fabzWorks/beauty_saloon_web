@@ -15,7 +15,7 @@ import {
   MapPin,
 } from "lucide-react";
 
-import { supabase } from "@/infrastructure/supabase/client";
+import { apiRequest } from "@/infrastructure/api/client";
 import type { Tables } from "@/infrastructure/supabase/types";
 import { SalonLoader } from "@/shared/components/SalonLoader";
 
@@ -142,22 +142,17 @@ export function BridalPackagesSection() {
     queryKey: ["admin-bridal-events"],
     queryFn: async () => {
       const [packagesResult, eventsResult, branchesResult, assignmentsResult] = await Promise.all([
-        supabase.from("bridal_packages").select("*").order("sort_order", { ascending: true }),
-        supabase.from("salon_events").select("*").order("starts_at", { ascending: true }),
-        supabase.from("branches").select("*").order("sort_order", { ascending: true }),
-        supabase.from("event_branches").select("*"),
+        apiRequest<{data: BridalPackage[]}>('/api/admin/bridal-packages'),
+        apiRequest<{data: SalonEvent[]}>('/api/admin/salon-events'),
+        apiRequest<{data: Branch[]}>('/api/admin/branches'),
+        apiRequest<{data: Tables<"event_branches">[]}>('/api/admin/event-branches'),
       ]);
 
-      if (packagesResult.error) throw packagesResult.error;
-      if (eventsResult.error) throw eventsResult.error;
-      if (branchesResult.error) throw branchesResult.error;
-      if (assignmentsResult.error) throw assignmentsResult.error;
-
       return {
-        packages: packagesResult.data ?? [],
-        events: eventsResult.data ?? [],
-        branches: branchesResult.data ?? [],
-        assignments: assignmentsResult.data ?? [],
+        packages: packagesResult.data,
+        events: eventsResult.data,
+        branches: branchesResult.data,
+        assignments: assignmentsResult.data,
       };
     },
   });
@@ -261,19 +256,12 @@ export function BridalPackagesSection() {
       };
 
       if (modal === "edit" && selectedPackage) {
-        const { error } = await supabase
-          .from("bridal_packages")
-          .update(payload)
-          .eq("id", selectedPackage.id);
-
-        if (error) throw error;
+        await apiRequest(`/api/admin/bridal-packages/${encodeURIComponent(selectedPackage.id)}`, {method: 'PATCH', body: JSON.stringify(payload)});
       } else {
-        const { error } = await supabase.from("bridal_packages").insert({
+        await apiRequest('/api/admin/bridal-packages', {method: 'POST', body: JSON.stringify({
           ...payload,
           sort_order: packages.length + 1,
-        });
-
-        if (error) throw error;
+        })});
       }
     },
     onSuccess: async () => {
@@ -328,38 +316,23 @@ export function BridalPackagesSection() {
       let eventId = selectedEvent?.id;
 
       if (modal === "edit" && eventId) {
-        const { error } = await supabase.from("salon_events").update(payload).eq("id", eventId);
-
-        if (error) throw error;
+        await apiRequest(`/api/admin/salon-events/${encodeURIComponent(eventId)}`, {method: 'PATCH', body: JSON.stringify(payload)});
       } else {
-        const { data, error } = await supabase
-          .from("salon_events")
-          .insert(payload)
-          .select("id")
-          .single();
-
-        if (error) throw error;
+        const {data} = await apiRequest<{data: {id: string}}>('/api/admin/salon-events', {method: 'POST', body: JSON.stringify(payload)});
         eventId = data.id;
       }
 
       if (!eventId) throw new Error("Could not identify the saved event.");
 
-      const { error: deleteError } = await supabase
-        .from("event_branches")
-        .delete()
-        .eq("event_id", eventId);
-
-      if (deleteError) throw deleteError;
+      await apiRequest(`/api/admin/event-branches?eventId=${encodeURIComponent(eventId)}`, {method: 'DELETE'});
 
       if (eventForm.branch_ids.length > 0) {
-        const { error: assignmentError } = await supabase.from("event_branches").insert(
+        await apiRequest('/api/admin/event-branches', {method: 'POST', body: JSON.stringify(
           eventForm.branch_ids.map((branchId) => ({
             event_id: eventId!,
             branch_id: branchId,
           })),
-        );
-
-        if (assignmentError) throw assignmentError;
+        )});
       }
     },
     onSuccess: async () => {
@@ -374,49 +347,29 @@ export function BridalPackagesSection() {
 
   const deletePackageMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("bridal_packages").delete().eq("id", id);
-
-      if (error) throw error;
+      await apiRequest(`/api/admin/bridal-packages/${encodeURIComponent(id)}`, {method: 'DELETE'});
     },
     onSuccess: invalidateData,
   });
 
   const deleteEventMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error: assignmentError } = await supabase
-        .from("event_branches")
-        .delete()
-        .eq("event_id", id);
-
-      if (assignmentError) throw assignmentError;
-
-      const { error } = await supabase.from("salon_events").delete().eq("id", id);
-
-      if (error) throw error;
+      await apiRequest(`/api/admin/event-branches?eventId=${encodeURIComponent(id)}`, {method: 'DELETE'});
+      await apiRequest(`/api/admin/salon-events/${encodeURIComponent(id)}`, {method: 'DELETE'});
     },
     onSuccess: invalidateData,
   });
 
   const togglePackageMutation = useMutation({
     mutationFn: async (item: BridalPackage) => {
-      const { error } = await supabase
-        .from("bridal_packages")
-        .update({ is_active: !item.is_active })
-        .eq("id", item.id);
-
-      if (error) throw error;
+      await apiRequest(`/api/admin/bridal-packages/${encodeURIComponent(item.id)}`, {method: 'PATCH', body: JSON.stringify({is_active: !item.is_active})});
     },
     onSuccess: invalidateData,
   });
 
   const toggleEventMutation = useMutation({
     mutationFn: async (item: SalonEvent) => {
-      const { error } = await supabase
-        .from("salon_events")
-        .update({ is_active: !item.is_active })
-        .eq("id", item.id);
-
-      if (error) throw error;
+      await apiRequest(`/api/admin/salon-events/${encodeURIComponent(item.id)}`, {method: 'PATCH', body: JSON.stringify({is_active: !item.is_active})});
     },
     onSuccess: invalidateData,
   });

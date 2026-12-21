@@ -13,7 +13,9 @@ import {
 } from "lucide-react";
 
 import { supabase } from "@/infrastructure/supabase/client";
-import type { Json } from "@/infrastructure/supabase/types";
+import { apiRequest } from "@/infrastructure/api/client";
+import type { Json, Tables } from "@/infrastructure/supabase/types";
+import { useSelectedBranch } from "@/features/salon/model/SelectedBranchProvider";
 import { SalonLoader } from "@/shared/components/SalonLoader";
 import {
   Dialog,
@@ -130,6 +132,7 @@ function SectionCard({
 
 export function SettingsSection() {
   const queryClient = useQueryClient();
+  const { selectedBranchId: sharedBranchId, selectBranch } = useSelectedBranch();
 
   const [selectedBranchId, setSelectedBranchId] = useState("");
   const [globalForm, setGlobalForm] = useState<GlobalSettings>(DEFAULT_GLOBAL_SETTINGS);
@@ -190,12 +193,7 @@ export function SettingsSection() {
   } = useQuery({
     queryKey: ["admin-settings-branches"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("branches")
-        .select("*")
-        .order("sort_order", { ascending: true });
-
-      if (error) throw error;
+      const {data} = await apiRequest<{data: Tables<"branches">[]}>('/api/admin/branches');
       return data;
     },
   });
@@ -208,25 +206,21 @@ export function SettingsSection() {
   } = useQuery({
     queryKey: ["admin-salon-settings"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("salon_settings")
-        .select("settings")
-        .eq("id", 1)
-        .maybeSingle();
-
-      if (error) throw error;
+      const {data} = await apiRequest<{data: {settings: Json} | null}>('/api/admin/settings');
       return data?.settings;
     },
   });
 
   // Select first branch automatically
   useEffect(() => {
-    const firstBranch = branches[0];
-
-    if (firstBranch && !selectedBranchId) {
-      setSelectedBranchId(firstBranch.id);
-    }
-  }, [branches, selectedBranchId]);
+    const branch =
+      branches.find((item) => item.id === sharedBranchId) ??
+      branches.find((item) => item.id === selectedBranchId) ??
+      branches[0];
+    if (!branch) return;
+    if (branch.id !== selectedBranchId) setSelectedBranchId(branch.id);
+    if (branch.id !== sharedBranchId) selectBranch(branch.id);
+  }, [branches, selectedBranchId, sharedBranchId, selectBranch]);
 
   // Load common settings into form
   useEffect(() => {
@@ -292,9 +286,7 @@ export function SettingsSection() {
       }
 
       // Save selected branch only
-      const { error: branchError } = await supabase
-        .from("branches")
-        .update({
+      await apiRequest(`/api/admin/branches/${encodeURIComponent(selectedBranchId)}`, {method: 'PATCH', body: JSON.stringify({
           address: branchForm.address,
           phone: branchForm.phone,
           phone_href: branchForm.phone_href,
@@ -303,26 +295,14 @@ export function SettingsSection() {
           hours: branchForm.hours,
           map_directions: branchForm.map_directions,
           map_embed: branchForm.map_embed,
-        })
-        .eq("id", selectedBranchId);
-
-      if (branchError) throw branchError;
+        })});
 
       // Save common salon information
       const currentSettings =
         settingsData && typeof settingsData === "object" && !Array.isArray(settingsData)
           ? (settingsData as Record<string, Json>)
           : {};
-      const { error: settingsError } = await supabase.from("salon_settings").upsert(
-        {
-          id: 1,
-          settings: { ...currentSettings, ...globalForm } as Json,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "id" },
-      );
-
-      if (settingsError) throw settingsError;
+      await apiRequest('/api/admin/settings', {method: 'PUT', body: JSON.stringify({...currentSettings, ...globalForm})});
     },
 
     onSuccess: async () => {
@@ -441,7 +421,10 @@ export function SettingsSection() {
         <div className="relative">
           <select
             value={selectedBranchId}
-            onChange={(e) => setSelectedBranchId(e.target.value)}
+            onChange={(e) => {
+              setSelectedBranchId(e.target.value);
+              selectBranch(e.target.value);
+            }}
             className={`${inputClass} appearance-none pr-10`}
           >
             {branches.map((branch) => (

@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { LogIn } from "lucide-react";
-import { supabase } from "@/infrastructure/supabase/client";
+import {signInWithApi, signUpWithApi} from "@/infrastructure/api/auth";
 import { SalonLoader } from "@/shared/components/SalonLoader";
 
 export const Route = createFileRoute("/auth")({
@@ -40,16 +40,10 @@ function AuthPage() {
     setMessage(null);
     try {
       if (mode === "signin") {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        await signInWithApi(email, password);
         void navigate({ to: "/admin" });
       } else {
-        const { error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { emailRedirectTo: `${window.location.origin}/admin` },
-        });
-        if (error) throw error;
+        await signUpWithApi({email, password, redirectTo: `${window.location.origin}/admin`});
         setMessage("Account created. If email confirmation is on, check your inbox, then sign in.");
         setMode("signin");
       }

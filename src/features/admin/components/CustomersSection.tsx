@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, Pencil, Trash2, Eye, X, Save, Users, Phone, FileText } from "lucide-react";
 
-import { supabase } from "@/infrastructure/supabase/client";
+import { apiRequest } from "@/infrastructure/api/client";
 import type { Tables } from "@/infrastructure/supabase/types";
 import { SalonLoader } from "@/shared/components/SalonLoader";
 
@@ -43,24 +43,15 @@ export function CustomersSection({ initialCustomerId }: CustomersSectionProps) {
   const customersQuery = useQuery({
     queryKey: ["admin-customers"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("customers")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return data as Customer[];
+      const {data} = await apiRequest<{data: Customer[]}>('/api/admin/customers');
+      return data;
     },
   });
   const bookingHistoryQuery = useQuery({
     queryKey: ["admin-customer-booking-history"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("bookings")
-        .select("phone, reference, service_name, booking_date, status")
-        .order("booking_date", { ascending: false });
-      if (error) throw error;
-      return (data ?? []) as CustomerBooking[];
+      const {data} = await apiRequest<{data: CustomerBooking[]}>('/api/bookings');
+      return data;
     },
   });
 
@@ -93,16 +84,9 @@ export function CustomersSection({ initialCustomerId }: CustomersSectionProps) {
       };
 
       if (modal === "edit" && selectedCustomer) {
-        const { error } = await supabase
-          .from("customers")
-          .update(customerData)
-          .eq("id", selectedCustomer.id);
-
-        if (error) throw error;
+        await apiRequest(`/api/admin/customers/${encodeURIComponent(selectedCustomer.id)}`, {method: 'PATCH', body: JSON.stringify(customerData)});
       } else {
-        const { error } = await supabase.from("customers").insert(customerData);
-
-        if (error) throw error;
+        await apiRequest('/api/admin/customers', {method: 'POST', body: JSON.stringify(customerData)});
       }
     },
     onSuccess: async () => {
@@ -118,9 +102,7 @@ export function CustomersSection({ initialCustomerId }: CustomersSectionProps) {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("customers").delete().eq("id", id);
-
-      if (error) throw error;
+      await apiRequest(`/api/admin/customers/${encodeURIComponent(id)}`, {method: 'DELETE'});
     },
     onSuccess: () => {
       queryClient.invalidateQueries({

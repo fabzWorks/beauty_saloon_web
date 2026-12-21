@@ -7,6 +7,7 @@ import {
   createCustomerBooking,
 } from "@/features/booking/api/bookings.functions";
 import { supabase } from "@/infrastructure/supabase/client";
+import { apiRequest } from "@/infrastructure/api/client";
 import {
   FALLBACK_PUBLIC_SERVICES,
   fetchPublicServices,
@@ -34,11 +35,8 @@ import {
 import { SALON, waLink } from "@/features/salon/model/config";
 import { useSelectedBranch } from "@/features/salon/model/SelectedBranchProvider";
 import {
-  TIME_SLOTS,
-  dayStates,
   formatLongDate,
   isPastDay,
-  slotState,
   toKey,
 } from "@/features/booking/model/calendar";
 import {
@@ -219,7 +217,16 @@ function BookingPage() {
   }, [cursor]);
 
   const selectedKey = toKey(selected);
-  const summary = dayStates(selectedKey);
+  const availabilityQuery = useQuery({
+    queryKey: ["booking-availability", selectedKey, selectedBranch.id],
+    queryFn: () => apiRequest<{slots: {time: string; available: boolean}[]}>(`/api/public/availability?date=${encodeURIComponent(selectedKey)}&branchId=${encodeURIComponent(selectedBranch.id)}`),
+    enabled: Boolean(selectedBranch.id),
+  });
+  const availableSlots = availabilityQuery.data?.slots ?? [];
+  const summary = {open: availableSlots.filter((item) => item.available).length, full: availableSlots.length > 0 && availableSlots.every((item) => !item.available)};
+  useEffect(() => {
+    if (slot && availabilityQuery.data && !availableSlots.some((item) => item.time === slot && item.available)) setSlot(null);
+  }, [availabilityQuery.data, availableSlots, slot]);
 
   const waMessage = `Hi Lush Beauty Salon!
 
@@ -277,6 +284,7 @@ Please confirm this appointment.`;
         customerName: name.trim(),
         phone: phone.trim(),
         serviceId,
+        branchId: selectedBranch.id,
         serviceName: svc.name,
         bookingDate: selectedKey,
         slot,
@@ -413,9 +421,8 @@ Please confirm this appointment.`;
               if (!d) return <div key={`e${i}`} />;
 
               const past = isPastDay(d);
-              const info = dayStates(toKey(d));
               const isSelected = toKey(d) === selectedKey;
-              const full = info.full;
+              const full = false;
 
               return (
                 <button
@@ -431,7 +438,7 @@ Please confirm this appointment.`;
                       ? "past"
                       : full
                         ? "fully booked"
-                        : `${info.open} slots available`
+                        : "choose date"
                   }`}
                   className={[
                     "relative flex aspect-square flex-col items-center justify-center rounded-xl text-sm transition-colors",
@@ -444,16 +451,6 @@ Please confirm this appointment.`;
                 >
                   {d.getDate()}
 
-                  {!past && !full && !isSelected && (
-                    <span
-                      className={`mt-1 size-1.5 rounded-full ${
-                        info.open <= 2
-                          ? "bg-gold"
-                          : "bg-whatsapp"
-                      }`}
-                      aria-hidden
-                    />
-                  )}
                 </button>
               );
             })}
@@ -482,14 +479,12 @@ Please confirm this appointment.`;
                 className="size-4 text-primary"
                 aria-hidden
               />
-              {formatLongDate(selected)} · {summary.open} of{" "}
-              {TIME_SLOTS.length} slots open
+              {formatLongDate(selected)} · {availabilityQuery.isLoading ? "Loading availability" : `${summary.open} of ${availableSlots.length} slots open`}
             </p>
 
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
-              {TIME_SLOTS.map((t) => {
-                const state = slotState(selectedKey, t);
-                const disabled = state === "booked";
+              {availableSlots.map(({time: t, available}) => {
+                const disabled = !available;
                 const active = slot === t;
 
                 return (
@@ -513,15 +508,12 @@ Please confirm this appointment.`;
                     </span>
 
                     <span className="text-xs">
-                      {disabled
-                        ? "Booked"
-                        : state === "limited"
-                          ? "1 left"
-                          : "Available"}
+                      {available ? "Available" : "Booked"}
                     </span>
                   </button>
                 );
               })}
+              {!availabilityQuery.isLoading && availableSlots.length === 0 && <p className="text-sm text-muted-foreground">No booking slots are configured for this date.</p>}
             </div>
           </div>
         </div>

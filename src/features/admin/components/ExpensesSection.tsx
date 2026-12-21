@@ -15,7 +15,7 @@ import {
   Building2,
   RefreshCw,
 } from "lucide-react";
-import { supabase } from "@/infrastructure/supabase/client";
+import { apiRequest } from "@/infrastructure/api/client";
 import { pkr } from "@/features/booking/model/payments";
 import { SalonLoader } from "@/shared/components/SalonLoader";
 
@@ -81,35 +81,24 @@ export function ExpensesSection() {
   const expensesQuery = useQuery({
     queryKey: ["salon-expenses"],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
-        .from("salon_expenses")
-        .select("*")
-        .order("expense_date", { ascending: false });
-
-      if (error) throw error;
-      return data as Expense[];
+      const {data} = await apiRequest<{data: Expense[]}>('/api/admin/expenses');
+      return data;
     },
   });
 
   const branchesQuery = useQuery({
     queryKey: ["expense-branches"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("branches").select("id, name").order("name");
-
-      if (error) throw error;
-      return data as Branch[];
+      const {data} = await apiRequest<{data: Branch[]}>('/api/admin/branches');
+      return data;
     },
   });
 
   const bookingsQuery = useQuery({
     queryKey: ["expenses-bookings"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("bookings")
-        .select("amount_due, total_amount, status, booking_date, branch_name");
-
-      if (error) throw error;
-      return data ?? [];
+      const {data} = await apiRequest<{data: {amount_due: number; total_amount: number; status: string; booking_date: string; branch_name: string | null}[]}>('/api/bookings');
+      return data;
     },
   });
 
@@ -187,25 +176,12 @@ export function ExpensesSection() {
         branch_id: form.branch_id || null,
         payment_method: form.payment_method,
         description: form.description.trim(),
-        updated_at: new Date().toISOString(),
       };
 
       if (editingId) {
-        const { error } = await (supabase as any)
-          .from("salon_expenses")
-          .update(payload)
-          .eq("id", editingId);
-
-        if (error) throw error;
+        await apiRequest(`/api/admin/expenses/${encodeURIComponent(editingId)}`, {method: 'PATCH', body: JSON.stringify(payload)});
       } else {
-        const { data: authData } = await supabase.auth.getUser();
-
-        const { error } = await (supabase as any).from("salon_expenses").insert({
-          ...payload,
-          created_by: authData.user?.id ?? null,
-        });
-
-        if (error) throw error;
+        await apiRequest('/api/admin/expenses', {method: 'POST', body: JSON.stringify(payload)});
       }
     },
     onSuccess: () => {
@@ -216,9 +192,7 @@ export function ExpensesSection() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await (supabase as any).from("salon_expenses").delete().eq("id", id);
-
-      if (error) throw error;
+      await apiRequest(`/api/admin/expenses/${encodeURIComponent(id)}`, {method: 'DELETE'});
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["salon-expenses"] });

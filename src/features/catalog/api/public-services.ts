@@ -1,4 +1,4 @@
-import { supabase } from "@/infrastructure/supabase/client";
+import { apiRequest } from "@/infrastructure/api/client";
 import {
   resolveServiceImage,
   SERVICE_CATEGORIES,
@@ -42,15 +42,9 @@ export function groupPublicServices(services: PublicService[]): ServiceCategory[
 }
 
 export async function fetchPublicServices(): Promise<PublicService[]> {
-  const { data, error } = await supabase
-    .from("services")
-    .select("*")
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true });
+  const {data} = await apiRequest<{data: {id: string; name: string; category: string; category_note: string | null; price: string; amount: number; duration: string; image_key: string | null; summary: string; includes: string[] | null}[]}>('/api/public/services');
 
-  if (error) throw error;
-
-  return (data ?? []).map((row) => ({
+  return data.map((row) => ({
     id: row.id,
     name: row.name,
     category: row.category,

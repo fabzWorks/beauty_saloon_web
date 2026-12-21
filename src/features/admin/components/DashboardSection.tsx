@@ -12,7 +12,7 @@ import type { BookingRow, BookingStatus } from "@/features/booking/api/bookings.
 import { AppointmentCalendar } from "@/features/admin/components/AppointmentCalendar";
 import { DashboardInsights } from "@/features/admin/components/DashboardInsights";
 import { SalonLoader } from "@/shared/components/SalonLoader";
-import { supabase } from "@/infrastructure/supabase/client";
+import { apiRequest } from "@/infrastructure/api/client";
 import type { Json } from "@/infrastructure/supabase/types";
 
 const STATUS_STYLES: Record<BookingStatus, string> = {
@@ -22,6 +22,7 @@ const STATUS_STYLES: Record<BookingStatus, string> = {
 };
 
 export function DashboardSection({
+  salonName,
   counts,
   bookings,
   loading,
@@ -30,6 +31,7 @@ export function DashboardSection({
   onOpenBookings,
   onFilter,
 }: {
+  salonName: string;
   counts: {
     all: number;
     pending: number;
@@ -46,33 +48,21 @@ export function DashboardSection({
   const customersQuery = useQuery({
     queryKey: ["admin-dashboard-customer-count"],
     queryFn: async () => {
-      const { count, error } = await supabase
-        .from("customers")
-        .select("id", { count: "exact", head: true });
-      if (error) throw error;
-      return count ?? 0;
+      const {data} = await apiRequest<{data: {id: string}[]}>('/api/admin/customers');
+      return data.length;
     },
   });
   const servicesQuery = useQuery({
     queryKey: ["admin-dashboard-service-count"],
     queryFn: async () => {
-      const { count, error } = await supabase
-        .from("services")
-        .select("id", { count: "exact", head: true })
-        .eq("is_active", true);
-      if (error) throw error;
-      return count ?? 0;
+      const {data} = await apiRequest<{data: {id: string}[]}>('/api/public/services');
+      return data.length;
     },
   });
   const staffQuery = useQuery({
     queryKey: ["admin-dashboard-staff-count"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("salon_settings")
-        .select("settings")
-        .eq("id", 1)
-        .maybeSingle();
-      if (error) throw error;
+      const {data} = await apiRequest<{data: {settings: Json} | null}>('/api/admin/settings');
       const value = data?.settings;
       if (!value || typeof value !== "object" || Array.isArray(value)) return 0;
       const staff = (value as Record<string, Json>)["staff"];
@@ -122,7 +112,7 @@ export function DashboardSection({
     <div className="mx-auto max-w-[1400px]">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-[#9A8B70]">Lush Beauty Salon</p>
+          <p className="text-sm font-medium text-[#9A8B70]">{salonName}</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[#29483D]">
             Dashboard Overview
           </h1>

@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { ArrowLeft, LogIn, UserRound } from "lucide-react";
-import { supabase } from "@/infrastructure/supabase/client";
+import {signInWithApi, signUpWithApi} from "@/infrastructure/api/auth";
 import { SalonLoader } from "@/shared/components/SalonLoader";
 
 export const Route = createFileRoute("/customer-login")({
@@ -43,19 +43,10 @@ function CustomerLoginPage() {
 
     try {
       if (mode === "signin") {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        await signInWithApi(email, password);
         await navigate({ to: "/my-bookings" });
       } else {
-        const { error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            emailRedirectTo: `${window.location.origin}/customer-login`,
-            data: { full_name: name.trim(), account_type: "customer" },
-          },
-        });
-        if (error) throw error;
+        await signUpWithApi({email, password, name: name.trim(), fullName: name.trim(), accountType: "customer", redirectTo: `${window.location.origin}/customer-login`});
         setMessage("Account created. Check your email if confirmation is required, then sign in.");
         setMode("signin");
       }

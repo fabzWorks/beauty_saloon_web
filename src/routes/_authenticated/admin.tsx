@@ -45,6 +45,8 @@ import { NotificationsBell } from "@/features/site/components/NotificationsBell"
 import type { AppNotification } from "@/features/admin/model/notifications";
 import { SalonLoader } from "@/shared/components/SalonLoader";
 import { ThemeToggle } from "@/features/site/components/ThemeToggle";
+import { getPublicSalonSettings } from "@/features/salon/api/public-settings.functions";
+import { SALON } from "@/features/salon/model/config";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -110,6 +112,7 @@ function AdminPage() {
   const fetchIsAdmin = useServerFn(getIsAdmin);
   const fetchBookings = useServerFn(listBookings);
   const saveBooking = useServerFn(updateBooking);
+  const fetchSalonSettings = useServerFn(getPublicSalonSettings);
 
   const [section, setSection] = useState<AdminSection>("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -173,6 +176,13 @@ function AdminPage() {
     queryKey: ["is-admin"],
     queryFn: () => fetchIsAdmin({}),
   });
+
+  const salonSettingsQuery = useQuery({
+    queryKey: ["public-salon-settings"],
+    queryFn: () => fetchSalonSettings({}),
+    staleTime: 60_000,
+  });
+  const salonName = salonSettingsQuery.data?.name ?? SALON.name;
 
   const isAdmin = adminQuery.data?.isAdmin ?? false;
 
@@ -315,7 +325,9 @@ function AdminPage() {
               <Scissors className="size-5" />
             </div>
             <div>
-              <h1 className="font-serif text-lg font-semibold tracking-wide">LUSH BEAUTY SALON</h1>
+              <h1 className="font-serif text-lg font-semibold tracking-wide">
+                {salonName.toLocaleUpperCase()}
+              </h1>
               <p className="text-[10px] tracking-[0.22em] text-[#D7C5A2]">ADMIN PANEL</p>
             </div>
           </div>
@@ -397,7 +409,7 @@ function AdminPage() {
           </nav>
           <div className="border-t border-[#EEF0EC] p-4">
             <div className="mb-3 rounded-xl bg-[#F5F7F4] p-3">
-              <p className="text-xs font-medium text-[#29483D]">Lush Beauty Salon</p>
+              <p className="text-xs font-medium text-[#29483D]">{salonName}</p>
               <p className="mt-1 text-[11px] text-[#87918A]">Management Dashboard</p>
             </div>
             <button
@@ -414,6 +426,7 @@ function AdminPage() {
         <main className="min-w-0 flex-1 px-4 py-7 md:px-7 md:py-9 lg:px-10">
           {section === "dashboard" && (
             <DashboardSection
+              salonName={salonName}
               counts={counts}
               bookings={bookings}
               loading={bookingsQuery.isLoading}

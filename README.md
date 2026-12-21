@@ -15,17 +15,19 @@ A responsive website and salon management app for **Lush Beauty Salon by Hira Az
 - Customer email/password sign-in and account creation at `/customer-login`.
 - Protected `/my-bookings` page for the signed-in customer's appointments. New bookings made while signed in are linked to that Supabase user.
 
-Customer authentication currently provides sign-in and account creation. A customer profile, booking history, and self-service account area are not implemented yet. Booking payment choices collect booking/payment details; the project does not include an integrated card payment gateway.
+Customer sign-in, account creation, and booking history are connected to the shared API. Booking payment choices collect booking/payment details; the project does not include an integrated card payment gateway.
 
 ### Staff tools
 
-- Staff sign-in at `/auth` using Supabase Auth.
-- Protected admin dashboard at `/admin`. Admin access is checked through the Supabase `has_role` RPC.
+- Staff sign-in at `/auth` through the shared API, backed by Supabase Auth.
+- Protected admin dashboard at `/admin`. Admin access is checked by the API through the Supabase `has_role` RPC.
 - Booking review, status updates, WhatsApp message templates, and CSV export.
-- Admin sections for services, bridal packages and events, branches, customers, expenses, monthly analytics, notifications, and settings.
+- Admin sections for services, bridal packages and events, branches, customers, expenses, monthly analytics, notifications, and settings, with data requests routed through the shared API.
 - A separate `/desk` demo interface and local demo state module exist alongside the Supabase-backed admin. The demo desk's login/provider routing is not fully connected, so use `/admin` for the live Supabase-backed staff workflow.
 
 ## Technology
+
+Copy `.env.example` to `.env`, set `VITE_API_BASE_URL` to the shared backend origin, and add the website origin to backend `CORS_ORIGINS`. The API configuration and SQL setup are documented in `../backend/README.md`.
 
 - React 19 and TypeScript
 - TanStack Start and TanStack Router for server rendering and file-based routes
@@ -136,3 +138,7 @@ npm run dev
 ## Lovable project note
 
 This repository is connected to Lovable. Commits pushed to the connected branch sync to the Lovable editor. Avoid rewriting published history with force pushes or rebases/amends/squashes of commits that have already been pushed.
+# API setup
+
+Copy `.env.example` to `.env` and set `VITE_API_BASE_URL` to the shared backend origin (for example `http://localhost:4000`). Start the backend separately and add this web origin to the backend `CORS_ORIGINS` setting. Auth and salon data operations use the shared API; Supabase remains the web session provider.
+

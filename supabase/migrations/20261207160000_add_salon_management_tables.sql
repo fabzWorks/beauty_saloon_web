@@ -79,10 +79,7 @@ CREATE POLICY "Public can view active services"
 ON public.services
 FOR SELECT
 TO anon, authenticated
-USING (
-  is_active = TRUE
-  OR public.has_role(auth.uid(), 'admin')
-);
+USING (is_active = TRUE);
 
 DROP POLICY IF EXISTS "Admins can manage services"
 ON public.services;
@@ -105,10 +102,7 @@ CREATE POLICY "Public can view active branches"
 ON public.branches
 FOR SELECT
 TO anon, authenticated
-USING (
-  is_active = TRUE
-  OR public.has_role(auth.uid(), 'admin')
-);
+USING (is_active = TRUE);
 
 DROP POLICY IF EXISTS "Admins can manage branches"
 ON public.branches;
