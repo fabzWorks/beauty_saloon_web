@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Clock } from "lucide-react";
 import { WhatsAppButton } from "@/features/site/components/WhatsAppButton";
+import { ServiceFeedback } from "@/features/catalog/components/ServiceFeedback";
 import { useSalonBranding } from "@/features/salon/model/useSalonBranding";
 import { PUBLIC_DATA_REFRESH_MS } from "@/infrastructure/api/client";
 import { Reveal } from "@/features/site/components/Reveal";
@@ -128,6 +129,7 @@ function ServicesPage() {
                       <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                         <Clock className="size-3.5" aria-hidden /> {item.duration}
                       </p>
+                      <div className="mt-2"><ServiceFeedback serviceId={item.id} compact /></div>
                       <p className="mt-3 text-sm text-muted-foreground">{item.summary}</p>
                       <div className="mt-5 flex flex-wrap gap-2 pt-1">
                         <button
@@ -196,6 +198,7 @@ function ServicesPage() {
                 </DialogDescription>
               </DialogHeader>
               <p className="text-sm text-muted-foreground">{active.summary}</p>
+              <ServiceFeedback serviceId={active.id} />
               <div>
                 <h4 className="text-sm font-medium">What's included</h4>
                 <ul className="mt-2 space-y-1.5 text-sm text-muted-foreground">

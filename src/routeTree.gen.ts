@@ -18,6 +18,7 @@ import { Route as BookingAssistantRouteImport } from './routes/booking-assistant
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CustomerLoginRouteImport } from './routes/customer-login'
 import { Route as DeskRouteImport } from './routes/desk'
+import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as MyBookingsRouteImport } from './routes/my-bookings'
 import { Route as PortfolioRouteImport } from './routes/portfolio'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -71,6 +72,11 @@ const DeskRoute = DeskRouteImport.update({
   path: '/desk',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FavoritesRoute = FavoritesRouteImport.update({
+  id: '/favorites',
+  path: '/favorites',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MyBookingsRoute = MyBookingsRouteImport.update({
   id: '/my-bookings',
   path: '/my-bookings',
@@ -121,6 +127,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/customer-login': typeof CustomerLoginRoute
   '/desk': typeof DeskRoute
+  '/favorites': typeof FavoritesRoute
   '/my-bookings': typeof MyBookingsRoute
   '/portfolio': typeof PortfolioRoute
   '/privacy': typeof PrivacyRoute
@@ -139,6 +146,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/customer-login': typeof CustomerLoginRoute
   '/desk': typeof DeskRoute
+  '/favorites': typeof FavoritesRoute
   '/my-bookings': typeof MyBookingsRoute
   '/portfolio': typeof PortfolioRoute
   '/privacy': typeof PrivacyRoute
@@ -159,6 +167,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/customer-login': typeof CustomerLoginRoute
   '/desk': typeof DeskRoute
+  '/favorites': typeof FavoritesRoute
   '/my-bookings': typeof MyBookingsRoute
   '/portfolio': typeof PortfolioRoute
   '/privacy': typeof PrivacyRoute
@@ -179,6 +188,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/customer-login'
     | '/desk'
+    | '/favorites'
     | '/my-bookings'
     | '/portfolio'
     | '/privacy'
@@ -197,6 +207,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/customer-login'
     | '/desk'
+    | '/favorites'
     | '/my-bookings'
     | '/portfolio'
     | '/privacy'
@@ -216,6 +227,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/customer-login'
     | '/desk'
+    | '/favorites'
     | '/my-bookings'
     | '/portfolio'
     | '/privacy'
@@ -236,6 +248,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   CustomerLoginRoute: typeof CustomerLoginRoute
   DeskRoute: typeof DeskRoute
+  FavoritesRoute: typeof FavoritesRoute
   MyBookingsRoute: typeof MyBookingsRoute
   PortfolioRoute: typeof PortfolioRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -308,6 +321,13 @@ declare module '@tanstack/react-router' {
       path: '/desk'
       fullPath: '/desk'
       preLoaderRoute: typeof DeskRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/favorites': {
+      id: '/favorites'
+      path: '/favorites'
+      fullPath: '/favorites'
+      preLoaderRoute: typeof FavoritesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/my-bookings': {
@@ -390,6 +410,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   CustomerLoginRoute: CustomerLoginRoute,
   DeskRoute: DeskRoute,
+  FavoritesRoute: FavoritesRoute,
   MyBookingsRoute: MyBookingsRoute,
   PortfolioRoute: PortfolioRoute,
   PrivacyRoute: PrivacyRoute,

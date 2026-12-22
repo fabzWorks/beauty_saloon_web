@@ -9,6 +9,7 @@ import { useSalonBranding } from "@/features/salon/model/useSalonBranding";
 const NAV = [
   { to: "/", label: "Home" },
   { to: "/services", label: "Services" },
+  { to: "/favorites", label: "Favorites" },
   { to: "/portfolio", label: "Portfolio" },
   { to: "/tour", label: "360° Tour" },
   { to: "/booking", label: "Booking" },
