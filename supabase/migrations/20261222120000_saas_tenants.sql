@@ -162,6 +162,25 @@ CREATE TABLE IF NOT EXISTS public.salon_staff (
 CREATE INDEX IF NOT EXISTS salon_staff_tenant_branch_idx
   ON public.salon_staff (tenant_id, branch_id, is_active, sort_order);
 
+CREATE TABLE IF NOT EXISTS public.salon_gallery (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES public.salon_tenants(id) ON DELETE CASCADE,
+  branch_id text,
+  title text NOT NULL CHECK (length(trim(title)) BETWEEN 1 AND 160),
+  category text NOT NULL CHECK (length(trim(category)) BETWEEN 1 AND 80),
+  alt_text text NOT NULL DEFAULT '',
+  image_url text NOT NULL,
+  is_active boolean NOT NULL DEFAULT true,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT salon_gallery_branch_tenant_fkey
+    FOREIGN KEY (tenant_id, branch_id)
+    REFERENCES public.branches (tenant_id, id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS salon_gallery_tenant_branch_idx
+  ON public.salon_gallery (tenant_id, branch_id, is_active, sort_order);
+
 -- Migrate the older settings JSON staff directory, matching its branch name
 -- to the branch row so those existing profiles remain branch-scoped.
 INSERT INTO public.salon_staff (id, tenant_id, branch_id, name, title, phone, is_active, sort_order)
@@ -355,6 +374,9 @@ FOR EACH ROW EXECUTE FUNCTION public.touch_saas_updated_at();
 DROP TRIGGER IF EXISTS salon_staff_touch_updated_at ON public.salon_staff;
 CREATE TRIGGER salon_staff_touch_updated_at BEFORE UPDATE ON public.salon_staff
 FOR EACH ROW EXECUTE FUNCTION public.touch_saas_updated_at();
+DROP TRIGGER IF EXISTS salon_gallery_touch_updated_at ON public.salon_gallery;
+CREATE TRIGGER salon_gallery_touch_updated_at BEFORE UPDATE ON public.salon_gallery
+FOR EACH ROW EXECUTE FUNCTION public.touch_saas_updated_at();
 
 ALTER TABLE public.salon_tenants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.salon_memberships ENABLE ROW LEVEL SECURITY;
@@ -362,14 +384,17 @@ ALTER TABLE public.salon_plans ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.salon_subscriptions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.salon_tenant_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.salon_staff ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.salon_gallery ENABLE ROW LEVEL SECURITY;
 
 GRANT SELECT ON public.salon_tenants TO anon, authenticated;
 GRANT SELECT ON public.salon_plans TO anon, authenticated;
 GRANT SELECT ON public.salon_memberships, public.salon_subscriptions TO authenticated;
 GRANT SELECT ON public.salon_tenant_settings TO anon, authenticated;
 GRANT SELECT ON public.salon_staff TO anon, authenticated;
+GRANT SELECT ON public.salon_gallery TO anon, authenticated;
 GRANT ALL ON public.salon_tenants, public.salon_memberships, public.salon_subscriptions, public.salon_tenant_settings TO service_role;
 GRANT ALL ON public.salon_staff TO service_role;
+GRANT ALL ON public.salon_gallery TO service_role;
 GRANT EXECUTE ON FUNCTION public.is_salon_member(uuid), public.is_salon_admin(uuid), public.create_salon_workspace(text, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_public_salon_settings(text) TO anon, authenticated;
 REVOKE ALL ON FUNCTION public.create_salon_workspace(text, text) FROM PUBLIC, anon;
@@ -482,6 +507,13 @@ CREATE POLICY "Public can view active salon staff" ON public.salon_staff
 FOR SELECT TO anon, authenticated USING (is_active = true);
 DROP POLICY IF EXISTS "Salon admins manage own staff" ON public.salon_staff;
 CREATE POLICY "Salon admins manage own staff" ON public.salon_staff
+FOR ALL TO authenticated USING (public.is_salon_admin(tenant_id))
+WITH CHECK (public.is_salon_admin(tenant_id));
+DROP POLICY IF EXISTS "Public can view active salon gallery" ON public.salon_gallery;
+CREATE POLICY "Public can view active salon gallery" ON public.salon_gallery
+FOR SELECT TO anon, authenticated USING (is_active = true);
+DROP POLICY IF EXISTS "Salon admins manage own gallery" ON public.salon_gallery;
+CREATE POLICY "Salon admins manage own gallery" ON public.salon_gallery
 FOR ALL TO authenticated USING (public.is_salon_admin(tenant_id))
 WITH CHECK (public.is_salon_admin(tenant_id));
 

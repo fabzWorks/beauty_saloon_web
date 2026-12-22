@@ -8,6 +8,7 @@ import { CustomersSection } from "@/features/admin/components/CustomersSection";
 import { BridalPackagesSection } from "@/features/admin/components/BridalPackagesSection";
 import { SettingsSection } from "@/features/admin/components/SettingsSection";
 import { StaffSection } from "@/features/admin/components/StaffSection";
+import { GallerySection } from "@/features/admin/components/GallerySection";
 import { NotificationsSection } from "@/features/admin/components/NotificationsSection";
 import { DashboardSection } from "@/features/admin/components/DashboardSection";
 import { BookingsSection } from "@/features/admin/components/BookingsSection";
@@ -31,6 +32,7 @@ import {
   TrendingUp,
   Bell,
   ExternalLink,
+  Images,
 } from "lucide-react";
 
 import { supabase } from "@/infrastructure/supabase/client";
@@ -79,6 +81,7 @@ type AdminSection =
   | "branches"
   | "customers"
   | "staff"
+  | "gallery"
   | "expenses"
   | "monthly-analytics"
   | "settings"
@@ -105,6 +108,7 @@ const NAV_ITEMS: {
   { id: "branches", label: "Branches", icon: MapPin },
   { id: "customers", label: "Customers", icon: Users },
   { id: "staff", label: "Staff", icon: UserRoundCheck },
+  { id: "gallery", label: "Portfolio Gallery", icon: Images },
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
@@ -547,6 +551,8 @@ function AdminPage() {
           )}
 
           {section === "staff" && <StaffSection />}
+
+          {section === "gallery" && <GallerySection />}
 
           {section === "notifications" && (
             <NotificationsSection onOpenNotification={handleOpenNotification} />

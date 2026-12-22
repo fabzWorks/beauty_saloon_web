@@ -93,8 +93,8 @@ export const listCustomerBookings = createServerFn({ method: "GET" })
     try {
       const {data} = await callApi<{data: BookingRow[]}>("/api/bookings/mine", context.accessToken, {}, input.tenantSlug);
       return {bookings: data, error: null};
-    } catch {
-      return {bookings: [], error: "Unable to load your bookings."};
+    } catch (error) {
+      return {bookings: [], error: (error as Error).message || "Unable to load your bookings."};
     }
   });
 

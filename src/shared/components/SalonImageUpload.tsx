@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { supabase } from "@/infrastructure/supabase/client";
+import { apiRequest } from "@/infrastructure/api/client";
 
 type Props = {
   tenantSlug: string;
@@ -28,19 +29,25 @@ export function SalonImageUpload({ tenantSlug, folder, value, onChange, label }:
     setUploading(true);
     setError("");
     try {
-      const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
-      const path = `${tenantSlug}/${folder}/${crypto.randomUUID()}.${extension}`;
+      const { data: signed } = await apiRequest<{ data: { path: string; token: string } }>("/api/admin/media/sign-upload", {
+        method: "POST",
+        body: JSON.stringify({ folder, contentType: file.type }),
+      });
       const { error: uploadError } = await supabase.storage
         .from("salon-media")
-        .upload(path, file, { upsert: false, contentType: file.type, cacheControl: "3600" });
+        .uploadToSignedUrl(signed.path, signed.token, file, { contentType: file.type, cacheControl: "3600" });
       if (uploadError) throw uploadError;
-      const { data } = supabase.storage.from("salon-media").getPublicUrl(path);
+      const { data } = supabase.storage.from("salon-media").getPublicUrl(signed.path);
       onChange(data.publicUrl);
     } catch (cause) {
       const message = (cause as Error).message || "Image upload failed.";
-      setError(/bucket not found/i.test(message)
+      setError(/SUPABASE_SERVICE_ROLE_KEY is required/i.test(message)
+        ? "Add SUPABASE_SERVICE_ROLE_KEY to backend/.env and restart the backend to enable secure image uploads."
+        : /bucket not found/i.test(message)
         ? "Salon media bucket is missing. Run backend/sql/tenant_media.sql in the Supabase SQL Editor."
-        : message);
+        : /row-level security policy/i.test(message)
+          ? "Signed image upload was rejected. Confirm the salon-media bucket exists and rerun backend/sql/tenant_media.sql."
+          : message);
     } finally {
       setUploading(false);
       if (inputRef.current) inputRef.current.value = "";
