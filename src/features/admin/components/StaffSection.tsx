@@ -34,6 +34,29 @@ const EMPTY_STAFF: StaffForm = {
   branch_id: "",
   is_active: true,
 };
+const JOB_TITLES = [
+  "Salon Manager",
+  "Branch Manager",
+  "Senior Stylist",
+  "Hair Stylist",
+  "Makeup Artist",
+  "Bridal Makeup Artist",
+  "Beautician",
+  "Skin Therapist",
+  "Nail Technician",
+  "Receptionist",
+  "Assistant",
+  "Other",
+];
+
+function isPakistaniMobile(value: string) {
+  if (!value.trim()) return true;
+  let digits = value.replace(/\D/g, "");
+  if (digits.startsWith("0092")) digits = digits.slice(4);
+  else if (digits.startsWith("92")) digits = digits.slice(2);
+  if (digits.startsWith("0")) digits = digits.slice(1);
+  return /^3\d{9}$/.test(digits);
+}
 
 export function StaffSection() {
   const queryClient = useQueryClient();
@@ -69,7 +92,8 @@ export function StaffSection() {
           ? (staff.find((item) => item.id === editingId)?.sort_order ?? 0)
           : staff.length,
       };
-      if (!member.name || !member.title) throw new Error("Enter a staff name and job title.");
+      if (!member.name || !member.title) throw new Error("Enter a staff name and choose a job title.");
+      if (!isPakistaniMobile(form.phone)) throw new Error("Enter a valid Pakistani mobile number, such as 03001234567 or +923001234567.");
       if (!member.branch_id) throw new Error("Select the branch this staff member works at.");
       if (editingId) {
         await apiRequest(`/api/admin/staff/${encodeURIComponent(editingId)}`, {
@@ -155,19 +179,29 @@ export function StaffSection() {
           saveMutation.mutate();
         }}
       >
-        {(["name", "title", "phone"] as const).map((key) => (
-          <label key={key} className="text-sm font-medium capitalize text-[#29483D]">
-            {key === "title" ? "Job title" : key}
-            <input
-              value={form[key]}
-              onChange={(event) => setForm((old) => ({ ...old, [key]: event.target.value }))}
-              className="mt-2 min-h-11 w-full rounded-xl border border-[#DDE4DD] px-3 font-normal outline-none focus:border-[#29483D]"
-              placeholder={
-                key === "title" ? "Senior stylist" : `Staff ${key}`
-              }
-            />
-          </label>
-        ))}
+        <label className="text-sm font-medium text-[#29483D]">
+          Name
+          <input value={form.name} onChange={(event) => setForm((old) => ({ ...old, name: event.target.value }))}
+            className="mt-2 min-h-11 w-full rounded-xl border border-[#DDE4DD] px-3 font-normal outline-none focus:border-[#29483D]" placeholder="Staff name" />
+        </label>
+        <label className="text-sm font-medium text-[#29483D]">
+          Job title
+          <select required value={JOB_TITLES.includes(form.title) ? form.title : form.title ? "Other" : ""}
+            onChange={(event) => setForm((old) => ({ ...old, title: event.target.value }))}
+            className="mt-2 min-h-11 w-full rounded-xl border border-[#DDE4DD] bg-white px-3 font-normal outline-none focus:border-[#29483D]">
+            <option value="">Choose job title</option>
+            {JOB_TITLES.map((title) => <option key={title} value={title}>{title}</option>)}
+            {form.title && !JOB_TITLES.includes(form.title) && <option value={form.title}>{form.title}</option>}
+          </select>
+        </label>
+        <label className="text-sm font-medium text-[#29483D]">
+          Phone
+          <input type="tel" inputMode="tel" autoComplete="tel" maxLength={24}
+            value={form.phone} onChange={(event) => setForm((old) => ({ ...old, phone: event.target.value }))}
+            className="mt-2 min-h-11 w-full rounded-xl border border-[#DDE4DD] px-3 font-normal outline-none focus:border-[#29483D]"
+            placeholder="03001234567 or +923001234567" aria-describedby="staff-phone-help" />
+          <span id="staff-phone-help" className="mt-1 block text-xs font-normal text-[#89938C]">Pakistani mobile number; optional.</span>
+        </label>
         <label className="text-sm font-medium text-[#29483D]">
           Branch
           <select
