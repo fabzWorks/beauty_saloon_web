@@ -1,84 +1,91 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Save, UserRound, UserRoundX } from "lucide-react";
 import { apiRequest } from "@/infrastructure/api/client";
-import type { Json } from "@/infrastructure/supabase/types";
 import { SalonLoader } from "@/shared/components/SalonLoader";
+import { SalonImageUpload } from "@/shared/components/SalonImageUpload";
+import { getActiveTenantSlug } from "@/infrastructure/api/client";
 
 type SalonStaff = {
   id: string;
+  branch_id: string;
   name: string;
   title: string;
+  image_url: string | null;
   phone: string;
-  branch: string;
-  active: boolean;
+  is_active: boolean;
+  sort_order: number;
 };
 
-const EMPTY_STAFF: Omit<SalonStaff, "id"> = {
+type StaffForm = {
+  name: string;
+  title: string;
+  image_url: string;
+  phone: string;
+  branch_id: string;
+  is_active: boolean;
+};
+
+const EMPTY_STAFF: StaffForm = {
   name: "",
   title: "",
+  image_url: "",
   phone: "",
-  branch: "",
-  active: true,
+  branch_id: "",
+  is_active: true,
 };
-
-function parseStaff(value: Json | undefined): SalonStaff[] {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return [];
-  const rows = value["staff"];
-  if (!Array.isArray(rows)) return [];
-  return rows.filter(
-    (row): row is SalonStaff =>
-      typeof row === "object" &&
-      row !== null &&
-      !Array.isArray(row) &&
-      typeof row["id"] === "string" &&
-      typeof row["name"] === "string" &&
-      typeof row["title"] === "string" &&
-      typeof row["phone"] === "string" &&
-      typeof row["branch"] === "string" &&
-      typeof row["active"] === "boolean",
-  );
-}
 
 export function StaffSection() {
   const queryClient = useQueryClient();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_STAFF);
   const [errorMessage, setErrorMessage] = useState("");
-  const settingsQuery = useQuery({
-    queryKey: ["admin-salon-settings"],
+  const branchesQuery = useQuery({
+    queryKey: ["admin-staff-branches"],
     queryFn: async () => {
-      const {data} = await apiRequest<{data: {settings: Json} | null}>('/api/admin/settings');
-      return data?.settings;
+      const { data } = await apiRequest<{ data: { id: string; name: string; is_active: boolean }[] }>("/api/admin/branches");
+      return data;
     },
   });
-  const staff = useMemo(() => parseStaff(settingsQuery.data), [settingsQuery.data]);
+  const staffQuery = useQuery({
+    queryKey: ["admin-staff"],
+    queryFn: async () => {
+      const { data } = await apiRequest<{ data: SalonStaff[] }>("/api/admin/staff");
+      return data;
+    },
+  });
+  const staff = staffQuery.data ?? [];
 
   const saveMutation = useMutation({
     mutationFn: async () => {
       const member = {
-        id: editingId ?? crypto.randomUUID(),
-        ...form,
         name: form.name.trim(),
         title: form.title.trim(),
+        image_url: form.image_url || null,
         phone: form.phone.trim(),
-        branch: form.branch.trim(),
+        branch_id: form.branch_id,
+        is_active: form.is_active,
+        sort_order: editingId
+          ? (staff.find((item) => item.id === editingId)?.sort_order ?? 0)
+          : staff.length,
       };
       if (!member.name || !member.title) throw new Error("Enter a staff name and job title.");
-      const {data} = await apiRequest<{data: {settings: Json} | null}>('/api/admin/settings');
-      const current =
-        data?.settings && typeof data.settings === "object" && !Array.isArray(data.settings)
-          ? (data.settings as Record<string, Json>)
-          : {};
-      const currentStaff = parseStaff(data?.settings);
-      const nextStaff = editingId
-        ? currentStaff.map((item) => (item.id === editingId ? member : item))
-        : [member, ...currentStaff];
-      await apiRequest('/api/admin/settings', {method: 'PUT', body: JSON.stringify({...current, staff: nextStaff})});
+      if (!member.branch_id) throw new Error("Select the branch this staff member works at.");
+      if (editingId) {
+        await apiRequest(`/api/admin/staff/${encodeURIComponent(editingId)}`, {
+          method: "PATCH",
+          body: JSON.stringify(member),
+        });
+      } else {
+        await apiRequest("/api/admin/staff", {
+          method: "POST",
+          body: JSON.stringify(member),
+        });
+      }
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["admin-salon-settings"] });
-      await queryClient.invalidateQueries({ queryKey: ["public-salon-settings"] });
+      await queryClient.invalidateQueries({ queryKey: ["admin-staff"] });
+      await queryClient.invalidateQueries({ queryKey: ["public-branch-staff"] });
       setForm(EMPTY_STAFF);
       setEditingId(null);
       setErrorMessage("");
@@ -88,14 +95,12 @@ export function StaffSection() {
 
   const removeMutation = useMutation({
     mutationFn: async (id: string) => {
-      const {data} = await apiRequest<{data: {settings: Json} | null}>('/api/admin/settings');
-      const current =
-        data?.settings && typeof data.settings === "object" && !Array.isArray(data.settings)
-          ? (data.settings as Record<string, Json>)
-          : {};
-      await apiRequest('/api/admin/settings', {method: 'PUT', body: JSON.stringify({...current, staff: parseStaff(data?.settings).filter((item) => item.id !== id)})});
+      await apiRequest(`/api/admin/staff/${encodeURIComponent(id)}`, { method: "DELETE" });
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-salon-settings"] }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["admin-staff"] });
+      await queryClient.invalidateQueries({ queryKey: ["public-branch-staff"] });
+    },
     onError: (error) => setErrorMessage(error.message),
   });
 
@@ -104,9 +109,10 @@ export function StaffSection() {
     setForm({
       name: member.name,
       title: member.title,
+      image_url: member.image_url ?? "",
       phone: member.phone,
-      branch: member.branch,
-      active: member.active,
+      branch_id: member.branch_id,
+      is_active: member.is_active,
     });
     setErrorMessage("");
   }
@@ -117,11 +123,18 @@ export function StaffSection() {
     setErrorMessage("");
   }
 
-  if (settingsQuery.isLoading) return <SalonLoader message="Loading salon staff" />;
-  if (settingsQuery.isError) {
+  if (staffQuery.isLoading || branchesQuery.isLoading) return <SalonLoader message="Loading salon staff" />;
+  if (staffQuery.isError) {
     return (
       <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-        Could not load staff: {settingsQuery.error.message}
+        Could not load staff: {staffQuery.error.message}
+      </div>
+    );
+  }
+  if (branchesQuery.isError) {
+    return (
+      <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        Could not load branches for staff assignment: {branchesQuery.error.message}
       </div>
     );
   }
@@ -142,7 +155,7 @@ export function StaffSection() {
           saveMutation.mutate();
         }}
       >
-        {(["name", "title", "phone", "branch"] as const).map((key) => (
+        {(["name", "title", "phone"] as const).map((key) => (
           <label key={key} className="text-sm font-medium capitalize text-[#29483D]">
             {key === "title" ? "Job title" : key}
             <input
@@ -150,23 +163,37 @@ export function StaffSection() {
               onChange={(event) => setForm((old) => ({ ...old, [key]: event.target.value }))}
               className="mt-2 min-h-11 w-full rounded-xl border border-[#DDE4DD] px-3 font-normal outline-none focus:border-[#29483D]"
               placeholder={
-                key === "title"
-                  ? "Senior stylist"
-                  : key === "branch"
-                    ? "Optional branch"
-                    : `Staff ${key}`
+                key === "title" ? "Senior stylist" : `Staff ${key}`
               }
             />
           </label>
         ))}
+        <label className="text-sm font-medium text-[#29483D]">
+          Branch
+          <select
+            required
+            value={form.branch_id}
+            onChange={(event) => setForm((old) => ({ ...old, branch_id: event.target.value }))}
+            className="mt-2 min-h-11 w-full rounded-xl border border-[#DDE4DD] bg-white px-3 font-normal outline-none focus:border-[#29483D]"
+          >
+            <option value="">Choose branch</option>
+            {(branchesQuery.data ?? []).filter((branch) => branch.is_active).map((branch) => (
+              <option key={branch.id} value={branch.id}>{branch.name}</option>
+            ))}
+          </select>
+        </label>
         <label className="flex items-center gap-2 text-sm text-[#29483D] sm:col-span-2">
           <input
             type="checkbox"
-            checked={form.active}
-            onChange={(event) => setForm((old) => ({ ...old, active: event.target.checked }))}
+            checked={form.is_active}
+            onChange={(event) => setForm((old) => ({ ...old, is_active: event.target.checked }))}
           />
           Active staff member
         </label>
+        <div className="sm:col-span-2 lg:col-span-4">
+          <SalonImageUpload tenantSlug={getActiveTenantSlug()} folder="staff" label="Staff Profile Image"
+            value={form.image_url} onChange={(url) => setForm((old) => ({ ...old, image_url: url }))} />
+        </div>
         {errorMessage && (
           <p role="alert" className="text-sm text-red-700 sm:col-span-2 lg:col-span-4">
             {errorMessage}
@@ -216,8 +243,8 @@ export function StaffSection() {
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <span className="flex size-11 items-center justify-center rounded-xl bg-[#EAF0EB] text-[#29483D]">
-                    <UserRound className="size-5" />
+                  <span className="flex size-11 items-center justify-center overflow-hidden rounded-xl bg-[#EAF0EB] text-[#29483D]">
+                    {member.image_url ? <img src={member.image_url} alt={member.name} className="size-full object-cover" /> : <UserRound className="size-5" />}
                   </span>
                   <div>
                     <h2 className="font-semibold text-[#29483D]">{member.name}</h2>
@@ -225,14 +252,14 @@ export function StaffSection() {
                   </div>
                 </div>
                 <span
-                  className={`rounded-full px-2.5 py-1 text-xs ${member.active ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-600"}`}
+                  className={`rounded-full px-2.5 py-1 text-xs ${member.is_active ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-600"}`}
                 >
-                  {member.active ? "Active" : "Inactive"}
+                  {member.is_active ? "Active" : "Inactive"}
                 </span>
               </div>
               <div className="mt-4 space-y-1 text-sm text-[#68766D]">
                 {member.phone && <p>{member.phone}</p>}
-                {member.branch && <p>{member.branch}</p>}
+                <p>{branchesQuery.data?.find((branch) => branch.id === member.branch_id)?.name ?? "Branch unavailable"}</p>
               </div>
               <div className="mt-5 flex gap-2 border-t border-[#EEF0EC] pt-4">
                 <button

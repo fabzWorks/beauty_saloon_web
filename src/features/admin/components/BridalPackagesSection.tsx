@@ -18,6 +18,8 @@ import {
 import { apiRequest } from "@/infrastructure/api/client";
 import type { Tables } from "@/infrastructure/supabase/types";
 import { SalonLoader } from "@/shared/components/SalonLoader";
+import { SalonImageUpload } from "@/shared/components/SalonImageUpload";
+import { getActiveTenantSlug } from "@/infrastructure/api/client";
 
 type BridalPackage = Tables<"bridal_packages">;
 type SalonEvent = Tables<"salon_events">;
@@ -1064,15 +1066,8 @@ export function BridalPackagesSection() {
                         />
                       </label>
 
-                      <label className="block text-sm font-medium text-[#68766D]">
-                        Image URL
-                        <input
-                          value={packageForm.image_url}
-                          onChange={(event) => updatePackage("image_url", event.target.value)}
-                          className={inputClass}
-                          placeholder="https://..."
-                        />
-                      </label>
+                      <SalonImageUpload tenantSlug={getActiveTenantSlug()} folder="packages" label="Package Image"
+                        value={packageForm.image_url} onChange={(url) => updatePackage("image_url", url)} />
 
                       <label className="block text-sm font-medium text-[#68766D]">
                         Offer Start Date
@@ -1193,15 +1188,8 @@ export function BridalPackagesSection() {
                         />
                       </label>
 
-                      <label className="block text-sm font-medium text-[#68766D]">
-                        Image URL
-                        <input
-                          value={eventForm.image_url}
-                          onChange={(event) => updateEvent("image_url", event.target.value)}
-                          className={inputClass}
-                          placeholder="https://..."
-                        />
-                      </label>
+                      <SalonImageUpload tenantSlug={getActiveTenantSlug()} folder="events" label="Event Image"
+                        value={eventForm.image_url} onChange={(url) => updateEvent("image_url", url)} />
                     </div>
 
                     <label className="block text-sm font-medium text-[#68766D]">

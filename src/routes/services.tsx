@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Check, Clock } from "lucide-react";
 import { WhatsAppButton } from "@/features/site/components/WhatsAppButton";
 import { useSalonBranding } from "@/features/salon/model/useSalonBranding";
+import { PUBLIC_DATA_REFRESH_MS } from "@/infrastructure/api/client";
 import { Reveal } from "@/features/site/components/Reveal";
 import { SERVICE_CATEGORIES, type ServiceItem } from "@/features/catalog/model/services";
 import {
@@ -67,9 +68,10 @@ function ServicesPage() {
   const { salonName, tenantSlug } = useSalonBranding();
   const [active, setActive] = useState<ServiceItem | null>(null);
   const servicesQuery = useQuery({
-    queryKey: PUBLIC_SERVICES_QUERY_KEY,
+    queryKey: [...PUBLIC_SERVICES_QUERY_KEY, tenantSlug],
     queryFn: fetchPublicServices,
     staleTime: 60_000,
+    refetchInterval: PUBLIC_DATA_REFRESH_MS,
   });
   const categories = servicesQuery.isError
     ? groupPublicServices(tenantSlug === "lush-beauty-salon" ? FALLBACK_PUBLIC_SERVICES : [])

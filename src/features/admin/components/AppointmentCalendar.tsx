@@ -142,7 +142,7 @@ export function AppointmentCalendar({
       </div>
 
       <div className="relative grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-pink-100 bg-gradient-to-br from-pink-50 to-white p-4">
+        <div className="rounded-2xl border border-pink-100 bg-gradient-to-br from-pink-50 to-white p-4 dark:bg-none dark:bg-card">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
               Total Bookings
@@ -153,7 +153,7 @@ export function AppointmentCalendar({
           <p className="mt-1 text-xs text-gray-500">This month</p>
         </div>
 
-        <div className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-4">
+        <div className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-4 dark:bg-none dark:bg-card">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
               Confirmed
@@ -164,7 +164,7 @@ export function AppointmentCalendar({
           <p className="mt-1 text-xs text-gray-500">Ready for appointments</p>
         </div>
 
-        <div className="rounded-2xl border border-amber-100 bg-gradient-to-br from-amber-50 to-white p-4">
+        <div className="rounded-2xl border border-amber-100 bg-gradient-to-br from-amber-50 to-white p-4 dark:bg-none dark:bg-card">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
               Pending
@@ -273,7 +273,7 @@ export function AppointmentCalendar({
           </div>
         </div>
 
-        <div className="flex flex-col rounded-2xl border border-gray-100 bg-gradient-to-br from-pink-50/70 via-white to-purple-50/70 p-4 sm:p-5">
+        <div className="flex flex-col rounded-2xl border border-gray-100 bg-gradient-to-br from-pink-50/70 via-white to-purple-50/70 p-4 sm:p-5 dark:bg-none dark:bg-card">
           <div className="mb-4">
             <p className="text-xs font-semibold uppercase tracking-widest text-pink-500">
               Daily schedule

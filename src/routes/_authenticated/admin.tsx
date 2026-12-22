@@ -333,27 +333,27 @@ function AdminPage() {
   return (
     <div className="min-h-screen bg-[#F7F8F6] text-[#26352F]">
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#203C32] text-white shadow-sm">
-        <div className="flex h-[72px] items-center justify-between px-4 md:px-7">
-          <div className="flex items-center gap-3">
+        <div className="flex h-16 items-center justify-between gap-2 px-2.5 sm:h-[72px] sm:px-4 md:px-7">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="rounded-lg p-2 hover:bg-white/10 lg:hidden"
+              className="shrink-0 rounded-lg p-1.5 hover:bg-white/10 sm:p-2 lg:hidden"
               aria-label="Toggle sidebar"
             >
               {sidebarOpen ? <X className="size-5" /> : <Menu className="size-5" />}
             </button>
-            <div className="flex size-10 items-center justify-center rounded-xl bg-[#D7C5A2] text-[#203C32]">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#D7C5A2] text-[#203C32] sm:size-10">
               <Scissors className="size-5" />
             </div>
-            <div>
-              <h1 className="font-serif text-lg font-semibold tracking-wide">
+            <div className="min-w-0 max-w-[100px] sm:max-w-none">
+              <h1 className="truncate font-serif text-[13px] font-semibold tracking-wide sm:text-lg">
                 {salonName.toLocaleUpperCase()}
               </h1>
-              <p className="text-[10px] tracking-[0.22em] text-[#D7C5A2]">ADMIN PANEL</p>
+              <p className="truncate text-[8px] tracking-[0.16em] text-[#D7C5A2] sm:text-[10px] sm:tracking-[0.22em]">ADMIN PANEL</p>
             </div>
           </div>
-          <div className="flex items-center gap-3 md:gap-5">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-3 md:gap-5">
             {(workspacesQuery.data?.length ?? 0) > 1 && (
               <label className="sr-only" htmlFor="active-salon">Active salon</label>
             )}
@@ -366,7 +366,7 @@ function AdminPage() {
                   setActiveTenantSlug(event.target.value);
                   window.location.reload();
                 }}
-                className="max-w-40 rounded-lg border border-white/20 bg-[#29483D] px-2 py-2 text-xs text-white sm:max-w-56 sm:text-sm"
+                className="w-[76px] max-w-[76px] truncate rounded-lg border border-white/20 bg-[#29483D] px-1 py-2 text-[10px] text-white sm:w-auto sm:max-w-56 sm:px-2 sm:text-sm"
               >
                 {workspacesQuery.data.map((workspace) => (
                   <option key={workspace.tenant.id} value={workspace.tenant.slug} className="text-[#26352F]">
@@ -384,9 +384,9 @@ function AdminPage() {
                 <p className="text-[11px] text-white/60">{accountEmail || "Signed-in account"}</p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <ThemeToggle />
-              <div className="rounded-full bg-white/10 p-2">
+            <div className="flex items-center gap-0.5 sm:gap-2">
+              <ThemeToggle className="size-9 sm:size-11" />
+              <div className="rounded-full bg-white/10 p-1 sm:p-2">
                 <NotificationsBell onOpenNotification={handleOpenNotification} />
               </div>
               <button
@@ -400,7 +400,7 @@ function AdminPage() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="rounded-full p-2 hover:bg-white/10 sm:hidden"
+                className="rounded-full p-1.5 hover:bg-white/10 sm:hidden"
                 aria-label="Logout"
               >
                 <LogOut className="size-5" />
@@ -410,7 +410,7 @@ function AdminPage() {
         </div>
       </header>
 
-      <div className="flex min-h-[calc(100vh-72px)]">
+      <div className="flex min-h-[calc(100vh-64px)] sm:min-h-[calc(100vh-72px)]">
         {sidebarOpen && (
           <button
             type="button"
@@ -420,7 +420,7 @@ function AdminPage() {
           />
         )}
         <aside
-          className={`fixed bottom-0 left-0 top-[72px] z-30 flex w-[260px] flex-col border-r border-[#E8EBE6] bg-white transition-transform duration-200 lg:sticky lg:top-[72px] lg:h-[calc(100vh-72px)] lg:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}
+          className={`fixed bottom-0 left-0 top-16 z-30 flex w-[min(260px,86vw)] flex-col border-r border-[#E8EBE6] bg-white transition-transform duration-200 lg:sticky lg:top-[72px] lg:h-[calc(100vh-72px)] lg:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}
         >
           <div className="border-b border-[#EEF0EC] px-6 py-6">
             <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[#9A8B70]">
@@ -474,7 +474,7 @@ function AdminPage() {
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1 px-4 py-7 md:px-7 md:py-9 lg:px-10">
+        <main className="min-w-0 flex-1 overflow-x-hidden px-3 py-5 sm:px-4 sm:py-7 md:px-7 md:py-9 lg:px-10">
           {section === "dashboard" && (
             <DashboardSection
               salonName={salonName}

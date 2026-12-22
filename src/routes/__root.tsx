@@ -168,7 +168,7 @@ function RootComponent() {
 
           {!isAdminRoute && <Footer />}
           {!isAdminRoute && <StickyCTA />}
-          <BookingAssistantWidget />
+          {!isAdminRoute && <BookingAssistantWidget />}
         </SelectedBranchProvider>
       </QueryClientProvider>
     </BookingAssistantProvider>

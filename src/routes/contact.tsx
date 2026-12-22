@@ -26,6 +26,7 @@ import {
   PUBLIC_SERVICES_QUERY_KEY,
 } from "@/features/catalog/api/public-services";
 import { useSalonBranding } from "@/features/salon/model/useSalonBranding";
+import { PUBLIC_DATA_REFRESH_MS } from "@/infrastructure/api/client";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
@@ -66,17 +67,19 @@ const SERVICES = [
 ];
 
 function ContactPage() {
-  const { salonName } = useSalonBranding();
+  const { salonName, tenantSlug } = useSalonBranding();
   const { selectedBranchId, selectBranch: saveSelectedBranch } = useSelectedBranch();
   const branchesQuery = useQuery({
-    queryKey: PUBLIC_BRANCHES_QUERY_KEY,
+    queryKey: [...PUBLIC_BRANCHES_QUERY_KEY, tenantSlug],
     queryFn: fetchPublicBranches,
     staleTime: 60_000,
+    refetchInterval: PUBLIC_DATA_REFRESH_MS,
   });
   const servicesQuery = useQuery({
-    queryKey: PUBLIC_SERVICES_QUERY_KEY,
+    queryKey: [...PUBLIC_SERVICES_QUERY_KEY, tenantSlug],
     queryFn: fetchPublicServices,
     staleTime: 60_000,
+    refetchInterval: PUBLIC_DATA_REFRESH_MS,
   });
   const branches = branchesQuery.isError
     ? FALLBACK_PUBLIC_BRANCHES

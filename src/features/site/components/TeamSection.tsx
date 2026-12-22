@@ -1,30 +1,11 @@
 import { Link } from "@tanstack/react-router";
-import { Users, Sparkles, HeartHandshake } from "lucide-react";
+import { Users } from "lucide-react";
 import teamWorking from "@/assets/team-working.jpg";
 import { Reveal } from "@/features/site/components/Reveal";
-import { useSalonBranding } from "@/features/salon/model/useSalonBranding";
-
-const points = [
-  {
-    icon: Users,
-    title: "8 trained artists",
-    text: "Bridal, hair, skin and nails specialists on one floor.",
-  },
-  {
-    icon: Sparkles,
-    title: "Team bridal packages",
-    text: "Multiple artists work together so your family is ready on time.",
-  },
-  {
-    icon: HeartHandshake,
-    title: "Female-only staff",
-    text: "A private, comfortable space for every client.",
-  },
-];
+import { useBranchStaff } from "@/features/salon/model/useBranchStaff";
 
 export function TeamSection() {
-  const { data: branding, salonName } = useSalonBranding();
-  const staff = branding?.staff ?? [];
+  const { staff, selectedBranch, salonName } = useBranchStaff();
 
   return (
     <section className="mx-auto page-shell py-16">
@@ -40,41 +21,28 @@ export function TeamSection() {
           />
           <div>
             <p className="font-script text-3xl text-primary">Our People</p>
-            <h2 className="mt-2 text-3xl">The Team Behind Every Look</h2>
+            <h2 className="mt-2 text-3xl">{selectedBranch ? `Team at ${selectedBranch.name}` : `The ${salonName} Team`}</h2>
             <p className="mt-4 text-muted-foreground">
               On bridal days our artists work as one group — makeup, hairstyling, draping and
               finishing touches running side by side so nobody waits.
             </p>
-            <ul className="mt-6 space-y-4">
-              {(staff.length > 0
-                ? [
-                    {
-                      icon: Users,
-                      title: `${staff.length} active salon professionals`,
-                      text: "Meet the artists and specialists currently on our team.",
-                    },
-                    ...points.slice(1),
-                  ]
-                : points
-              ).map((p) => (
-                <li key={p.title} className="flex gap-3">
-                  <p.icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
-                  <span>
-                    <span className="block text-sm font-medium">{p.title}</span>
-                    <span className="block text-sm text-muted-foreground">{p.text}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <div className="mt-6 flex items-start gap-3">
+              <Users className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+              <p className="text-sm text-muted-foreground">
+                {staff.length
+                  ? `${staff.length} active team member${staff.length === 1 ? "" : "s"} at ${selectedBranch?.name ?? salonName}.`
+                  : `Staff profiles for ${selectedBranch?.name ?? "this branch"} will appear here when the salon adds them.`}
+              </p>
+            </div>
             {staff.length > 0 && (
               <div className="mt-6 grid gap-2 sm:grid-cols-2">
-                {staff.slice(0, 4).map((member) => (
+                {staff.map((member) => (
                   <div key={member.id} className="rounded-xl border border-border bg-card p-3">
-                    <p className="text-sm font-medium">{member.name}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {member.title}
-                      {member.branch ? ` · ${member.branch}` : ""}
-                    </p>
+                    <div className="flex items-center gap-2">
+                      {member.image_url ? <img src={member.image_url} alt={member.name} className="size-9 rounded-full object-cover" /> : <Users className="size-5 text-primary" aria-hidden />}
+                      <p className="text-sm font-medium">{member.name}</p>
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">{member.title}</p>
                   </div>
                 ))}
               </div>

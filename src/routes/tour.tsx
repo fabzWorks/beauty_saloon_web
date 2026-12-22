@@ -10,6 +10,7 @@ import { InteractiveSalon3D } from "@/features/site/components/InteractiveSalon3
 import { SALON } from "@/features/salon/model/config";
 import { useSelectedBranch } from "@/features/salon/model/SelectedBranchProvider";
 import { useSalonBranding } from "@/features/salon/model/useSalonBranding";
+import { PUBLIC_DATA_REFRESH_MS } from "@/infrastructure/api/client";
 import {
   FALLBACK_PUBLIC_TOUR,
   fetchPublicTour,
@@ -46,15 +47,16 @@ const PANORAMA_ASSETS = {
 } as const;
 
 function TourPage() {
-  const { salonName } = useSalonBranding();
+  const { salonName, tenantSlug } = useSalonBranding();
   const { room } = Route.useSearch();
   const navigate = useNavigate({ from: "/tour" });
   const [active, setActive] = useState<"floor" | "bridal">("floor");
   const { selectedBranchId } = useSelectedBranch();
   const tourQuery = useQuery({
-    queryKey: PUBLIC_TOUR_QUERY_KEY,
+    queryKey: [...PUBLIC_TOUR_QUERY_KEY, tenantSlug],
     queryFn: fetchPublicTour,
     staleTime: 5 * 60_000,
+    refetchInterval: PUBLIC_DATA_REFRESH_MS,
   });
   const scenes = tourQuery.data?.length ? tourQuery.data : FALLBACK_PUBLIC_TOUR;
   const activeRoom = room ?? active;

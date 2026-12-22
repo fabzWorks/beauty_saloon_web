@@ -142,6 +142,88 @@ CREATE UNIQUE INDEX IF NOT EXISTS branches_tenant_id_uidx ON public.branches (te
 ALTER TABLE public.customers DROP CONSTRAINT IF EXISTS customers_phone_key;
 CREATE UNIQUE INDEX IF NOT EXISTS customers_tenant_phone_uidx ON public.customers (tenant_id, phone);
 
+-- Branch-assigned salon staff live in a tenant-scoped relational table.
+CREATE TABLE IF NOT EXISTS public.salon_staff (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES public.salon_tenants(id) ON DELETE CASCADE,
+  branch_id text NOT NULL,
+  name text NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 160),
+  title text NOT NULL CHECK (length(trim(title)) BETWEEN 1 AND 160),
+  image_url text,
+  phone text NOT NULL DEFAULT '',
+  is_active boolean NOT NULL DEFAULT true,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT salon_staff_branch_tenant_fkey
+    FOREIGN KEY (tenant_id, branch_id)
+    REFERENCES public.branches (tenant_id, id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS salon_staff_tenant_branch_idx
+  ON public.salon_staff (tenant_id, branch_id, is_active, sort_order);
+
+-- Migrate the older settings JSON staff directory, matching its branch name
+-- to the branch row so those existing profiles remain branch-scoped.
+INSERT INTO public.salon_staff (id, tenant_id, branch_id, name, title, phone, is_active, sort_order)
+SELECT
+  CASE WHEN (entry.staff ->> 'id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+    THEN (entry.staff ->> 'id')::uuid
+    ELSE md5(settings.tenant_id::text || ':' || coalesce(entry.staff ->> 'id', branch.id || ':' || entry.position::text))::uuid
+  END,
+  settings.tenant_id,
+  branch.id,
+  trim(entry.staff ->> 'name'),
+  trim(entry.staff ->> 'title'),
+  coalesce(entry.staff ->> 'phone', ''),
+  CASE WHEN lower(entry.staff ->> 'active') IN ('true', 'false')
+    THEN (entry.staff ->> 'active')::boolean ELSE true END,
+  entry.position::integer
+FROM public.salon_tenant_settings settings
+CROSS JOIN LATERAL jsonb_array_elements(
+  CASE WHEN jsonb_typeof(settings.settings -> 'staff') = 'array'
+    THEN settings.settings -> 'staff' ELSE '[]'::jsonb END
+) WITH ORDINALITY AS entry(staff, position)
+JOIN public.branches branch ON branch.tenant_id = settings.tenant_id
+  AND (
+    branch.id = entry.staff ->> 'branch_id'
+    OR lower(trim(branch.name)) = lower(trim(coalesce(entry.staff ->> 'branch', '')))
+  )
+WHERE jsonb_typeof(entry.staff) = 'object'
+  AND nullif(trim(entry.staff ->> 'name'), '') IS NOT NULL
+  AND nullif(trim(entry.staff ->> 'title'), '') IS NOT NULL
+ON CONFLICT (id) DO NOTHING;
+
+-- Ensure every online booking appears in the salon's customer directory.
+CREATE OR REPLACE FUNCTION public.add_booking_customer_to_directory()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF NEW.tenant_id IS NOT NULL
+    AND NEW.phone IS NOT NULL AND length(trim(NEW.phone)) > 0
+    AND NEW.customer_name IS NOT NULL AND length(trim(NEW.customer_name)) > 0
+  THEN
+    INSERT INTO public.customers (tenant_id, name, phone)
+    VALUES (NEW.tenant_id, trim(NEW.customer_name), trim(NEW.phone))
+    ON CONFLICT (tenant_id, phone) DO NOTHING;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS bookings_add_customer_to_directory ON public.bookings;
+CREATE TRIGGER bookings_add_customer_to_directory
+AFTER INSERT ON public.bookings
+FOR EACH ROW EXECUTE FUNCTION public.add_booking_customer_to_directory();
+
+INSERT INTO public.customers (tenant_id, name, phone)
+SELECT DISTINCT ON (tenant_id, phone) tenant_id, trim(customer_name), trim(phone)
+FROM public.bookings
+WHERE tenant_id IS NOT NULL
+  AND phone IS NOT NULL AND length(trim(phone)) > 0
+  AND customer_name IS NOT NULL AND length(trim(customer_name)) > 0
+ORDER BY tenant_id, phone, created_at DESC
+ON CONFLICT (tenant_id, phone) DO NOTHING;
+
 CREATE OR REPLACE FUNCTION public.assign_booking_tenant()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp
 AS $$
@@ -270,18 +352,24 @@ FOR EACH ROW EXECUTE FUNCTION public.touch_saas_updated_at();
 DROP TRIGGER IF EXISTS salon_subscriptions_touch_updated_at ON public.salon_subscriptions;
 CREATE TRIGGER salon_subscriptions_touch_updated_at BEFORE UPDATE ON public.salon_subscriptions
 FOR EACH ROW EXECUTE FUNCTION public.touch_saas_updated_at();
+DROP TRIGGER IF EXISTS salon_staff_touch_updated_at ON public.salon_staff;
+CREATE TRIGGER salon_staff_touch_updated_at BEFORE UPDATE ON public.salon_staff
+FOR EACH ROW EXECUTE FUNCTION public.touch_saas_updated_at();
 
 ALTER TABLE public.salon_tenants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.salon_memberships ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.salon_plans ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.salon_subscriptions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.salon_tenant_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.salon_staff ENABLE ROW LEVEL SECURITY;
 
 GRANT SELECT ON public.salon_tenants TO anon, authenticated;
 GRANT SELECT ON public.salon_plans TO anon, authenticated;
 GRANT SELECT ON public.salon_memberships, public.salon_subscriptions TO authenticated;
 GRANT SELECT ON public.salon_tenant_settings TO anon, authenticated;
+GRANT SELECT ON public.salon_staff TO anon, authenticated;
 GRANT ALL ON public.salon_tenants, public.salon_memberships, public.salon_subscriptions, public.salon_tenant_settings TO service_role;
+GRANT ALL ON public.salon_staff TO service_role;
 GRANT EXECUTE ON FUNCTION public.is_salon_member(uuid), public.is_salon_admin(uuid), public.create_salon_workspace(text, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_public_salon_settings(text) TO anon, authenticated;
 REVOKE ALL ON FUNCTION public.create_salon_workspace(text, text) FROM PUBLIC, anon;
@@ -290,6 +378,14 @@ REVOKE ALL ON FUNCTION public.create_salon_workspace(text, text) FROM PUBLIC, an
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES ('salon-branding', 'salon-branding', true, 5242880,
   ARRAY['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'])
+ON CONFLICT (id) DO UPDATE SET
+  public = EXCLUDED.public,
+  file_size_limit = EXCLUDED.file_size_limit,
+  allowed_mime_types = EXCLUDED.allowed_mime_types;
+
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('salon-media', 'salon-media', true, 8388608,
+  ARRAY['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
 ON CONFLICT (id) DO UPDATE SET
   public = EXCLUDED.public,
   file_size_limit = EXCLUDED.file_size_limit,
@@ -332,6 +428,39 @@ FOR DELETE TO authenticated USING (
   )
 );
 
+DROP POLICY IF EXISTS "Public can view salon media" ON storage.objects;
+CREATE POLICY "Public can view salon media" ON storage.objects
+FOR SELECT TO anon, authenticated USING (bucket_id = 'salon-media');
+DROP POLICY IF EXISTS "Salon admins upload own media" ON storage.objects;
+CREATE POLICY "Salon admins upload own media" ON storage.objects
+FOR INSERT TO authenticated WITH CHECK (
+  bucket_id = 'salon-media' AND EXISTS (
+    SELECT 1 FROM public.salon_tenants t
+    WHERE t.slug = (storage.foldername(name))[1] AND public.is_salon_admin(t.id)
+  )
+);
+DROP POLICY IF EXISTS "Salon admins update own media" ON storage.objects;
+CREATE POLICY "Salon admins update own media" ON storage.objects
+FOR UPDATE TO authenticated USING (
+  bucket_id = 'salon-media' AND EXISTS (
+    SELECT 1 FROM public.salon_tenants t
+    WHERE t.slug = (storage.foldername(name))[1] AND public.is_salon_admin(t.id)
+  )
+) WITH CHECK (
+  bucket_id = 'salon-media' AND EXISTS (
+    SELECT 1 FROM public.salon_tenants t
+    WHERE t.slug = (storage.foldername(name))[1] AND public.is_salon_admin(t.id)
+  )
+);
+DROP POLICY IF EXISTS "Salon admins delete own media" ON storage.objects;
+CREATE POLICY "Salon admins delete own media" ON storage.objects
+FOR DELETE TO authenticated USING (
+  bucket_id = 'salon-media' AND EXISTS (
+    SELECT 1 FROM public.salon_tenants t
+    WHERE t.slug = (storage.foldername(name))[1] AND public.is_salon_admin(t.id)
+  )
+);
+
 DROP POLICY IF EXISTS "Public can view active tenants" ON public.salon_tenants;
 CREATE POLICY "Public can view active tenants" ON public.salon_tenants
 FOR SELECT TO anon, authenticated USING (status = 'active');
@@ -346,6 +475,13 @@ CREATE POLICY "Members can view own subscription" ON public.salon_subscriptions
 FOR SELECT TO authenticated USING (public.is_salon_member(tenant_id));
 DROP POLICY IF EXISTS "Salon admins manage own tenant settings" ON public.salon_tenant_settings;
 CREATE POLICY "Salon admins manage own tenant settings" ON public.salon_tenant_settings
+FOR ALL TO authenticated USING (public.is_salon_admin(tenant_id))
+WITH CHECK (public.is_salon_admin(tenant_id));
+DROP POLICY IF EXISTS "Public can view active salon staff" ON public.salon_staff;
+CREATE POLICY "Public can view active salon staff" ON public.salon_staff
+FOR SELECT TO anon, authenticated USING (is_active = true);
+DROP POLICY IF EXISTS "Salon admins manage own staff" ON public.salon_staff;
+CREATE POLICY "Salon admins manage own staff" ON public.salon_staff
 FOR ALL TO authenticated USING (public.is_salon_admin(tenant_id))
 WITH CHECK (public.is_salon_admin(tenant_id));
 

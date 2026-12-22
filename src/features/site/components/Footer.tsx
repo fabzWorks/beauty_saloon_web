@@ -10,14 +10,16 @@ import {
   PUBLIC_BRANCHES_QUERY_KEY,
 } from "@/features/salon/api/public-branches";
 import { useSalonBranding } from "@/features/salon/model/useSalonBranding";
+import { PUBLIC_DATA_REFRESH_MS } from "@/infrastructure/api/client";
 
 export function Footer() {
   const { selectedBranchId } = useSelectedBranch();
   const settingsQuery = useSalonBranding();
   const branchesQuery = useQuery({
-    queryKey: PUBLIC_BRANCHES_QUERY_KEY,
+    queryKey: [...PUBLIC_BRANCHES_QUERY_KEY, settingsQuery.tenantSlug],
     queryFn: fetchPublicBranches,
     staleTime: 60_000,
+    refetchInterval: PUBLIC_DATA_REFRESH_MS,
   });
   const branches = branchesQuery.data ?? (settingsQuery.tenantSlug === "lush-beauty-salon" ? FALLBACK_PUBLIC_BRANCHES : []);
   const branch =

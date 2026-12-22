@@ -32,6 +32,7 @@ import {
 import { SALON, waLink } from "@/features/salon/model/config";
 import { useSelectedBranch } from "@/features/salon/model/SelectedBranchProvider";
 import { useSalonBranding } from "@/features/salon/model/useSalonBranding";
+import { PUBLIC_DATA_REFRESH_MS } from "@/infrastructure/api/client";
 import { getActiveTenantSlug } from "@/infrastructure/api/client";
 import { formatLongDate, isPastDay, toKey } from "@/features/booking/model/calendar";
 import {
@@ -92,14 +93,16 @@ function BookingPage() {
   const { service: serviceParam, branch: branchParam } = Route.useSearch();
   const navigate = useNavigate({ from: "/booking" });
   const servicesQuery = useQuery({
-    queryKey: PUBLIC_SERVICES_QUERY_KEY,
+    queryKey: [...PUBLIC_SERVICES_QUERY_KEY, tenantSlug],
     queryFn: fetchPublicServices,
     staleTime: 60_000,
+    refetchInterval: PUBLIC_DATA_REFRESH_MS,
   });
   const branchesQuery = useQuery({
-    queryKey: PUBLIC_BRANCHES_QUERY_KEY,
+    queryKey: [...PUBLIC_BRANCHES_QUERY_KEY, tenantSlug],
     queryFn: fetchPublicBranches,
     staleTime: 60_000,
+    refetchInterval: PUBLIC_DATA_REFRESH_MS,
   });
   const services = servicesQuery.isError
     ? (tenantSlug === "lush-beauty-salon" ? FALLBACK_PUBLIC_SERVICES : [])

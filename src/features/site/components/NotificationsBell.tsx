@@ -137,10 +137,10 @@ export function NotificationsBell({ onOpenNotification }: NotificationsBellProps
         aria-label={`Notifications${unread ? ` (${unread} unread)` : ""}`}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="relative inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-sm font-medium transition-colors hover:bg-accent"
+        className="relative inline-flex min-h-9 items-center gap-2 rounded-full border border-border px-2.5 text-sm font-medium transition-colors hover:bg-accent sm:min-h-11 sm:px-4"
       >
         <Bell className="size-4" aria-hidden />
-        Notifications
+        <span className="hidden sm:inline">Notifications</span>
         {unread > 0 && (
           <span className="absolute -right-1 -top-1 inline-flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
             {unread > 9 ? "9+" : unread}

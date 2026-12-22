@@ -57,6 +57,7 @@ import {
 import { SalonLoader } from "@/shared/components/SalonLoader";
 import { useSelectedBranch } from "@/features/salon/model/SelectedBranchProvider";
 import { useSalonBranding } from "@/features/salon/model/useSalonBranding";
+import { PUBLIC_DATA_REFRESH_MS } from "@/infrastructure/api/client";
 
 const fallbackServices = [
   {
@@ -168,20 +169,23 @@ function Home() {
   );
 
   const branchesQuery = useQuery({
-    queryKey: PUBLIC_BRANCHES_QUERY_KEY,
+    queryKey: [...PUBLIC_BRANCHES_QUERY_KEY, tenantSlug],
     queryFn: fetchPublicBranches,
     staleTime: 60_000,
+    refetchInterval: PUBLIC_DATA_REFRESH_MS,
   });
   const servicesQuery = useQuery({
-    queryKey: PUBLIC_SERVICES_QUERY_KEY,
+    queryKey: [...PUBLIC_SERVICES_QUERY_KEY, tenantSlug],
     queryFn: fetchPublicServices,
     staleTime: 60_000,
+    refetchInterval: PUBLIC_DATA_REFRESH_MS,
   });
 
   const tourQuery = useQuery({
-    queryKey: PUBLIC_TOUR_QUERY_KEY,
+    queryKey: [...PUBLIC_TOUR_QUERY_KEY, tenantSlug],
     queryFn: fetchPublicTour,
     staleTime: 5 * 60_000,
+    refetchInterval: PUBLIC_DATA_REFRESH_MS,
   });
   const tourScenes = tourQuery.data?.length ? tourQuery.data : FALLBACK_PUBLIC_TOUR;
   const activeTourScene = tourScenes.find((scene) => scene.id === activeTourRoom) ?? tourScenes[0]!;
@@ -192,7 +196,7 @@ function Home() {
     isLoading: packagesLoading,
     isError: packagesError,
   } = useQuery({
-    queryKey: ["public-home-bridal-packages"],
+    queryKey: ["public-home-bridal-packages", tenantSlug],
     queryFn: async () => {
       const { data } = await apiRequest<{
         data: {
@@ -210,6 +214,7 @@ function Home() {
       }>("/api/public/bridal-packages");
       return data;
     },
+    refetchInterval: PUBLIC_DATA_REFRESH_MS,
   });
 
   const branches = branchesQuery.isError

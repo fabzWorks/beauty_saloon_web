@@ -5,6 +5,8 @@ import { Plus, Search, Pencil, Trash2, Eye, X, Save, Scissors, Power } from "luc
 import { apiRequest } from "@/infrastructure/api/client";
 import type { Tables } from "@/infrastructure/supabase/types";
 import { SalonLoader } from "@/shared/components/SalonLoader";
+import { SalonImageUpload } from "@/shared/components/SalonImageUpload";
+import { getActiveTenantSlug } from "@/infrastructure/api/client";
 
 type Service = Tables<"services">;
 
@@ -548,16 +550,8 @@ export function ServicesSection() {
                     />
                   </label>
 
-                  <label className="block text-sm font-medium text-[#68766D]">
-                    Image Key *
-                    <input
-                      required
-                      value={form.image_key}
-                      onChange={(event) => updateField("image_key", event.target.value)}
-                      className={inputClass}
-                      placeholder="e.g. heroBride"
-                    />
-                  </label>
+                  <SalonImageUpload tenantSlug={getActiveTenantSlug()} folder="services" label="Service Image *"
+                    value={form.image_key} onChange={(url) => updateField("image_key", url)} />
                 </div>
 
                 <label className="block text-sm font-medium text-[#68766D]">

@@ -3,6 +3,7 @@ import {supabase} from '@/infrastructure/supabase/client';
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000').replace(/\/$/, '');
 const TENANT_STORAGE_KEY = 'lush.active-tenant-slug';
 const DEFAULT_TENANT_SLUG = import.meta.env.VITE_TENANT_SLUG || 'lush-beauty-salon';
+export const PUBLIC_DATA_REFRESH_MS = 3000;
 
 export function getActiveTenantSlug() {
   if (typeof window === 'undefined') return DEFAULT_TENANT_SLUG;
