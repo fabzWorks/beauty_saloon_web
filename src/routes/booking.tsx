@@ -42,6 +42,7 @@ import {
   pkr,
 } from "@/features/booking/model/payments";
 import type { PaymentPlan } from "@/features/booking/model/payments";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 
 export const Route = createFileRoute("/booking")({
   validateSearch: (search: Record<string, unknown>): { service?: string; branch?: string } => ({
@@ -168,6 +169,8 @@ function BookingPage() {
   const [txId, setTxId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [noSlotsOpen, setNoSlotsOpen] = useState(false);
+  const [noSlotsNoticeKey, setNoSlotsNoticeKey] = useState<string | null>(null);
 
   const saveBooking = useServerFn(createBooking);
   const saveCustomerBooking = useServerFn(createCustomerBooking);
@@ -206,6 +209,8 @@ function BookingPage() {
         `/api/public/availability?date=${encodeURIComponent(selectedKey)}&branchId=${encodeURIComponent(selectedBranch.id)}`,
       ),
     enabled: Boolean(selectedBranch.id),
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
   });
   const availableSlots = availabilityQuery.data?.slots ?? [];
   const summary = {
@@ -220,6 +225,14 @@ function BookingPage() {
     )
       setSlot(null);
   }, [availabilityQuery.data, availableSlots, slot]);
+  useEffect(() => {
+    if (!availabilityQuery.isSuccess || availabilityQuery.isFetching || summary.open > 0) return;
+    const key = `${selectedKey}:${selectedBranch.id}`;
+    if (noSlotsNoticeKey !== key) {
+      setNoSlotsNoticeKey(key);
+      setNoSlotsOpen(true);
+    }
+  }, [availabilityQuery.isSuccess, availabilityQuery.isFetching, summary.open, selectedKey, selectedBranch.id, noSlotsNoticeKey]);
 
   const waMessage = `Hi ${salonName}!
 
@@ -452,6 +465,7 @@ Please confirm this appointment.`;
                 ? "Loading availability"
                 : `${summary.open} of ${availableSlots.length} slots open`}
             </p>
+            <p className="mt-1 text-xs text-muted-foreground">{selectedBranch.name} hours: {selectedBranch.hours}</p>
 
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
               {availableSlots.map(({ time: t, available }) => {
@@ -482,11 +496,6 @@ Please confirm this appointment.`;
                   </button>
                 );
               })}
-              {!availabilityQuery.isLoading && availableSlots.length === 0 && (
-                <p className="text-sm text-muted-foreground">
-                  No booking slots are configured for this date.
-                </p>
-              )}
             </div>
           </div>
         </div>
@@ -751,6 +760,17 @@ Please confirm this appointment.`;
           )}
         </div>
       </div>
+      <Dialog open={noSlotsOpen} onOpenChange={setNoSlotsOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{selectedKey === toKey(new Date()) ? "No slots available today" : "No slots available"}</DialogTitle>
+            <DialogDescription>
+              {selectedKey === toKey(new Date()) ? `There are no more available time slots today at ${selectedBranch.name}.` : `There are no available time slots on ${formatLongDate(selected)} at ${selectedBranch.name}.`} Please choose another date or branch.
+            </DialogDescription>
+          </DialogHeader>
+          <button type="button" onClick={() => setNoSlotsOpen(false)} className="min-h-11 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground">Choose another time</button>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
