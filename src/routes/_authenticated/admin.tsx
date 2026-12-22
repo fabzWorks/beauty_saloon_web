@@ -30,9 +30,12 @@ import {
   ChevronRight,
   TrendingUp,
   Bell,
+  ExternalLink,
 } from "lucide-react";
 
 import { supabase } from "@/infrastructure/supabase/client";
+import { getActiveTenantSlug, getSalonWebsiteUrl, setActiveTenantSlug } from "@/infrastructure/api/client";
+import { fetchMySalons } from "@/features/salon/api/tenants";
 import { getIsAdmin, listBookings, updateBooking } from "@/features/booking/api/bookings.functions";
 import type { BookingStatus } from "@/features/booking/api/bookings.functions";
 import { bookingsToCsv, downloadCsv } from "@/features/admin/model/csv";
@@ -108,6 +111,7 @@ const NAV_ITEMS: {
 function AdminPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const tenantSlug = getActiveTenantSlug();
 
   const fetchIsAdmin = useServerFn(getIsAdmin);
   const fetchBookings = useServerFn(listBookings);
@@ -173,22 +177,40 @@ function AdminPage() {
   }, []);
 
   const adminQuery = useQuery({
-    queryKey: ["is-admin"],
-    queryFn: () => fetchIsAdmin({}),
+    queryKey: ["is-admin", tenantSlug],
+    queryFn: () => fetchIsAdmin({ data: { tenantSlug } }),
   });
 
   const salonSettingsQuery = useQuery({
-    queryKey: ["public-salon-settings"],
-    queryFn: () => fetchSalonSettings({}),
+    queryKey: ["public-salon-settings", tenantSlug],
+    queryFn: () => fetchSalonSettings({ data: { tenantSlug } }),
     staleTime: 60_000,
   });
+  const workspacesQuery = useQuery({
+    queryKey: ["my-salon-workspaces"],
+    queryFn: fetchMySalons,
+    staleTime: 60_000,
+  });
+
+  useEffect(() => {
+    const ownedWorkspaces = workspacesQuery.data?.filter(
+      (workspace) =>
+        workspace.status === "active" &&
+        (workspace.role === "owner" || workspace.role === "admin"),
+    );
+    if (!ownedWorkspaces?.length) return;
+    if (ownedWorkspaces.some((workspace) => workspace.tenant.slug === tenantSlug)) return;
+    setActiveTenantSlug(ownedWorkspaces[0]!.tenant.slug);
+    window.location.reload();
+  }, [tenantSlug, workspacesQuery.data]);
+
   const salonName = salonSettingsQuery.data?.name ?? SALON.name;
 
   const isAdmin = adminQuery.data?.isAdmin ?? false;
 
   const bookingsQuery = useQuery({
-    queryKey: ["bookings"],
-    queryFn: () => fetchBookings({}),
+    queryKey: ["bookings", tenantSlug],
+    queryFn: () => fetchBookings({ data: { tenantSlug } }),
     enabled: isAdmin,
   });
 
@@ -197,9 +219,9 @@ function AdminPage() {
     Error,
     BookingUpdateVariables
   >({
-    mutationFn: (vars) => saveBooking({ data: vars }),
+    mutationFn: (vars) => saveBooking({ data: { ...vars, tenantSlug } }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["bookings"] });
+      queryClient.invalidateQueries({ queryKey: ["bookings", tenantSlug] });
     },
   });
 
@@ -332,6 +354,27 @@ function AdminPage() {
             </div>
           </div>
           <div className="flex items-center gap-3 md:gap-5">
+            {(workspacesQuery.data?.length ?? 0) > 1 && (
+              <label className="sr-only" htmlFor="active-salon">Active salon</label>
+            )}
+            {(workspacesQuery.data?.length ?? 0) > 1 && (
+              <select
+                id="active-salon"
+                aria-label="Switch salon workspace"
+                value={tenantSlug}
+                onChange={(event) => {
+                  setActiveTenantSlug(event.target.value);
+                  window.location.reload();
+                }}
+                className="max-w-40 rounded-lg border border-white/20 bg-[#29483D] px-2 py-2 text-xs text-white sm:max-w-56 sm:text-sm"
+              >
+                {workspacesQuery.data.map((workspace) => (
+                  <option key={workspace.tenant.id} value={workspace.tenant.slug} className="text-[#26352F]">
+                    {workspace.tenant.name}
+                  </option>
+                ))}
+              </select>
+            )}
             <div className="hidden items-center gap-2 sm:flex">
               <div className="flex size-9 items-center justify-center rounded-full bg-white/10">
                 <Users className="size-4" />
@@ -411,6 +454,14 @@ function AdminPage() {
             <div className="mb-3 rounded-xl bg-[#F5F7F4] p-3">
               <p className="text-xs font-medium text-[#29483D]">{salonName}</p>
               <p className="mt-1 text-[11px] text-[#87918A]">Management Dashboard</p>
+              <a
+                href={getSalonWebsiteUrl(tenantSlug)}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-[#29483D] underline underline-offset-2"
+              >
+                View salon website <ExternalLink className="size-3.5" />
+              </a>
             </div>
             <button
               type="button"

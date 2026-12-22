@@ -1,10 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import { Users, Sparkles, HeartHandshake } from "lucide-react";
 import teamWorking from "@/assets/team-working.jpg";
 import { Reveal } from "@/features/site/components/Reveal";
-import { getPublicSalonSettings } from "@/features/salon/api/public-settings.functions";
+import { useSalonBranding } from "@/features/salon/model/useSalonBranding";
 
 const points = [
   {
@@ -25,13 +23,8 @@ const points = [
 ];
 
 export function TeamSection() {
-  const fetchSettings = useServerFn(getPublicSalonSettings);
-  const staffQuery = useQuery({
-    queryKey: ["public-salon-settings"],
-    queryFn: () => fetchSettings({}),
-    staleTime: 60_000,
-  });
-  const staff = staffQuery.data?.staff ?? [];
+  const { data: branding, salonName } = useSalonBranding();
+  const staff = branding?.staff ?? [];
 
   return (
     <section className="mx-auto page-shell py-16">
@@ -39,7 +32,7 @@ export function TeamSection() {
         <div className="grid items-center gap-10 md:grid-cols-2">
           <img
             src={teamWorking}
-            alt="Lush Beauty Salon team of makeup artists and hair stylists working with clients in Rawalpindi"
+            alt={`Salon team of makeup artists and hair stylists at ${salonName}`}
             width={1600}
             height={900}
             loading="lazy"

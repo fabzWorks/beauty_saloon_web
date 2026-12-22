@@ -1,20 +1,31 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { MapPin, Navigation } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { MapPin, Navigation, Share2 } from "lucide-react";
+import { toast } from "sonner";
 import salonPano from "@/assets/salon-pano.jpg";
 import bridalPano from "@/assets/bridal-room-pano.jpg";
 import { PanoViewer } from "@/features/site/components/PanoViewer";
 import { InteractiveSalon3D } from "@/features/site/components/InteractiveSalon3D";
 import { SALON } from "@/features/salon/model/config";
+import { useSelectedBranch } from "@/features/salon/model/SelectedBranchProvider";
+import { useSalonBranding } from "@/features/salon/model/useSalonBranding";
+import {
+  FALLBACK_PUBLIC_TOUR,
+  fetchPublicTour,
+  PUBLIC_TOUR_QUERY_KEY,
+} from "@/features/site/api/public-tour";
 
 export const Route = createFileRoute("/tour")({
+  validateSearch: (search: Record<string, unknown>): { room?: "floor" | "bridal" } =>
+    search["room"] === "floor" || search["room"] === "bridal" ? { room: search["room"] } : {},
   head: () => ({
     meta: [
       { title: "Interactive 3D & 360° Salon Tour | Lush Beauty Salon Rawalpindi" },
       {
         name: "description",
         content:
-          "Explore an interactive 3D salon concept and 360° photos of Lush Beauty Salon in Commercial Market, Rawalpindi.",
+          "Explore Lush Beauty Salon in an immersive, interactive 360° tour in Commercial Market, Rawalpindi.",
       },
       { property: "og:title", content: "360° Virtual Tour of Lush Beauty Salon Rawalpindi" },
       {
@@ -29,26 +40,25 @@ export const Route = createFileRoute("/tour")({
   component: TourPage,
 });
 
-const SCENES = [
-  {
-    id: "floor",
-    label: "Styling Floor",
-    src: salonPano,
-    alt: "360 degree view of the Lush Beauty Salon styling floor with rose gold mirrors",
-    text: "Six styling stations, rose gold mirrors and warm lighting tuned for makeup accuracy.",
-  },
-  {
-    id: "bridal",
-    label: "Bridal Room",
-    src: bridalPano,
-    alt: "360 degree view of the private bridal makeup room at Lush Beauty Salon",
-    text: "A private room for brides and family, with vanity lighting and space for your party.",
-  },
-] as const;
+const PANORAMA_ASSETS = {
+  "salon-pano": salonPano,
+  "bridal-room-pano": bridalPano,
+} as const;
 
 function TourPage() {
-  const [active, setActive] = useState<(typeof SCENES)[number]["id"]>("floor");
-  const scene = SCENES.find((s) => s.id === active)!;
+  const { salonName } = useSalonBranding();
+  const { room } = Route.useSearch();
+  const navigate = useNavigate({ from: "/tour" });
+  const [active, setActive] = useState<"floor" | "bridal">("floor");
+  const { selectedBranchId } = useSelectedBranch();
+  const tourQuery = useQuery({
+    queryKey: PUBLIC_TOUR_QUERY_KEY,
+    queryFn: fetchPublicTour,
+    staleTime: 5 * 60_000,
+  });
+  const scenes = tourQuery.data?.length ? tourQuery.data : FALLBACK_PUBLIC_TOUR;
+  const activeRoom = room ?? active;
+  const scene = scenes.find((item) => item.id === activeRoom) ?? scenes[0]!;
 
   return (
     <section className="mx-auto page-shell py-14">
@@ -61,13 +71,13 @@ function TourPage() {
       </div>
 
       <div className="mt-8 flex justify-center gap-2">
-        {SCENES.map((s) => (
+        {scenes.map((s) => (
           <button
             key={s.id}
             type="button"
             onClick={() => setActive(s.id)}
             className={`min-h-11 rounded-full px-5 text-sm transition-colors ${
-              active === s.id
+              activeRoom === s.id
                 ? "bg-primary text-primary-foreground"
                 : "border border-border hover:bg-accent"
             }`}
@@ -88,15 +98,24 @@ function TourPage() {
             look, with interactive drag and zoom controls.
           </p>
         </div>
-        <InteractiveSalon3D room={active} />
+        <InteractiveSalon3D room={scene.id} />
       </div>
 
       <div className="mt-6">
         <p className="mb-3 text-center text-sm font-semibold text-muted-foreground">
           More salon photos
         </p>
-        <PanoViewer src={scene.src} alt={scene.alt} className="h-[300px] md:h-[460px]" />
+        <PanoViewer
+          src={PANORAMA_ASSETS[scene.assetKey]}
+          alt={scene.alt}
+          className="h-[300px] md:h-[460px]"
+        />
         <p className="mt-4 text-center text-sm text-muted-foreground">{scene.text}</p>
+        {tourQuery.isError && (
+          <p className="mt-2 text-center text-xs text-muted-foreground">
+            Showing saved tour details while the live salon API is unavailable.
+          </p>
+        )}
       </div>
 
       <div className="mt-10 flex flex-wrap justify-center gap-3">
@@ -111,11 +130,42 @@ function TourPage() {
         </a>
         <Link
           to="/booking"
+          search={{
+            service: scene.bookingServiceId,
+            ...(selectedBranchId ? { branch: selectedBranchId } : {}),
+          }}
           className="inline-flex min-h-12 items-center gap-2 rounded-full border border-primary px-6 text-sm font-medium"
         >
           <MapPin className="size-4" aria-hidden />
-          Book a visit
+          Book this room
         </Link>
+        <button
+          type="button"
+          onClick={async () => {
+            const url = new URL(window.location.href);
+            url.searchParams.set("room", scene.id);
+            const shareData = {
+              title: `${salonName} 360° Tour`,
+              text: `Explore the ${scene.label} at ${salonName}.`,
+              url: url.toString(),
+            };
+            try {
+              if (navigator.share) {
+                await navigator.share(shareData);
+                return;
+              }
+              await navigator.clipboard.writeText(shareData.url);
+              toast.success("Tour link copied");
+            } catch (error) {
+              if (error instanceof DOMException && error.name === "AbortError") return;
+              toast.error("Could not share the tour link");
+            }
+          }}
+          className="inline-flex min-h-12 items-center gap-2 rounded-full border border-border px-6 text-sm font-medium hover:bg-accent"
+        >
+          <Share2 className="size-4" aria-hidden />
+          Share this room
+        </button>
       </div>
     </section>
   );

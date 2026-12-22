@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { LogIn } from "lucide-react";
 import {signInWithApi, signUpWithApi} from "@/infrastructure/api/auth";
@@ -107,6 +107,14 @@ function AuthPage() {
             {mode === "signin" ? "Sign in" : "Create account"}
           </button>
         </form>
+
+        <Link to="/salon-start" className="mt-4 block w-full text-center text-sm font-medium text-primary hover:underline">
+          Start a salon workspace
+        </Link>
+
+        <Link to="/salon-start" className="mt-4 block w-full text-center text-sm font-medium text-primary hover:underline">
+          Start a salon workspace
+        </Link>
 
         <button
           type="button"

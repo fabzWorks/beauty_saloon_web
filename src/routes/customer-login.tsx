@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ArrowLeft, LogIn, UserRound } from "lucide-react";
 import {signInWithApi, signUpWithApi} from "@/infrastructure/api/auth";
 import { SalonLoader } from "@/shared/components/SalonLoader";
+import { useSalonBranding } from "@/features/salon/model/useSalonBranding";
 
 export const Route = createFileRoute("/customer-login")({
   validateSearch: (search: Record<string, unknown>) =>
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/customer-login")({
 });
 
 function CustomerLoginPage() {
+  const { salonName } = useSalonBranding();
   const navigate = useNavigate();
   const { mode: initialMode } = Route.useSearch();
   const [mode, setMode] = useState<"signin" | "signup">(initialMode ?? "signin");
@@ -74,7 +76,7 @@ function CustomerLoginPage() {
         <div className="mb-5 grid size-12 place-items-center rounded-full bg-primary/10 text-primary">
           <UserRound className="size-6" aria-hidden />
         </div>
-        <p className="font-script text-3xl text-primary">Welcome to Lush</p>
+        <p className="font-script text-3xl text-primary">Welcome to {salonName}</p>
         <h1 className="mt-1 text-2xl font-medium">
           {mode === "signin" ? "Customer sign in" : "Create your account"}
         </h1>
@@ -162,7 +164,7 @@ function CustomerLoginPage() {
           className="mt-4 w-full text-sm text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
         >
           {mode === "signin"
-            ? "New to Lush? Create a customer account"
+            ? `New to ${salonName}? Create a customer account`
             : "Already have an account? Sign in"}
         </button>
       </div>

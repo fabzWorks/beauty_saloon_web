@@ -2,10 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  createBooking,
-  createCustomerBooking,
-} from "@/features/booking/api/bookings.functions";
+import { createBooking, createCustomerBooking } from "@/features/booking/api/bookings.functions";
 import { supabase } from "@/infrastructure/supabase/client";
 import { apiRequest } from "@/infrastructure/api/client";
 import {
@@ -34,11 +31,9 @@ import {
 
 import { SALON, waLink } from "@/features/salon/model/config";
 import { useSelectedBranch } from "@/features/salon/model/SelectedBranchProvider";
-import {
-  formatLongDate,
-  isPastDay,
-  toKey,
-} from "@/features/booking/model/calendar";
+import { useSalonBranding } from "@/features/salon/model/useSalonBranding";
+import { getActiveTenantSlug } from "@/infrastructure/api/client";
+import { formatLongDate, isPastDay, toKey } from "@/features/booking/model/calendar";
 import {
   PAYMENT_METHODS,
   PAYMENT_PLANS,
@@ -48,10 +43,10 @@ import {
 import type { PaymentPlan } from "@/features/booking/model/payments";
 
 export const Route = createFileRoute("/booking")({
-  validateSearch: (search: Record<string, unknown>): { service?: string } =>
-    typeof search["service"] === "string"
-      ? { service: search["service"] as string }
-      : {},
+  validateSearch: (search: Record<string, unknown>): { service?: string; branch?: string } => ({
+    ...(typeof search["service"] === "string" ? { service: search["service"] } : {}),
+    ...(typeof search["branch"] === "string" ? { branch: search["branch"] } : {}),
+  }),
 
   head: () => ({
     meta: [
@@ -67,8 +62,7 @@ export const Route = createFileRoute("/booking")({
       },
       {
         property: "og:description",
-        content:
-          "Pick a date and time, then pay online or confirm on WhatsApp.",
+        content: "Pick a date and time, then pay online or confirm on WhatsApp.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -93,8 +87,9 @@ function makeReference(seed: string) {
 }
 
 function BookingPage() {
+  const { salonName, tenantSlug } = useSalonBranding();
   const { selectedBranchId, selectBranch } = useSelectedBranch();
-  const { service: serviceParam } = Route.useSearch();
+  const { service: serviceParam, branch: branchParam } = Route.useSearch();
   const navigate = useNavigate({ from: "/booking" });
   const servicesQuery = useQuery({
     queryKey: PUBLIC_SERVICES_QUERY_KEY,
@@ -107,17 +102,15 @@ function BookingPage() {
     staleTime: 60_000,
   });
   const services = servicesQuery.isError
-    ? FALLBACK_PUBLIC_SERVICES
-    : servicesQuery.data ?? FALLBACK_PUBLIC_SERVICES;
+    ? (tenantSlug === "lush-beauty-salon" ? FALLBACK_PUBLIC_SERVICES : [])
+    : (servicesQuery.data ?? (tenantSlug === "lush-beauty-salon" ? FALLBACK_PUBLIC_SERVICES : []));
   const branches = branchesQuery.isError
-    ? FALLBACK_PUBLIC_BRANCHES
-    : branchesQuery.data ?? FALLBACK_PUBLIC_BRANCHES;
+    ? (tenantSlug === "lush-beauty-salon" ? FALLBACK_PUBLIC_BRANCHES : [])
+    : (branchesQuery.data ?? (tenantSlug === "lush-beauty-salon" ? FALLBACK_PUBLIC_BRANCHES : []));
 
   const today = new Date();
 
-  const [cursor, setCursor] = useState(
-    new Date(today.getFullYear(), today.getMonth(), 1),
-  );
+  const [cursor, setCursor] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
 
   const [selected, setSelected] = useState<Date>(today);
   const [slot, setSlot] = useState<string | null>(null);
@@ -128,22 +121,26 @@ function BookingPage() {
       FALLBACK_PUBLIC_SERVICES[0]!.id,
   );
 
-  const [branchName, setBranchName] = useState<string>(
-    SALON.branches[0]!.name,
-  );
+  const [branchName, setBranchName] = useState<string>(SALON.branches[0]!.name);
 
   useEffect(() => {
     setServiceId((current) => {
       if (serviceParam && services.some((service) => service.id === serviceParam)) {
         return serviceParam;
       }
-      return services.some((service) => service.id === current)
-        ? current
-        : services[0]?.id ?? "";
+      return services.some((service) => service.id === current) ? current : (services[0]?.id ?? "");
     });
   }, [serviceParam, services]);
 
   useEffect(() => {
+    const requestedBranch = branchParam
+      ? branches.find((branch) => branch.id === branchParam)
+      : undefined;
+    if (requestedBranch) {
+      if (requestedBranch.name !== branchName) setBranchName(requestedBranch.name);
+      if (requestedBranch.id !== selectedBranchId) selectBranch(requestedBranch.id);
+      return;
+    }
     const sharedBranch = branches.find((branch) => branch.id === selectedBranchId);
     if (sharedBranch && sharedBranch.name !== branchName) {
       setBranchName(sharedBranch.name);
@@ -153,7 +150,7 @@ function BookingPage() {
       setBranchName(branches[0]?.name ?? "");
       if (branches[0]) selectBranch(branches[0].id);
     }
-  }, [branches, branchName, selectedBranchId, selectBranch]);
+  }, [branches, branchName, branchParam, selectedBranchId, selectBranch]);
 
   const selectedBranch =
     branches.find((branch) => branch.name === branchName) ??
@@ -161,9 +158,7 @@ function BookingPage() {
     FALLBACK_PUBLIC_BRANCHES[0]!;
 
   const [plan, setPlan] = useState<PaymentPlan>("advance50");
-  const [methodId, setMethodId] = useState<string>(
-    PAYMENT_METHODS[0]!.id,
-  );
+  const [methodId, setMethodId] = useState<string>(PAYMENT_METHODS[0]!.id);
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -182,35 +177,19 @@ function BookingPage() {
 
   const due = payableAmount(svc.amount, plan);
 
-  const needsTx =
-    plan !== "onplace" &&
-    method.needsReference &&
-    method.id !== "cash";
+  const needsTx = plan !== "onplace" && method.needsReference && method.id !== "cash";
 
   const days = useMemo(() => {
-    const first = new Date(
-      cursor.getFullYear(),
-      cursor.getMonth(),
-      1,
-    );
+    const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
 
     const lead = (first.getDay() + 6) % 7;
 
-    const total = new Date(
-      cursor.getFullYear(),
-      cursor.getMonth() + 1,
-      0,
-    ).getDate();
+    const total = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0).getDate();
 
-    const cells: (Date | null)[] = Array.from(
-      { length: lead },
-      () => null,
-    );
+    const cells: (Date | null)[] = Array.from({ length: lead }, () => null);
 
     for (let d = 1; d <= total; d++) {
-      cells.push(
-        new Date(cursor.getFullYear(), cursor.getMonth(), d),
-      );
+      cells.push(new Date(cursor.getFullYear(), cursor.getMonth(), d));
     }
 
     return cells;
@@ -219,16 +198,27 @@ function BookingPage() {
   const selectedKey = toKey(selected);
   const availabilityQuery = useQuery({
     queryKey: ["booking-availability", selectedKey, selectedBranch.id],
-    queryFn: () => apiRequest<{slots: {time: string; available: boolean}[]}>(`/api/public/availability?date=${encodeURIComponent(selectedKey)}&branchId=${encodeURIComponent(selectedBranch.id)}`),
+    queryFn: () =>
+      apiRequest<{ slots: { time: string; available: boolean }[] }>(
+        `/api/public/availability?date=${encodeURIComponent(selectedKey)}&branchId=${encodeURIComponent(selectedBranch.id)}`,
+      ),
     enabled: Boolean(selectedBranch.id),
   });
   const availableSlots = availabilityQuery.data?.slots ?? [];
-  const summary = {open: availableSlots.filter((item) => item.available).length, full: availableSlots.length > 0 && availableSlots.every((item) => !item.available)};
+  const summary = {
+    open: availableSlots.filter((item) => item.available).length,
+    full: availableSlots.length > 0 && availableSlots.every((item) => !item.available),
+  };
   useEffect(() => {
-    if (slot && availabilityQuery.data && !availableSlots.some((item) => item.time === slot && item.available)) setSlot(null);
+    if (
+      slot &&
+      availabilityQuery.data &&
+      !availableSlots.some((item) => item.time === slot && item.available)
+    )
+      setSlot(null);
   }, [availabilityQuery.data, availableSlots, slot]);
 
-  const waMessage = `Hi Lush Beauty Salon!
+  const waMessage = `Hi ${salonName}!
 
 Name: ${name || "—"}
 Phone: ${phone || "—"}
@@ -265,21 +255,20 @@ Please confirm this appointment.`;
     }
 
     if (needsTx && txId.trim().length < 4) {
-      return setError(
-        "Enter the transaction ID / TID of your transfer.",
-      );
+      return setError("Enter the transaction ID / TID of your transfer.");
     }
 
     setError(null);
     setSaving(true);
 
-    const reference = makeReference(
-      `${name}|${phone}|${selectedKey}|${slot}|${serviceId}`,
-    );
+    const reference = makeReference(`${name}|${phone}|${selectedKey}|${slot}|${serviceId}`);
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       const bookingData = {
+        tenantSlug: getActiveTenantSlug(),
         reference,
         customerName: name.trim(),
         phone: phone.trim(),
@@ -306,8 +295,12 @@ Please confirm this appointment.`;
         setError("We couldn't save your booking. Please try again.");
         return;
       }
-    } catch {
-      setError("We couldn't save your booking. Please try again.");
+    } catch (bookingError) {
+      setError(
+        bookingError instanceof Error && bookingError.message.trim()
+          ? bookingError.message
+          : "We couldn't save your booking. Please try again.",
+      );
       return;
     } finally {
       setSaving(false);
@@ -340,28 +333,24 @@ Please confirm this appointment.`;
       {/* Page Heading */}
 
       <div className="text-center">
-        <p className="font-script text-3xl text-primary">
-          Reserve Your Seat
-        </p>
+        <p className="font-script text-3xl text-primary">Reserve Your Seat</p>
 
-        <h1 className="mt-2 text-4xl">
-          Booking Calendar
-        </h1>
+        <h1 className="mt-2 text-4xl">Booking Calendar</h1>
 
         <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">
-          Choose your preferred branch, pick a date and time,
-          then either pay online with EasyPaisa, JazzCash,
-          bank transfer or cash — or confirm on WhatsApp.
-          Open {SALON.hours}.
+          Choose your preferred branch, pick a date and time, then either pay online with EasyPaisa,
+          JazzCash, bank transfer or cash — or confirm on WhatsApp. Open {SALON.hours}.
         </p>
 
-        <Link to="/booking-assistant" className="mx-auto mt-6 inline-flex items-center gap-2 rounded-full border border-[#D9E3D8] bg-[#F7F9F5] px-5 py-3 text-sm font-medium text-[#29483D] transition hover:border-[#29483D] hover:bg-[#EEF3EC]">
+        <Link
+          to="/booking-assistant"
+          className="mx-auto mt-6 inline-flex items-center gap-2 rounded-full border border-[#D9E3D8] bg-[#F7F9F5] px-5 py-3 text-sm font-medium text-[#29483D] transition hover:border-[#29483D] hover:bg-[#EEF3EC]"
+        >
           <Sparkles className="size-4" /> Book by text with our assistant
         </Link>
       </div>
 
       <div className="mt-10 grid gap-8 lg:grid-cols-[1.05fr_1fr]">
-
         {/* Calendar */}
 
         <div className="h-fit rounded-2xl border border-border bg-card p-5 md:p-7">
@@ -369,15 +358,7 @@ Please confirm this appointment.`;
             <button
               type="button"
               aria-label="Previous month"
-              onClick={() =>
-                setCursor(
-                  new Date(
-                    cursor.getFullYear(),
-                    cursor.getMonth() - 1,
-                    1,
-                  ),
-                )
-              }
+              onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}
               className="inline-flex size-10 items-center justify-center rounded-full border border-border"
             >
               <ChevronLeft className="size-4" />
@@ -393,15 +374,7 @@ Please confirm this appointment.`;
             <button
               type="button"
               aria-label="Next month"
-              onClick={() =>
-                setCursor(
-                  new Date(
-                    cursor.getFullYear(),
-                    cursor.getMonth() + 1,
-                    1,
-                  ),
-                )
-              }
+              onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}
               className="inline-flex size-10 items-center justify-center rounded-full border border-border"
             >
               <ChevronRight className="size-4" />
@@ -434,11 +407,7 @@ Please confirm this appointment.`;
                     setSlot(null);
                   }}
                   aria-label={`${formatLongDate(d)} — ${
-                    past
-                      ? "past"
-                      : full
-                        ? "fully booked"
-                        : "choose date"
+                    past ? "past" : full ? "fully booked" : "choose date"
                   }`}
                   className={[
                     "relative flex aspect-square flex-col items-center justify-center rounded-xl text-sm transition-colors",
@@ -450,7 +419,6 @@ Please confirm this appointment.`;
                   ].join(" ")}
                 >
                   {d.getDate()}
-
                 </button>
               );
             })}
@@ -475,15 +443,15 @@ Please confirm this appointment.`;
 
           <div className="mt-6 border-t border-border pt-5">
             <p className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-              <CalendarDays
-                className="size-4 text-primary"
-                aria-hidden
-              />
-              {formatLongDate(selected)} · {availabilityQuery.isLoading ? "Loading availability" : `${summary.open} of ${availableSlots.length} slots open`}
+              <CalendarDays className="size-4 text-primary" aria-hidden />
+              {formatLongDate(selected)} ·{" "}
+              {availabilityQuery.isLoading
+                ? "Loading availability"
+                : `${summary.open} of ${availableSlots.length} slots open`}
             </p>
 
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
-              {availableSlots.map(({time: t, available}) => {
+              {availableSlots.map(({ time: t, available }) => {
                 const disabled = !available;
                 const active = slot === t;
 
@@ -507,13 +475,15 @@ Please confirm this appointment.`;
                       {t}
                     </span>
 
-                    <span className="text-xs">
-                      {available ? "Available" : "Booked"}
-                    </span>
+                    <span className="text-xs">{available ? "Available" : "Booked"}</span>
                   </button>
                 );
               })}
-              {!availabilityQuery.isLoading && availableSlots.length === 0 && <p className="text-sm text-muted-foreground">No booking slots are configured for this date.</p>}
+              {!availabilityQuery.isLoading && availableSlots.length === 0 && (
+                <p className="text-sm text-muted-foreground">
+                  No booking slots are configured for this date.
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -521,10 +491,7 @@ Please confirm this appointment.`;
         {/* Booking Details */}
 
         <div className="rounded-2xl border border-border bg-card p-5 md:p-7">
-          <div
-            className="grid grid-cols-2 gap-2 rounded-full bg-muted p-1"
-            role="tablist"
-          >
+          <div className="grid grid-cols-2 gap-2 rounded-full bg-muted p-1" role="tablist">
             {(
               [
                 ["online", "Book & pay online", CreditCard],
@@ -553,12 +520,10 @@ Please confirm this appointment.`;
           {/* Shared Details */}
 
           <div className="mt-6 space-y-4">
-
             {/* Branch Selection */}
 
             <label className="block text-sm">
               Select Salon Branch
-
               <select
                 value={branchName}
                 onChange={(e) => {
@@ -568,24 +533,17 @@ Please confirm this appointment.`;
                 }}
                 className="mt-1 w-full min-h-11 rounded-xl border border-input bg-background px-4 text-sm outline-none focus:border-primary"
               >
-                {branches.length === 0 && (
-                  <option value="">No active branches available</option>
-                )}
+                {branches.length === 0 && <option value="">No active branches available</option>}
                 {branches.map((branch) => (
-                  <option
-                    key={branch.name}
-                    value={branch.name}
-                  >
+                  <option key={branch.name} value={branch.name}>
                     {branch.name}
                   </option>
                 ))}
               </select>
-
               <span className="mt-2 block text-xs text-muted-foreground">
                 <MapPinIcon />
                 {selectedBranch.address}
               </span>
-
               <a
                 href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedBranch.address)}`}
                 target="_blank"
@@ -599,7 +557,6 @@ Please confirm this appointment.`;
 
             <label className="block text-sm">
               Your name
-
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -610,7 +567,6 @@ Please confirm this appointment.`;
 
             <label className="block text-sm">
               WhatsApp number
-
               <input
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -622,15 +578,12 @@ Please confirm this appointment.`;
 
             <label className="block text-sm">
               Service
-
               <select
                 value={serviceId}
                 onChange={(e) => setServiceId(e.target.value)}
                 className="mt-1 w-full min-h-11 rounded-xl border border-input bg-background px-4 text-sm outline-none focus:border-primary"
               >
-                {services.length === 0 && (
-                  <option value="">No active services available</option>
-                )}
+                {services.length === 0 && <option value="">No active services available</option>}
                 {services.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name} — {s.price}
@@ -645,10 +598,8 @@ Please confirm this appointment.`;
           {mode === "whatsapp" ? (
             <div className="mt-6">
               <p className="text-sm text-muted-foreground">
-                Send us your details on WhatsApp and our team
-                replies with confirmation, usually within 15
-                minutes during salon hours. No online payment
-                needed.
+                Send us your details on WhatsApp and our team replies with confirmation, usually
+                within 15 minutes during salon hours. No online payment needed.
               </p>
 
               <div className="mt-5 flex flex-wrap gap-3">
@@ -672,15 +623,12 @@ Please confirm this appointment.`;
               </div>
 
               <p className="mt-3 text-xs text-muted-foreground">
-                Slots shown are indicative — our team confirms
-                the final timing on WhatsApp.
+                Slots shown are indicative — our team confirms the final timing on WhatsApp.
               </p>
             </div>
           ) : (
             <div className="mt-6">
-              <h3 className="text-lg">
-                Payment plan
-              </h3>
+              <h3 className="text-lg">Payment plan</h3>
 
               <div className="mt-3 grid gap-2">
                 {PAYMENT_PLANS.map((p) => (
@@ -699,9 +647,7 @@ Please confirm this appointment.`;
                       {p.label}
 
                       <span className="text-primary">
-                        {p.id === "onplace"
-                          ? "Rs. 0 now"
-                          : pkr(payableAmount(svc.amount, p.id))}
+                        {p.id === "onplace" ? "Rs. 0 now" : pkr(payableAmount(svc.amount, p.id))}
                       </span>
                     </span>
 
@@ -712,9 +658,7 @@ Please confirm this appointment.`;
                 ))}
               </div>
 
-              <h3 className="mt-6 text-lg">
-                Payment method
-              </h3>
+              <h3 className="mt-6 text-lg">Payment method</h3>
 
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 {PAYMENT_METHODS.map((m) => (
@@ -729,67 +673,42 @@ Please confirm this appointment.`;
                         : "border-border hover:border-primary",
                     ].join(" ")}
                   >
-                    <span className="font-medium">
-                      {m.name}
-                    </span>
+                    <span className="font-medium">{m.name}</span>
 
-                    <span className="mt-1 block text-xs text-muted-foreground">
-                      {m.account}
-                    </span>
+                    <span className="mt-1 block text-xs text-muted-foreground">{m.account}</span>
                   </button>
                 ))}
               </div>
 
               <div className="mt-4 rounded-xl bg-muted/60 p-4 text-sm">
                 <p className="inline-flex items-center gap-2 font-medium">
-                  <BadgeCheck
-                    className="size-4 text-primary"
-                    aria-hidden
-                  />
+                  <BadgeCheck className="size-4 text-primary" aria-hidden />
                   {method.name}
                 </p>
 
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {method.note}
-                </p>
+                <p className="mt-1 text-xs text-muted-foreground">{method.note}</p>
 
                 <dl className="mt-3 grid gap-1 text-xs">
                   <div className="flex justify-between gap-3">
-                    <dt className="text-muted-foreground">
-                      Account
-                    </dt>
-                    <dd className="font-medium">
-                      {method.account}
-                    </dd>
+                    <dt className="text-muted-foreground">Account</dt>
+                    <dd className="font-medium">{method.account}</dd>
                   </div>
 
                   <div className="flex justify-between gap-3">
-                    <dt className="text-muted-foreground">
-                      Title
-                    </dt>
-                    <dd className="font-medium">
-                      {method.accountTitle}
-                    </dd>
+                    <dt className="text-muted-foreground">Title</dt>
+                    <dd className="font-medium">{method.accountTitle}</dd>
                   </div>
 
                   <div className="flex justify-between gap-3">
-                    <dt className="text-muted-foreground">
-                      Amount to send now
-                    </dt>
+                    <dt className="text-muted-foreground">Amount to send now</dt>
                     <dd className="font-medium text-primary">
-                      {plan === "onplace"
-                        ? "Rs. 0 — pay at the salon"
-                        : pkr(due)}
+                      {plan === "onplace" ? "Rs. 0 — pay at the salon" : pkr(due)}
                     </dd>
                   </div>
 
                   <div className="flex justify-between gap-3">
-                    <dt className="text-muted-foreground">
-                      Balance at salon
-                    </dt>
-                    <dd className="font-medium">
-                      {pkr(svc.amount - due)}
-                    </dd>
+                    <dt className="text-muted-foreground">Balance at salon</dt>
+                    <dd className="font-medium">{pkr(svc.amount - due)}</dd>
                   </div>
                 </dl>
               </div>
@@ -797,7 +716,6 @@ Please confirm this appointment.`;
               {needsTx && (
                 <label className="mt-4 block text-sm">
                   Transaction ID / TID
-
                   <input
                     value={txId}
                     onChange={(e) => setTxId(e.target.value)}
@@ -807,11 +725,7 @@ Please confirm this appointment.`;
                 </label>
               )}
 
-              {error && (
-                <p className="mt-4 text-sm text-destructive">
-                  {error}
-                </p>
-              )}
+              {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
 
               <button
                 type="button"
@@ -823,17 +737,12 @@ Please confirm this appointment.`;
 
                 {saving
                   ? "Saving booking…"
-                  : `Confirm booking · ${
-                      plan === "onplace"
-                        ? "Pay on place"
-                        : pkr(due)
-                    }`}
+                  : `Confirm booking · ${plan === "onplace" ? "Pay on place" : pkr(due)}`}
               </button>
 
               <p className="mt-3 text-xs text-muted-foreground">
-                Payments are verified manually by our team.
-                You'll get a booking reference to share on
-                WhatsApp along with your transaction ID.
+                Payments are verified manually by our team. You'll get a booking reference to share
+                on WhatsApp along with your transaction ID.
               </p>
             </div>
           )}

@@ -10,10 +10,11 @@ import {
   XCircle,
   ChevronDown,
   UserRound,
+  Upload,
 } from "lucide-react";
 
 import { supabase } from "@/infrastructure/supabase/client";
-import { apiRequest } from "@/infrastructure/api/client";
+import { apiRequest, getActiveTenantSlug } from "@/infrastructure/api/client";
 import type { Json, Tables } from "@/infrastructure/supabase/types";
 import { useSelectedBranch } from "@/features/salon/model/SelectedBranchProvider";
 import { SalonLoader } from "@/shared/components/SalonLoader";
@@ -27,6 +28,7 @@ import {
 
 type GlobalSettings = {
   name: string;
+  logo_url: string;
   owner: string;
   social: {
     instagram: string;
@@ -53,6 +55,7 @@ type SaveFeedback = {
 
 const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
   name: "Lush Beauty Salon",
+  logo_url: "",
   owner: "Hira Azhar",
   social: {
     instagram: "https://www.instagram.com/lushsalonofficial/",
@@ -132,6 +135,7 @@ function SectionCard({
 
 export function SettingsSection() {
   const queryClient = useQueryClient();
+  const tenantSlug = getActiveTenantSlug();
   const { selectedBranchId: sharedBranchId, selectBranch } = useSelectedBranch();
 
   const [selectedBranchId, setSelectedBranchId] = useState("");
@@ -140,6 +144,8 @@ export function SettingsSection() {
   const [saveFeedback, setSaveFeedback] = useState<SaveFeedback | null>(null);
   const [profileFeedback, setProfileFeedback] = useState<SaveFeedback | null>(null);
   const [profileForm, setProfileForm] = useState({ name: "", email: "" });
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [logoFeedback, setLogoFeedback] = useState<SaveFeedback | null>(null);
 
   const profileQuery = useQuery({
     queryKey: ["admin-account-profile"],
@@ -258,9 +264,38 @@ export function SettingsSection() {
     setSaveFeedback(null);
   }, [branches, selectedBranchId]);
 
-  const updateGlobal = (key: "name" | "owner", value: string) => {
+  const updateGlobal = (key: "name" | "owner" | "logo_url", value: string) => {
     setSaveFeedback(null);
-    setGlobalForm((prev) => ({ ...prev, [key]: value }));
+      setGlobalForm((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const uploadSalonLogo = async (file?: File) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setLogoFeedback({ success: false, message: "Choose an image file for the salon logo." });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setLogoFeedback({ success: false, message: "Salon logo image must be 5 MB or smaller." });
+      return;
+    }
+    setUploadingLogo(true);
+    setLogoFeedback(null);
+    try {
+      const extension = file.name.split(".").pop()?.toLowerCase() || "png";
+      const path = `${tenantSlug}/logo.${extension}`;
+      const { error } = await supabase.storage
+        .from("salon-branding")
+        .upload(path, file, { upsert: true, contentType: file.type, cacheControl: "3600" });
+      if (error) throw error;
+      const { data } = supabase.storage.from("salon-branding").getPublicUrl(path);
+      updateGlobal("logo_url", `${data.publicUrl}?v=${Date.now()}`);
+      setLogoFeedback({ success: true, message: "Logo uploaded. Click Save Changes to publish it on your website." });
+    } catch (error) {
+      setLogoFeedback({ success: false, message: (error as Error).message || "Logo upload failed." });
+    } finally {
+      setUploadingLogo(false);
+    }
   };
 
   const updateSocial = (key: keyof GlobalSettings["social"], value: string) => {
@@ -281,12 +316,9 @@ export function SettingsSection() {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      if (!selectedBranchId) {
-        throw new Error("Please select a branch first.");
-      }
-
-      // Save selected branch only
-      await apiRequest(`/api/admin/branches/${encodeURIComponent(selectedBranchId)}`, {method: 'PATCH', body: JSON.stringify({
+      // Save branch details when a branch exists. New salon owners can still
+      // publish their name and logo before creating their first branch.
+      if (selectedBranchId) await apiRequest(`/api/admin/branches/${encodeURIComponent(selectedBranchId)}`, {method: 'PATCH', body: JSON.stringify({
           address: branchForm.address,
           phone: branchForm.phone,
           phone_href: branchForm.phone_href,
@@ -352,14 +384,6 @@ export function SettingsSection() {
     );
   }
 
-  if (branches.length === 0) {
-    return (
-      <div className="rounded-xl border border-[#E9EDE8] bg-white p-6 text-sm text-[#89938C]">
-        No branches found. Please add a branch from the Branches section first.
-      </div>
-    );
-  }
-
   return (
     <div className="mx-auto max-w-[1400px] space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -376,7 +400,7 @@ export function SettingsSection() {
         <button
           type="button"
           onClick={() => saveMutation.mutate()}
-          disabled={saveMutation.isPending || !selectedBranchId}
+          disabled={saveMutation.isPending}
           className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#29483D] px-5 text-sm font-medium text-white transition hover:bg-[#203C32] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {saveMutation.isPending ? (
@@ -411,6 +435,11 @@ export function SettingsSection() {
         </DialogContent>
       </Dialog>
 
+      {branches.length === 0 ? (
+        <div className="rounded-xl border border-[#E9EDE8] bg-white p-4 text-sm text-[#89938C]">
+          Add a branch from the Branches section to set its contact and location details. You can publish salon branding now.
+        </div>
+      ) : <>
       {/* Branch selector */}
       <section className="rounded-2xl border border-[#E9EDE8] bg-white p-5 shadow-sm">
         <div className="mb-3 flex items-center gap-2">
@@ -441,6 +470,7 @@ export function SettingsSection() {
           Changes below will apply only to the selected branch.
         </p>
       </section>
+      </>}
 
       {/* Common salon information */}
       <SectionCard
@@ -453,6 +483,37 @@ export function SettingsSection() {
           value={globalForm.name}
           onChange={(v) => updateGlobal("name", v)}
         />
+        <div className="space-y-2 sm:col-span-2">
+          <span className="block text-sm font-medium text-[#29483D]">Salon Logo</span>
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex h-20 w-36 items-center justify-center rounded-xl border border-[#E5E9E4] bg-white p-2">
+              {globalForm.logo_url ? (
+                <img src={globalForm.logo_url} alt="Salon logo preview" className="max-h-full max-w-full object-contain" />
+              ) : (
+                <span className="text-xs text-[#89938C]">Current default logo</span>
+              )}
+            </div>
+            <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-[#DDE3DC] px-4 text-sm font-medium text-[#29483D] hover:bg-[#F5F7F4]">
+              <Upload className="size-4" />
+              {uploadingLogo ? "Uploading…" : "Upload logo"}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                disabled={uploadingLogo}
+                className="sr-only"
+                onChange={(event) => {
+                  void uploadSalonLogo(event.target.files?.[0]);
+                  event.currentTarget.value = "";
+                }}
+              />
+            </label>
+          </div>
+          {logoFeedback && (
+            <p role="status" className={`text-xs ${logoFeedback.success ? "text-emerald-700" : "text-red-600"}`}>
+              {logoFeedback.message}
+            </p>
+          )}
+        </div>
         <Field
           label="Owner Name"
           value={globalForm.owner}
@@ -460,6 +521,7 @@ export function SettingsSection() {
         />
       </SectionCard>
 
+      {branches.length > 0 && <>
       {/* Selected branch contact details */}
       <SectionCard
         title="Branch Contact Information"
@@ -526,6 +588,7 @@ export function SettingsSection() {
           />
         </div>
       </SectionCard>
+      </>}
 
       {/* Common social media */}
       <SectionCard
@@ -632,7 +695,7 @@ export function SettingsSection() {
         <button
           type="button"
           onClick={() => saveMutation.mutate()}
-          disabled={saveMutation.isPending || !selectedBranchId}
+          disabled={saveMutation.isPending}
           className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#29483D] px-5 text-sm font-medium text-white transition hover:bg-[#203C32] disabled:opacity-60"
         >
           {saveMutation.isPending ? (

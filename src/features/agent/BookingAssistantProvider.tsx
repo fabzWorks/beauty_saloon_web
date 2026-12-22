@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/infrastructure/supabase/client";
+import { getActiveTenantSlug } from "@/infrastructure/api/client";
 import {
   AgentContext,
   type AgentChoice,
@@ -44,6 +45,7 @@ export function BookingAssistantProvider({ children }: { children: ReactNode }) 
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "x-salon-slug": getActiveTenantSlug(),
           ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
         },
         body: JSON.stringify({ message, state: currentState.current }),

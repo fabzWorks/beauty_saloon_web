@@ -5,8 +5,9 @@ import { requireSupabaseAuth } from "@/infrastructure/supabase/auth-middleware";
 export type BookingStatus = "pending" | "confirmed" | "cancelled";
 export type BookingRow = {id: string; reference: string; customer_name: string; phone: string; service_id: string; service_name: string; booking_date: string; slot: string; plan: string; method_name: string; amount_due: number; total_amount: number; status: BookingStatus; branch_name: string | null; branch_address: string | null; branch_phone: string | null; whatsapp_sent: boolean; notes: string | null; created_at: string};
 const apiBase = import.meta.env.VITE_API_BASE_URL || process.env["API_BASE_URL"] || process.env["VITE_API_BASE_URL"] || "http://localhost:4000";
-async function callApi<T>(path: string, token?: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${apiBase}${path}`, { ...init, headers: {"Content-Type": "application/json", ...(token ? {Authorization: `Bearer ${token}`} : {}), ...init.headers} });
+const defaultTenantSlug = import.meta.env.VITE_TENANT_SLUG || process.env["VITE_TENANT_SLUG"] || "lush-beauty-salon";
+async function callApi<T>(path: string, token?: string, init: RequestInit = {}, tenantSlug = defaultTenantSlug): Promise<T> {
+  const response = await fetch(`${apiBase}${path}`, { ...init, headers: {"Content-Type": "application/json", "x-salon-slug": tenantSlug, ...(token ? {Authorization: `Bearer ${token}`} : {}), ...init.headers} });
   if (!response.ok) { const body = await response.json().catch(() => null); throw new Error(body?.error || `API request failed (${response.status})`); }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
@@ -30,6 +31,7 @@ export type NewBookingInput = {
   branchName?: string;
   branchAddress?: string;
   branchPhone?: string;
+  tenantSlug?: string;
 };
 
 function validateNewBooking(input: NewBookingInput) {
@@ -43,7 +45,7 @@ function validateNewBooking(input: NewBookingInput) {
 export const createBooking = createServerFn({ method: "POST" })
   .inputValidator(validateNewBooking)
   .handler(async ({ data }) => {
-    const result = await callApi<{reference: string}>("/api/bookings", undefined, {method: "POST", body: JSON.stringify({reference: data.reference, customerName: data.customerName, phone: data.phone, serviceId: data.serviceId, branchId: data.branchId, bookingDate: data.bookingDate, slot: data.slot, plan: data.plan, methodId: data.methodId, transactionId: data.transactionId})});
+    const result = await callApi<{reference: string}>("/api/bookings", undefined, {method: "POST", body: JSON.stringify({reference: data.reference, customerName: data.customerName, phone: data.phone, serviceId: data.serviceId, branchId: data.branchId, bookingDate: data.bookingDate, slot: data.slot, plan: data.plan, methodId: data.methodId, transactionId: data.transactionId})}, data.tenantSlug);
     return {ok: true as const, reference: result.reference};
   });
 
@@ -51,23 +53,33 @@ export const createCustomerBooking = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(validateNewBooking)
   .handler(async ({ data, context }) => {
-    const result = await callApi<{reference: string}>("/api/bookings", context.accessToken, {method: "POST", body: JSON.stringify({reference: data.reference, customerName: data.customerName, phone: data.phone, serviceId: data.serviceId, branchId: data.branchId, bookingDate: data.bookingDate, slot: data.slot, plan: data.plan, methodId: data.methodId, transactionId: data.transactionId})});
+    const result = await callApi<{reference: string}>("/api/bookings", context.accessToken, {method: "POST", body: JSON.stringify({reference: data.reference, customerName: data.customerName, phone: data.phone, serviceId: data.serviceId, branchId: data.branchId, bookingDate: data.bookingDate, slot: data.slot, plan: data.plan, methodId: data.methodId, transactionId: data.transactionId})}, data.tenantSlug);
     return {ok: true as const, reference: result.reference};
   },
   );
 
 export const getIsAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const data = await callApi<{isAdmin: boolean}>("/api/auth/me", context.accessToken);
-    return {isAdmin: data.isAdmin, userId: context.userId};
+  .inputValidator((input: {tenantSlug: string}) => input)
+  .handler(async ({ data: input, context }) => {
+    const data = await callApi<{
+      data: { role: string; status: string; tenant: { slug: string } | null }[];
+    }>("/api/auth/salons/mine", context.accessToken, {}, input.tenantSlug);
+    const isAdmin = data.data.some(
+      (membership) =>
+        membership.status === "active" &&
+        membership.tenant?.slug === input.tenantSlug &&
+        (membership.role === "owner" || membership.role === "admin"),
+    );
+    return {isAdmin, userId: context.userId};
   });
 
 export const listBookings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((input: {tenantSlug: string}) => input)
+  .handler(async ({ data: input, context }) => {
     try {
-      const {data} = await callApi<{data: BookingRow[]}>("/api/bookings", context.accessToken);
+      const {data} = await callApi<{data: BookingRow[]}>("/api/bookings", context.accessToken, {}, input.tenantSlug);
       return {bookings: data, error: null as string | null};
     } catch (error) {
       return {bookings: [] as BookingRow[], error: (error as Error).message};
@@ -76,9 +88,10 @@ export const listBookings = createServerFn({ method: "GET" })
 
 export const listCustomerBookings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((input: {tenantSlug: string}) => input)
+  .handler(async ({ data: input, context }) => {
     try {
-      const {data} = await callApi<{data: BookingRow[]}>("/api/bookings/mine", context.accessToken);
+      const {data} = await callApi<{data: BookingRow[]}>("/api/bookings/mine", context.accessToken, {}, input.tenantSlug);
       return {bookings: data, error: null};
     } catch {
       return {bookings: [], error: "Unable to load your bookings."};
@@ -93,11 +106,12 @@ export const updateBooking = createServerFn({ method: "POST" })
       status?: BookingStatus;
       whatsappSent?: boolean;
       notes?: string;
+      tenantSlug: string;
     }) => input,
   )
   .handler(async ({ data, context }) => {
     try {
-      await callApi(`/api/bookings/${encodeURIComponent(data.id)}`, context.accessToken, {method: "PATCH", body: JSON.stringify({status: data.status, whatsappSent: data.whatsappSent, notes: data.notes})});
+      await callApi(`/api/bookings/${encodeURIComponent(data.id)}`, context.accessToken, {method: "PATCH", body: JSON.stringify({status: data.status, whatsappSent: data.whatsappSent, notes: data.notes})}, data.tenantSlug);
       return {ok: true as const, error: null};
     } catch (error) {
       return {ok: false as const, error: (error as Error).message};

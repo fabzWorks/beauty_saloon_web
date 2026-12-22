@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, CheckCircle2, MessageCircle, RotateCcw, Send, Sparkles, X } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useBookingAssistant } from "./BookingAssistantContext";
+import { useSalonBranding } from "@/features/salon/model/useSalonBranding";
 
 export function BookingAssistantChat({
   variant = "page",
@@ -11,6 +12,7 @@ export function BookingAssistantChat({
   onClose?: () => void;
 }) {
   const { messages, choices, busy, error, start, sendMessage } = useBookingAssistant();
+  const { salonName } = useSalonBranding();
   const [draft, setDraft] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
   const isPanel = variant === "panel";
@@ -43,7 +45,7 @@ export function BookingAssistantChat({
               <Sparkles className="size-4" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold">Lush Booking Assistant</h2>
+              <h2 className="text-sm font-semibold">{salonName} Booking Assistant</h2>
               <p className="text-[11px] text-[#78857C]">Text booking · Live salon availability</p>
             </div>
           </div>

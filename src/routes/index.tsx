@@ -32,7 +32,6 @@ import hairStyling from "@/assets/hair-styling.jpg";
 import walimaBride from "@/assets/walima-bride.jpg";
 import mehndiBride from "@/assets/mehndi-bride.jpg";
 import softGlam from "@/assets/soft-glam.jpg";
-import salonPano from "@/assets/salon-pano.jpg";
 
 import { SALON, localBusinessSchema } from "@/features/salon/model/config";
 import { apiRequest } from "@/infrastructure/api/client";
@@ -49,9 +48,15 @@ import {
 import { WhatsAppButton, CallButton } from "@/features/site/components/WhatsAppButton";
 import { Reveal } from "@/features/site/components/Reveal";
 import { TeamSection } from "@/features/site/components/TeamSection";
-import { PanoViewer } from "@/features/site/components/PanoViewer";
+import { InteractiveSalon3D } from "@/features/site/components/InteractiveSalon3D";
+import {
+  FALLBACK_PUBLIC_TOUR,
+  fetchPublicTour,
+  PUBLIC_TOUR_QUERY_KEY,
+} from "@/features/site/api/public-tour";
 import { SalonLoader } from "@/shared/components/SalonLoader";
 import { useSelectedBranch } from "@/features/salon/model/SelectedBranchProvider";
+import { useSalonBranding } from "@/features/salon/model/useSalonBranding";
 
 const fallbackServices = [
   {
@@ -83,7 +88,7 @@ const fallbackServices = [
 const gallery = [
   {
     src: heroBride,
-    alt: "Red and gold Pakistani bridal makeup by Lush Beauty Salon Rawalpindi",
+    alt: "Red and gold Pakistani bridal makeup look",
   },
   {
     src: walimaBride,
@@ -95,7 +100,7 @@ const gallery = [
   },
   {
     src: partyMakeup,
-    alt: "Evening party makeup with smokey eyes at Lush Beauty Salon",
+    alt: "Evening party makeup with smokey eyes",
   },
   {
     src: softGlam,
@@ -103,7 +108,7 @@ const gallery = [
   },
   {
     src: hairStyling,
-    alt: "Bridal hair styling with soft curls at Lush Beauty Salon",
+    alt: "Bridal hair styling with soft curls",
   },
 ];
 
@@ -155,7 +160,9 @@ const formatPrice = (price: number) => `Rs. ${Number(price).toLocaleString("en-P
 
 function Home() {
   const { selectedBranchId, selectBranch } = useSelectedBranch();
+  const { salonName, tenantSlug } = useSalonBranding();
   const [lightbox, setLightbox] = useState<number | null>(null);
+  const [activeTourRoom, setActiveTourRoom] = useState<"floor" | "bridal">("floor");
   const [selectedBranchName, setSelectedBranchName] = useState<string>(
     SALON.branches[0]?.name ?? "",
   );
@@ -171,6 +178,14 @@ function Home() {
     staleTime: 60_000,
   });
 
+  const tourQuery = useQuery({
+    queryKey: PUBLIC_TOUR_QUERY_KEY,
+    queryFn: fetchPublicTour,
+    staleTime: 5 * 60_000,
+  });
+  const tourScenes = tourQuery.data?.length ? tourQuery.data : FALLBACK_PUBLIC_TOUR;
+  const activeTourScene = tourScenes.find((scene) => scene.id === activeTourRoom) ?? tourScenes[0]!;
+
   // Active bridal packages managed from admin panel
   const {
     data: bridalPackages = [],
@@ -179,14 +194,27 @@ function Home() {
   } = useQuery({
     queryKey: ["public-home-bridal-packages"],
     queryFn: async () => {
-      const {data} = await apiRequest<{data: {id: string; title: string; category: string; description: string; image_url: string; price: number; discounted_price: number | null; included_services: string[]; duration: string; is_featured: boolean}[]}>('/api/public/bridal-packages');
+      const { data } = await apiRequest<{
+        data: {
+          id: string;
+          title: string;
+          category: string;
+          description: string;
+          image_url: string;
+          price: number;
+          discounted_price: number | null;
+          included_services: string[];
+          duration: string;
+          is_featured: boolean;
+        }[];
+      }>("/api/public/bridal-packages");
       return data;
     },
   });
 
   const branches = branchesQuery.isError
-    ? FALLBACK_PUBLIC_BRANCHES
-    : (branchesQuery.data ?? FALLBACK_PUBLIC_BRANCHES);
+    ? (tenantSlug === "lush-beauty-salon" ? FALLBACK_PUBLIC_BRANCHES : [])
+    : (branchesQuery.data ?? (tenantSlug === "lush-beauty-salon" ? FALLBACK_PUBLIC_BRANCHES : []));
 
   const selectedBranch =
     branches.find((branch) => branch.id === selectedBranchId) ??
@@ -219,8 +247,8 @@ function Home() {
   };
 
   const publicServices = servicesQuery.isError
-    ? FALLBACK_PUBLIC_SERVICES
-    : (servicesQuery.data ?? FALLBACK_PUBLIC_SERVICES);
+    ? (tenantSlug === "lush-beauty-salon" ? FALLBACK_PUBLIC_SERVICES : [])
+    : (servicesQuery.data ?? (tenantSlug === "lush-beauty-salon" ? FALLBACK_PUBLIC_SERVICES : []));
   const homeServices = publicServices.slice(0, 4);
 
   const isDiscountValid = (pkg: (typeof bridalPackages)[number]) => {
@@ -298,11 +326,11 @@ function Home() {
 
             <p className="mt-6 max-w-lg text-base leading-7 text-muted-foreground">
               From timeless bridal elegance to glamorous party looks, experience personalised beauty
-              services at Lush Beauty Salon by Hira Azhar.
+              services at {salonName}.
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">
-              <WhatsAppButton message="Hi Lush Beauty Salon, I'd like to book an appointment." />
+              <WhatsAppButton message={`Hi ${salonName}, I'd like to book an appointment.`} />
 
               <Link
                 to="/services"
@@ -341,7 +369,7 @@ function Home() {
             <div className="relative overflow-hidden rounded-[2rem] shadow-lift">
               <img
                 src={heroBride}
-                alt="Pakistani bride with signature bridal makeup by Lush Beauty Salon Rawalpindi"
+                alt={`Pakistani bride with signature bridal makeup by ${salonName}`}
                 width={1408}
                 height={1600}
                 fetchPriority="high"
@@ -481,7 +509,7 @@ function Home() {
                         </h3>
 
                         <p className="mt-2 flex-1 text-sm leading-6 text-muted-foreground">
-                          {service.summary || "Discover this beauty service at Lush Beauty Salon."}
+                          {service.summary || `Discover this beauty service at ${salonName}.`}
                         </p>
 
                         {service.duration && (
@@ -577,7 +605,7 @@ function Home() {
 
                   const finalPrice = hasDiscount ? Number(pkg.discounted_price) : Number(pkg.price);
 
-                  const whatsappMessage = `Hi Lush Beauty Salon, I am interested in the ${pkg.title} bridal package priced at ${formatPrice(finalPrice)}. Please share more details and booking availability.`;
+                  const whatsappMessage = `Hi ${salonName}, I am interested in the ${pkg.title} package priced at ${formatPrice(finalPrice)}. Please share more details and booking availability.`;
 
                   return (
                     <Reveal key={pkg.id} delay={index * 70}>
@@ -735,8 +763,8 @@ function Home() {
         <div className="mx-auto page-shell">
           <Reveal>
             <div className="text-center">
-              <p className="font-script text-3xl text-primary">The Lush Experience</p>
-              <h2 className="mt-2 text-3xl md:text-4xl">Why Brides Choose Lush</h2>
+              <p className="font-script text-3xl text-primary">The {salonName} Experience</p>
+              <h2 className="mt-2 text-3xl md:text-4xl">Why Clients Choose {salonName}</h2>
               <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-muted-foreground">
                 We believe every woman deserves to feel special. Our team focuses on quality,
                 comfort and attention to every detail.
@@ -909,7 +937,7 @@ function Home() {
         <div className="mx-auto page-shell">
           <Reveal>
             <div className="text-center">
-              <p className="font-script text-3xl text-primary">Visit Lush Beauty Salon</p>
+              <p className="font-script text-3xl text-primary">Visit {salonName}</p>
               <h2 className="mt-2 text-3xl md:text-4xl">Find Your Nearest Branch</h2>
               <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">
                 Choose your preferred location and plan your next visit. Our team is ready to
@@ -938,7 +966,7 @@ function Home() {
                     </h3>
 
                     <p className="mt-3 text-sm leading-7 text-muted-foreground">
-                      Visit your nearest Lush Beauty Salon location for personalised beauty services
+                      Visit your nearest {salonName} location for personalised beauty services
                       and a welcoming salon experience.
                     </p>
 
@@ -1103,26 +1131,55 @@ function Home() {
               <p className="font-script text-3xl text-primary">Virtual Visit</p>
               <h2 className="mt-2 text-3xl md:text-4xl">Explore Our Salon</h2>
               <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-muted-foreground">
-                Take a virtual look inside our Commercial Market branch and experience the Lush
+                Take a virtual look inside our salon and experience the {salonName}
                 Beauty Salon atmosphere.
               </p>
             </div>
 
-            <div className="mt-10 overflow-hidden rounded-3xl shadow-lift">
-              <PanoViewer
-                src={salonPano}
-                alt="360 degree panorama of Lush Beauty Salon styling floor in Rawalpindi"
-                className="h-[280px] md:h-[440px]"
-              />
+            <div className="mt-7 flex justify-center gap-2">
+              {tourScenes.map((room) => (
+                <button
+                  key={room.id}
+                  type="button"
+                  onClick={() => setActiveTourRoom(room.id)}
+                  className={`min-h-10 rounded-full px-4 text-sm transition-colors ${
+                    activeTourScene.id === room.id
+                      ? "bg-primary text-primary-foreground"
+                      : "border border-border bg-card hover:bg-accent"
+                  }`}
+                >
+                  {room.label}
+                </button>
+              ))}
             </div>
 
-            <div className="mt-7 text-center">
+            <div className="mt-4 overflow-hidden rounded-3xl shadow-lift">
+              <InteractiveSalon3D room={activeTourScene.id} />
+            </div>
+            <p className="mt-3 text-center text-sm text-muted-foreground">{activeTourScene.text}</p>
+            {tourQuery.isError && (
+              <p className="mt-1 text-center text-xs text-muted-foreground">
+                Showing saved tour details while the live salon API is unavailable.
+              </p>
+            )}
+
+            <div className="mt-7 flex flex-wrap justify-center gap-3">
               <Link
                 to="/tour"
                 className="inline-flex min-h-12 items-center gap-2 rounded-full border border-primary px-6 text-sm font-semibold transition-colors hover:bg-card"
               >
                 Explore Full Tour
                 <ArrowRight className="size-4" />
+              </Link>
+              <Link
+                to="/booking"
+                search={{
+                  service: activeTourScene.bookingServiceId,
+                  ...(selectedBranchId ? { branch: selectedBranchId } : {}),
+                }}
+                className="inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:opacity-90"
+              >
+                Book this service
               </Link>
             </div>
           </Reveal>
@@ -1133,7 +1190,7 @@ function Home() {
       <section className="relative overflow-hidden">
         <img
           src={salonInterior}
-          alt="Interior of Lush Beauty Salon"
+          alt={`Interior of ${salonName}`}
           loading="lazy"
           width={1408}
           height={1008}
@@ -1148,12 +1205,12 @@ function Home() {
           </h2>
 
           <p className="mt-4 max-w-xl text-sm leading-6 text-white/85">
-            Book your appointment with Lush Beauty Salon and let our team create a look you will
+            Book your appointment with {salonName} and let our team create a look you will
             always remember.
           </p>
 
           <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <WhatsAppButton message="Hi Lush Beauty Salon, I'd like to book an appointment." />
+            <WhatsAppButton message={`Hi ${salonName}, I'd like to book an appointment.`} />
             <CallButton className="bg-card" />
           </div>
 

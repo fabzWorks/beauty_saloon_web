@@ -95,18 +95,38 @@ export function InteractiveSalon3D({ room }: { room: RoomId }) {
 
     let frame = 0;
     let disposed = false;
+    let visible = false;
     function animate() {
-      if (disposed) return;
-      frame = window.requestAnimationFrame(animate);
+      if (disposed || !visible) return;
       controls.update();
       renderer.render(scene, camera);
+      frame = window.requestAnimationFrame(animate);
     }
-    animate();
+    const visibilityObserver =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            ([entry]) => {
+              visible = Boolean(entry?.isIntersecting);
+              if (visible && frame === 0) animate();
+              if (!visible && frame !== 0) {
+                window.cancelAnimationFrame(frame);
+                frame = 0;
+              }
+            },
+            { rootMargin: "120px" },
+          )
+        : null;
+    if (visibilityObserver) visibilityObserver.observe(element);
+    else {
+      visible = true;
+      animate();
+    }
 
     return () => {
       disposed = true;
       window.cancelAnimationFrame(frame);
       observer.disconnect();
+      visibilityObserver?.disconnect();
       renderer.domElement.removeEventListener("wheel", onWheel);
       controls.dispose();
       controlsRef.current = null;

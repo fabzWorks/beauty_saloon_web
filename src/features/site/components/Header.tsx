@@ -1,12 +1,10 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
 import { Menu, X, MessageCircle } from "lucide-react";
 import logo from "@/assets/logo.png";
 import { SALON, waLink } from "@/features/salon/model/config";
-import { getPublicSalonSettings } from "@/features/salon/api/public-settings.functions";
 import { ThemeToggle } from "@/features/site/components/ThemeToggle";
+import { useSalonBranding } from "@/features/salon/model/useSalonBranding";
 
 const NAV = [
   { to: "/", label: "Home" },
@@ -20,30 +18,19 @@ const NAV = [
 
 export function Header() {
   const [open, setOpen] = useState(false);
-  const fetchSettings = useServerFn(getPublicSalonSettings);
-  const { data: salonSettings } = useQuery({
-    queryKey: ["public-salon-settings"],
-    queryFn: () => fetchSettings({}),
-    staleTime: 60_000,
-  });
-  const salonName = salonSettings?.name ?? SALON.name;
+  const { salonName, logoUrl } = useSalonBranding();
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur">
       <div className="mx-auto flex items-center justify-between page-shell py-3">
         <Link to="/" className="flex items-center gap-2" onClick={() => setOpen(false)}>
           <img
-            src={logo}
+            src={logoUrl || logo}
             alt={`${salonName} logo`}
             width={180}
             height={90}
-            className="h-11 w-auto"
+            className="h-11 max-w-36 object-contain"
           />
-          {salonName !== SALON.name && (
-            <span className="hidden max-w-40 truncate text-sm font-medium text-foreground sm:inline">
-              {salonName}
-            </span>
-          )}
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex">

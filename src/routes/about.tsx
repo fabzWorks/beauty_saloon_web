@@ -5,6 +5,7 @@ import salonInterior from "@/assets/salon-interior.jpg";
 import { Reveal } from "@/features/site/components/Reveal";
 import { WhatsAppButton } from "@/features/site/components/WhatsAppButton";
 import { TEAM, type TeamMember } from "@/features/salon/model/team";
+import { useSalonBranding } from "@/features/salon/model/useSalonBranding";
 import {
   Dialog,
   DialogContent,
@@ -40,6 +41,7 @@ const credentials = [
 ];
 
 function AboutPage() {
+  const { salonName } = useSalonBranding();
   const [active, setActive] = useState<TeamMember | null>(null);
 
   return (
@@ -49,7 +51,7 @@ function AboutPage() {
           <p className="font-script text-3xl text-primary">Our Story</p>
           <h1 className="mt-2 text-4xl">Beauty by Hira Azhar</h1>
           <p className="mt-5 text-muted-foreground">
-            At Lush Beauty Salon, we believe every woman deserves to feel confident and beautiful.
+            At {salonName}, we believe every woman deserves to feel confident and beautiful.
             Founded by Hira Azhar, a certified makeup artist with over 15 years of experience, we
             specialise in creating stunning bridal looks that last all day and night. Our team of
             professional stylists uses only premium international products to ensure you look and
@@ -76,7 +78,7 @@ function AboutPage() {
               >
                 <img
                   src={m.img}
-                  alt={`${m.name}, ${m.role} at Lush Beauty Salon Rawalpindi`}
+                  alt={`${m.name}, ${m.role} at ${salonName}`}
                   loading="lazy"
                   width={900}
                   height={1100}
@@ -151,7 +153,7 @@ function AboutPage() {
 
               <WhatsAppButton
                 label={`Book with ${active.name.split(" ")[0]}`}
-                message={`Hi Lush Beauty Salon, I'd like to book an appointment with ${active.name} (${active.role}). Please share availability.`}
+                message={`Hi ${salonName}, I'd like to book an appointment with ${active.name} (${active.role}). Please share availability.`}
               />
             </>
           )}
@@ -173,7 +175,7 @@ function AboutPage() {
       </section>
 
       <section className="mx-auto grid items-center gap-8 page-shell py-14 md:grid-cols-2">
-        <img src={salonInterior} alt="Clean and modern interior of Lush Beauty Salon, Commercial Market Rawalpindi" loading="lazy" width={1408} height={1008} className="rounded-2xl object-cover shadow-lift" />
+        <img src={salonInterior} alt={`Clean and modern interior of ${salonName}`} loading="lazy" width={1408} height={1008} className="rounded-2xl object-cover shadow-lift" />
         <div>
           <h2 className="text-3xl">Visit Us at Commercial Market</h2>
           <p className="mt-3 text-muted-foreground">

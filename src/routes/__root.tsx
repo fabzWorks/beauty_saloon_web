@@ -18,6 +18,7 @@ import { StickyCTA } from "@/features/site/components/StickyCTA";
 import { BookingAssistantProvider } from "@/features/agent/BookingAssistantProvider";
 import { BookingAssistantWidget } from "@/features/agent/BookingAssistantWidget";
 import { SelectedBranchProvider } from "@/features/salon/model/SelectedBranchProvider";
+import { apiRequest, getActiveTenantSlug } from "@/infrastructure/api/client";
 
 function NotFoundComponent() {
   return (
@@ -143,6 +144,15 @@ function RootComponent() {
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
+
+  useEffect(() => {
+    if (getActiveTenantSlug() === "lush-beauty-salon") return;
+    void apiRequest<{ data: { name?: string | null } }>("/api/public/settings")
+      .then(({ data }) => {
+        if (data?.name) document.title = `${data.name} | Beauty Salon`;
+      })
+      .catch(() => undefined);
+  }, [pathname]);
 
   const isAdminRoute = pathname.startsWith("/admin");
 

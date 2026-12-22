@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, Clock3, LogOut, MapPin, RefreshCw, Sparkles } from "lucide-react";
 import { listCustomerBookings } from "@/features/booking/api/bookings.functions";
+import { getActiveTenantSlug } from "@/infrastructure/api/client";
 import type { BookingStatus } from "@/features/booking/api/bookings.functions";
 import { pkr } from "@/features/booking/model/payments";
 import { supabase } from "@/infrastructure/supabase/client";
@@ -56,7 +57,7 @@ function MyBookingsPage() {
   const fetchBookings = useServerFn(listCustomerBookings);
   const bookingsQuery = useQuery({
     queryKey: ["customer-bookings"],
-    queryFn: () => fetchBookings({}),
+    queryFn: () => fetchBookings({ data: { tenantSlug: getActiveTenantSlug() } }),
   });
 
   async function signOut() {

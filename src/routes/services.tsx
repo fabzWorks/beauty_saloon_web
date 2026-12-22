@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Clock } from "lucide-react";
 import { WhatsAppButton } from "@/features/site/components/WhatsAppButton";
+import { useSalonBranding } from "@/features/salon/model/useSalonBranding";
 import { Reveal } from "@/features/site/components/Reveal";
 import { SERVICE_CATEGORIES, type ServiceItem } from "@/features/catalog/model/services";
 import {
@@ -63,6 +64,7 @@ const faqs = [
 ];
 
 function ServicesPage() {
+  const { salonName, tenantSlug } = useSalonBranding();
   const [active, setActive] = useState<ServiceItem | null>(null);
   const servicesQuery = useQuery({
     queryKey: PUBLIC_SERVICES_QUERY_KEY,
@@ -70,10 +72,10 @@ function ServicesPage() {
     staleTime: 60_000,
   });
   const categories = servicesQuery.isError
-    ? groupPublicServices(FALLBACK_PUBLIC_SERVICES)
+    ? groupPublicServices(tenantSlug === "lush-beauty-salon" ? FALLBACK_PUBLIC_SERVICES : [])
     : servicesQuery.data
       ? groupPublicServices(servicesQuery.data)
-      : SERVICE_CATEGORIES;
+      : tenantSlug === "lush-beauty-salon" ? SERVICE_CATEGORIES : [];
 
   return (
     <>
@@ -108,7 +110,7 @@ function ServicesPage() {
                   <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card">
                     <img
                       src={item.image}
-                      alt={`${item.name} at Lush Beauty Salon Rawalpindi`}
+                      alt={`${item.name} at ${salonName}`}
                       loading="lazy"
                       width={1200}
                       height={900}
@@ -182,7 +184,7 @@ function ServicesPage() {
             <>
               <img
                 src={active.image}
-                alt={`${active.name} at Lush Beauty Salon Rawalpindi`}
+                alt={`${active.name} at ${salonName}`}
                 className="h-56 w-full rounded-xl object-cover"
               />
               <DialogHeader className="text-left">
@@ -213,7 +215,7 @@ function ServicesPage() {
                 </Link>
                 <WhatsAppButton
                   label="Ask on WhatsApp"
-                  message={`Hi Lush Beauty Salon, I'd like to know more about ${active.name} (${active.price}).`}
+                  message={`Hi ${salonName}, I'd like to know more about ${active.name} (${active.price}).`}
                 />
               </div>
             </>

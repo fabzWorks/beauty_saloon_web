@@ -25,6 +25,7 @@ import {
   fetchPublicServices,
   PUBLIC_SERVICES_QUERY_KEY,
 } from "@/features/catalog/api/public-services";
+import { useSalonBranding } from "@/features/salon/model/useSalonBranding";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
@@ -65,6 +66,7 @@ const SERVICES = [
 ];
 
 function ContactPage() {
+  const { salonName } = useSalonBranding();
   const { selectedBranchId, selectBranch: saveSelectedBranch } = useSelectedBranch();
   const branchesQuery = useQuery({
     queryKey: PUBLIC_BRANCHES_QUERY_KEY,
@@ -152,7 +154,7 @@ function ContactPage() {
         (branch) => branch.name === form.branch,
       ) ?? branches[0] ?? FALLBACK_PUBLIC_BRANCHES[0]!;
 
-    const text = `Hi Lush Beauty Salon!
+    const text = `Hi ${salonName}!
 
 Name: ${form.name}
 Phone: ${form.phone}
@@ -486,7 +488,7 @@ Message: ${form.message}`;
           </div>
           <div className="mb-3">
   <h3 className="font-semibold text-gray-900">
-    Lush Beauty Salon — {selectedBranch.name}
+    {salonName} — {selectedBranch.name}
   </h3>
   <p className="text-sm text-gray-500">
     <MapPin className="inline h-4 w-4 mr-1" />

@@ -21,6 +21,7 @@ import { Route as DeskRouteImport } from './routes/desk'
 import { Route as MyBookingsRouteImport } from './routes/my-bookings'
 import { Route as PortfolioRouteImport } from './routes/portfolio'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as SalonStartRouteImport } from './routes/salon-start'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as TourRouteImport } from './routes/tour'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
@@ -85,6 +86,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SalonStartRoute = SalonStartRouteImport.update({
+  id: '/salon-start',
+  path: '/salon-start',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ServicesRoute = ServicesRouteImport.update({
   id: '/services',
   path: '/services',
@@ -118,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/my-bookings': typeof MyBookingsRoute
   '/portfolio': typeof PortfolioRoute
   '/privacy': typeof PrivacyRoute
+  '/salon-start': typeof SalonStartRoute
   '/services': typeof ServicesRoute
   '/tour': typeof TourRoute
   '/admin': typeof AuthenticatedAdminRoute
@@ -135,6 +142,7 @@ export interface FileRoutesByTo {
   '/my-bookings': typeof MyBookingsRoute
   '/portfolio': typeof PortfolioRoute
   '/privacy': typeof PrivacyRoute
+  '/salon-start': typeof SalonStartRoute
   '/services': typeof ServicesRoute
   '/tour': typeof TourRoute
   '/admin': typeof AuthenticatedAdminRoute
@@ -154,6 +162,7 @@ export interface FileRoutesById {
   '/my-bookings': typeof MyBookingsRoute
   '/portfolio': typeof PortfolioRoute
   '/privacy': typeof PrivacyRoute
+  '/salon-start': typeof SalonStartRoute
   '/services': typeof ServicesRoute
   '/tour': typeof TourRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
@@ -173,6 +182,7 @@ export interface FileRouteTypes {
     | '/my-bookings'
     | '/portfolio'
     | '/privacy'
+    | '/salon-start'
     | '/services'
     | '/tour'
     | '/admin'
@@ -190,6 +200,7 @@ export interface FileRouteTypes {
     | '/my-bookings'
     | '/portfolio'
     | '/privacy'
+    | '/salon-start'
     | '/services'
     | '/tour'
     | '/admin'
@@ -208,6 +219,7 @@ export interface FileRouteTypes {
     | '/my-bookings'
     | '/portfolio'
     | '/privacy'
+    | '/salon-start'
     | '/services'
     | '/tour'
     | '/_authenticated/admin'
@@ -227,6 +239,7 @@ export interface RootRouteChildren {
   MyBookingsRoute: typeof MyBookingsRoute
   PortfolioRoute: typeof PortfolioRoute
   PrivacyRoute: typeof PrivacyRoute
+  SalonStartRoute: typeof SalonStartRoute
   ServicesRoute: typeof ServicesRoute
   TourRoute: typeof TourRoute
   BookingConfirmationRoute: typeof BookingConfirmationRoute
@@ -318,6 +331,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/salon-start': {
+      id: '/salon-start'
+      path: '/salon-start'
+      fullPath: '/salon-start'
+      preLoaderRoute: typeof SalonStartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/services': {
       id: '/services'
       path: '/services'
@@ -373,6 +393,7 @@ const rootRouteChildren: RootRouteChildren = {
   MyBookingsRoute: MyBookingsRoute,
   PortfolioRoute: PortfolioRoute,
   PrivacyRoute: PrivacyRoute,
+  SalonStartRoute: SalonStartRoute,
   ServicesRoute: ServicesRoute,
   TourRoute: TourRoute,
   BookingConfirmationRoute: BookingConfirmationRoute,
