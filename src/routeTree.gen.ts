@@ -15,6 +15,7 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BookingRouteImport } from './routes/booking'
 import { Route as BookingAssistantRouteImport } from './routes/booking-assistant'
+import { Route as BridalPackagesRouteImport } from './routes/bridal-packages'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CustomerLoginRouteImport } from './routes/customer-login'
 import { Route as DeskRouteImport } from './routes/desk'
@@ -22,6 +23,7 @@ import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as MyBookingsRouteImport } from './routes/my-bookings'
 import { Route as PortfolioRouteImport } from './routes/portfolio'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SalonStartRouteImport } from './routes/salon-start'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as TourRouteImport } from './routes/tour'
@@ -55,6 +57,11 @@ const BookingRoute = BookingRouteImport.update({
 const BookingAssistantRoute = BookingAssistantRouteImport.update({
   id: '/booking-assistant',
   path: '/booking-assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BridalPackagesRoute = BridalPackagesRouteImport.update({
+  id: '/bridal-packages',
+  path: '/bridal-packages',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -92,6 +99,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SalonStartRoute = SalonStartRouteImport.update({
   id: '/salon-start',
   path: '/salon-start',
@@ -124,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/booking': typeof BookingRoute
   '/booking-assistant': typeof BookingAssistantRoute
+  '/bridal-packages': typeof BridalPackagesRoute
   '/contact': typeof ContactRoute
   '/customer-login': typeof CustomerLoginRoute
   '/desk': typeof DeskRoute
@@ -131,6 +144,7 @@ export interface FileRoutesByFullPath {
   '/my-bookings': typeof MyBookingsRoute
   '/portfolio': typeof PortfolioRoute
   '/privacy': typeof PrivacyRoute
+  '/profile': typeof ProfileRoute
   '/salon-start': typeof SalonStartRoute
   '/services': typeof ServicesRoute
   '/tour': typeof TourRoute
@@ -143,6 +157,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/booking': typeof BookingRoute
   '/booking-assistant': typeof BookingAssistantRoute
+  '/bridal-packages': typeof BridalPackagesRoute
   '/contact': typeof ContactRoute
   '/customer-login': typeof CustomerLoginRoute
   '/desk': typeof DeskRoute
@@ -150,6 +165,7 @@ export interface FileRoutesByTo {
   '/my-bookings': typeof MyBookingsRoute
   '/portfolio': typeof PortfolioRoute
   '/privacy': typeof PrivacyRoute
+  '/profile': typeof ProfileRoute
   '/salon-start': typeof SalonStartRoute
   '/services': typeof ServicesRoute
   '/tour': typeof TourRoute
@@ -164,6 +180,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/booking': typeof BookingRoute
   '/booking-assistant': typeof BookingAssistantRoute
+  '/bridal-packages': typeof BridalPackagesRoute
   '/contact': typeof ContactRoute
   '/customer-login': typeof CustomerLoginRoute
   '/desk': typeof DeskRoute
@@ -171,6 +188,7 @@ export interface FileRoutesById {
   '/my-bookings': typeof MyBookingsRoute
   '/portfolio': typeof PortfolioRoute
   '/privacy': typeof PrivacyRoute
+  '/profile': typeof ProfileRoute
   '/salon-start': typeof SalonStartRoute
   '/services': typeof ServicesRoute
   '/tour': typeof TourRoute
@@ -185,6 +203,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/booking'
     | '/booking-assistant'
+    | '/bridal-packages'
     | '/contact'
     | '/customer-login'
     | '/desk'
@@ -192,6 +211,7 @@ export interface FileRouteTypes {
     | '/my-bookings'
     | '/portfolio'
     | '/privacy'
+    | '/profile'
     | '/salon-start'
     | '/services'
     | '/tour'
@@ -204,6 +224,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/booking'
     | '/booking-assistant'
+    | '/bridal-packages'
     | '/contact'
     | '/customer-login'
     | '/desk'
@@ -211,6 +232,7 @@ export interface FileRouteTypes {
     | '/my-bookings'
     | '/portfolio'
     | '/privacy'
+    | '/profile'
     | '/salon-start'
     | '/services'
     | '/tour'
@@ -224,6 +246,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/booking'
     | '/booking-assistant'
+    | '/bridal-packages'
     | '/contact'
     | '/customer-login'
     | '/desk'
@@ -231,6 +254,7 @@ export interface FileRouteTypes {
     | '/my-bookings'
     | '/portfolio'
     | '/privacy'
+    | '/profile'
     | '/salon-start'
     | '/services'
     | '/tour'
@@ -245,6 +269,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   BookingRoute: typeof BookingRoute
   BookingAssistantRoute: typeof BookingAssistantRoute
+  BridalPackagesRoute: typeof BridalPackagesRoute
   ContactRoute: typeof ContactRoute
   CustomerLoginRoute: typeof CustomerLoginRoute
   DeskRoute: typeof DeskRoute
@@ -252,6 +277,7 @@ export interface RootRouteChildren {
   MyBookingsRoute: typeof MyBookingsRoute
   PortfolioRoute: typeof PortfolioRoute
   PrivacyRoute: typeof PrivacyRoute
+  ProfileRoute: typeof ProfileRoute
   SalonStartRoute: typeof SalonStartRoute
   ServicesRoute: typeof ServicesRoute
   TourRoute: typeof TourRoute
@@ -302,6 +328,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BookingAssistantRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/bridal-packages': {
+      id: '/bridal-packages'
+      path: '/bridal-packages'
+      fullPath: '/bridal-packages'
+      preLoaderRoute: typeof BridalPackagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/contact': {
       id: '/contact'
       path: '/contact'
@@ -349,6 +382,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/salon-start': {
@@ -407,6 +447,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   BookingRoute: BookingRoute,
   BookingAssistantRoute: BookingAssistantRoute,
+  BridalPackagesRoute: BridalPackagesRoute,
   ContactRoute: ContactRoute,
   CustomerLoginRoute: CustomerLoginRoute,
   DeskRoute: DeskRoute,
@@ -414,6 +455,7 @@ const rootRouteChildren: RootRouteChildren = {
   MyBookingsRoute: MyBookingsRoute,
   PortfolioRoute: PortfolioRoute,
   PrivacyRoute: PrivacyRoute,
+  ProfileRoute: ProfileRoute,
   SalonStartRoute: SalonStartRoute,
   ServicesRoute: ServicesRoute,
   TourRoute: TourRoute,

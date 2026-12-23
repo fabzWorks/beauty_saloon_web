@@ -100,10 +100,12 @@ export function DashboardInsights({ bookings, loading, onOpenBookings, onOpenPen
     });
 
     const todayBookings = bookings
-      .filter((b) => b.booking_date === todayKey)
+      .filter(
+        (b) => b.booking_date === todayKey && (b.status === "pending" || b.status === "confirmed"),
+      )
       .sort((a, b) => (a.slot || "").localeCompare(b.slot || ""));
 
-    const pending = bookings.filter((b) => b.status === "pending");
+    const pending = bookings.filter((b) => b.status === "pending" && b.booking_date >= todayKey);
 
     const serviceMap = new Map<string, { name: string; count: number; revenue: number }>();
 

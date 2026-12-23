@@ -112,7 +112,7 @@ BEGIN
   IF NOT public.is_salon_admin(p_tenant_id) THEN RAISE EXCEPTION 'Salon administrator access required' USING ERRCODE='42501'; END IF;
   SELECT slot_confirmed_at IS NULL INTO first_confirmation FROM public.bookings WHERE id=p_booking_id AND tenant_id=p_tenant_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Booking not found or cannot be confirmed' USING ERRCODE='P0002'; END IF;
-  UPDATE public.bookings SET status='confirmed',slot_confirmed_at=coalesce(slot_confirmed_at,now()),payment_status=CASE WHEN payment_status='locked' THEN 'unpaid' ELSE payment_status END
+  UPDATE public.bookings SET status='confirmed',slot_confirmed_at=coalesce(slot_confirmed_at,now()),payment_status=CASE WHEN payment_status='locked' AND plan='onplace' THEN 'no_refund_needed' WHEN payment_status='locked' THEN 'unpaid' ELSE payment_status END
   WHERE id=p_booking_id AND tenant_id=p_tenant_id AND status IN ('pending','confirmed') RETURNING * INTO result;
   IF NOT FOUND THEN RAISE EXCEPTION 'Booking not found or cannot be confirmed' USING ERRCODE='P0002'; END IF;
   IF first_confirmation AND result.customer_user_id IS NOT NULL THEN
@@ -146,7 +146,7 @@ BEGIN
     RAISE EXCEPTION 'Valid payment details and sign-in are required' USING ERRCODE='22023';
   END IF;
   UPDATE public.bookings SET method_id=p_method_id,transaction_id=trim(p_transaction_id),payment_status='submitted'
-  WHERE id=p_booking_id AND tenant_id=p_tenant_id AND customer_user_id=auth.uid() AND status='confirmed' AND slot_confirmed_at IS NOT NULL AND payment_status IN ('unpaid','submitted')
+  WHERE id=p_booking_id AND tenant_id=p_tenant_id AND customer_user_id=auth.uid() AND status='confirmed' AND slot_confirmed_at IS NOT NULL AND plan IN ('advance50','full') AND payment_status IN ('unpaid','submitted')
   RETURNING * INTO result;
   IF NOT FOUND THEN RAISE EXCEPTION 'Payment opens once the branch confirms your slot' USING ERRCODE='P0001'; END IF;
   RETURN result;

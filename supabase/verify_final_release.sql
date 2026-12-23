@@ -1,4 +1,4 @@
--- Run after 20261223120000_client_release_workflows.sql in Supabase SQL Editor.
+-- Run after 20261223120000_client_release_workflows.sql, 20261223180000_loyalty_offers.sql, 20261223190000_inventory_public_offers.sql, 20261223200000_service_offers.sql, 20261223210000_offer_images.sql, 20261223220000_offer_terms.sql and 20261223230000_offer_schema_sync.sql in Supabase SQL Editor.
 -- Returns one row per release prerequisite; every `ok` column should be true.
 WITH checks AS (
   SELECT 'booking workflow columns' AS item,
@@ -11,6 +11,22 @@ WITH checks AS (
   UNION ALL SELECT 'retail products table', to_regclass('public.retail_products') IS NOT NULL
   UNION ALL SELECT 'branch product batches table', to_regclass('public.branch_product_batches') IS NOT NULL
   UNION ALL SELECT 'product wishlist table', to_regclass('public.product_wishlist') IS NOT NULL
+  UNION ALL SELECT 'retail categories table', to_regclass('public.retail_categories') IS NOT NULL
+  UNION ALL SELECT 'retail stock movement ledger', to_regclass('public.retail_stock_movements') IS NOT NULL
+  UNION ALL SELECT 'atomic retail purchase RPC', to_regprocedure('public.record_retail_purchase(uuid,text,uuid,text,date,date,integer,integer,integer,text,text)') IS NOT NULL
+  UNION ALL SELECT 'atomic retail adjustment RPC', to_regprocedure('public.adjust_retail_batch_stock(uuid,uuid,integer,integer)') IS NOT NULL
+  UNION ALL SELECT 'batch low-stock threshold', EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='branch_product_batches' AND column_name='reorder_level')
+  UNION ALL SELECT 'loyalty offers table', to_regclass('public.loyalty_offers') IS NOT NULL
+  UNION ALL SELECT 'timed service discount fields', (SELECT count(*)=3 FROM information_schema.columns WHERE table_schema='public' AND table_name='loyalty_offers' AND column_name IN ('discount_type','discount_value','service_id'))
+  UNION ALL SELECT 'offer image URL field', EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='loyalty_offers' AND column_name='image_url')
+  UNION ALL SELECT 'offer terms field', EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='loyalty_offers' AND column_name='terms')
+  UNION ALL SELECT 'booking offer snapshot fields', (SELECT count(*)=2 FROM information_schema.columns WHERE table_schema='public' AND table_name='bookings' AND column_name IN ('offer_id','discount_amount'))
+  UNION ALL SELECT 'authoritative offer booking RPC', to_regprocedure('public.create_tenant_booking_with_offer(uuid,text,text,text,text,text,date,text,text,text,text,uuid)') IS NOT NULL
+  UNION ALL SELECT 'loyalty rewards table', to_regclass('public.loyalty_rewards') IS NOT NULL
+  UNION ALL SELECT 'branch closures table', to_regclass('public.branch_closures') IS NOT NULL
+  UNION ALL SELECT 'loyalty milestone trigger', EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='bookings_issue_loyalty_reward' AND NOT tgisinternal)
+  UNION ALL SELECT 'existing-customer loyalty backfill RPC', to_regprocedure('public.ensure_customer_loyalty_rewards(uuid)') IS NOT NULL
+  UNION ALL SELECT 'branch closure booking guard', EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='bookings_block_branch_closure' AND NOT tgisinternal)
   UNION ALL SELECT 'slot confirmation RPC', to_regprocedure('public.confirm_booking_slot(uuid,uuid)') IS NOT NULL
   UNION ALL SELECT 'payment submission RPC', to_regprocedure('public.submit_booking_payment(uuid,uuid,text,text)') IS NOT NULL
   UNION ALL SELECT 'WhatsApp idempotency claim RPC', to_regprocedure('public.claim_booking_whatsapp(uuid,uuid,boolean)') IS NOT NULL

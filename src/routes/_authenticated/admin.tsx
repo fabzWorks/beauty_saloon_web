@@ -13,6 +13,8 @@ import { NotificationsSection } from "@/features/admin/components/NotificationsS
 import { DashboardSection } from "@/features/admin/components/DashboardSection";
 import { BookingsSection } from "@/features/admin/components/BookingsSection";
 import { RetailSection } from "@/features/admin/components/RetailSection";
+import { LoyaltySection } from "@/features/admin/components/LoyaltySection";
+import { OffersSection } from "@/features/admin/components/OffersSection";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import type { User } from "@supabase/supabase-js";
@@ -35,10 +37,16 @@ import {
   ExternalLink,
   Images,
   ShoppingBag,
+  Gift,
+  Tag,
 } from "lucide-react";
 
 import { supabase } from "@/infrastructure/supabase/client";
-import { getActiveTenantSlug, getSalonWebsiteUrl, setActiveTenantSlug } from "@/infrastructure/api/client";
+import {
+  getActiveTenantSlug,
+  getSalonWebsiteUrl,
+  setActiveTenantSlug,
+} from "@/infrastructure/api/client";
 import { fetchMySalons } from "@/features/salon/api/tenants";
 import { getIsAdmin, listBookings, updateBooking } from "@/features/booking/api/bookings.functions";
 import type { BookingStatus } from "@/features/booking/api/bookings.functions";
@@ -88,7 +96,9 @@ type AdminSection =
   | "monthly-analytics"
   | "settings"
   | "retail"
-  | "notifications";
+  | "notifications"
+  | "loyalty"
+  | "offers";
 
 type BookingUpdateVariables = {
   id: string;
@@ -116,6 +126,8 @@ const NAV_ITEMS: {
   { id: "customers", label: "Customers", icon: Users },
   { id: "staff", label: "Staff", icon: UserRoundCheck },
   { id: "retail", label: "Retail Stock", icon: ShoppingBag },
+  { id: "offers", label: "Offers & Deals", icon: Tag },
+  { id: "loyalty", label: "Loyalty Gifts", icon: Gift },
   { id: "gallery", label: "Portfolio Gallery", icon: Images },
   { id: "settings", label: "Settings", icon: Settings },
 ];
@@ -207,8 +219,7 @@ function AdminPage() {
   useEffect(() => {
     const ownedWorkspaces = workspacesQuery.data?.filter(
       (workspace) =>
-        workspace.status === "active" &&
-        (workspace.role === "owner" || workspace.role === "admin"),
+        workspace.status === "active" && (workspace.role === "owner" || workspace.role === "admin"),
     );
     if (!ownedWorkspaces?.length) return;
     if (ownedWorkspaces.some((workspace) => workspace.tenant.slug === tenantSlug)) return;
@@ -261,6 +272,7 @@ function AdminPage() {
       pending: bookings.filter((b) => b.status === "pending").length,
       confirmed: bookings.filter((b) => b.status === "confirmed").length,
       cancelled: bookings.filter((b) => b.status === "cancelled").length,
+      completed: bookings.filter((b) => b.status === "completed").length,
     }),
     [bookings],
   );
@@ -362,12 +374,16 @@ function AdminPage() {
               <h1 className="truncate font-serif text-[13px] font-semibold tracking-wide sm:text-lg">
                 {salonName.toLocaleUpperCase()}
               </h1>
-              <p className="truncate text-[8px] tracking-[0.16em] text-[#D7C5A2] sm:text-[10px] sm:tracking-[0.22em]">ADMIN PANEL</p>
+              <p className="truncate text-[8px] tracking-[0.16em] text-[#D7C5A2] sm:text-[10px] sm:tracking-[0.22em]">
+                ADMIN PANEL
+              </p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1 sm:gap-3 md:gap-5">
             {(workspacesQuery.data?.length ?? 0) > 1 && (
-              <label className="sr-only" htmlFor="active-salon">Active salon</label>
+              <label className="sr-only" htmlFor="active-salon">
+                Active salon
+              </label>
             )}
             {(workspacesQuery.data?.length ?? 0) > 1 && (
               <select
@@ -381,7 +397,11 @@ function AdminPage() {
                 className="w-[76px] max-w-[76px] truncate rounded-lg border border-white/20 bg-[#29483D] px-1 py-2 text-[10px] text-white sm:w-auto sm:max-w-56 sm:px-2 sm:text-sm"
               >
                 {workspacesQuery.data.map((workspace) => (
-                  <option key={workspace.tenant.id} value={workspace.tenant.slug} className="text-[#26352F]">
+                  <option
+                    key={workspace.tenant.id}
+                    value={workspace.tenant.slug}
+                    className="text-[#26352F]"
+                  >
                     {workspace.tenant.name}
                   </option>
                 ))}
@@ -561,6 +581,9 @@ function AdminPage() {
           {section === "staff" && <StaffSection />}
 
           {section === "retail" && <RetailSection />}
+
+          {section === "loyalty" && <LoyaltySection />}
+          {section === "offers" && <OffersSection />}
 
           {section === "gallery" && <GallerySection />}
 

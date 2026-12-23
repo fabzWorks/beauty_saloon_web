@@ -216,16 +216,71 @@ function Home() {
     },
     refetchInterval: PUBLIC_DATA_REFRESH_MS,
   });
-  const {data:upcomingPriceRevisions=[]}=useQuery({queryKey:["public-price-revisions",tenantSlug],queryFn:async()=>{const {data}=await apiRequest<{data:{target_type:string;package_id:string|null;new_amount:number;effective_at:string}[]}>("/api/public/price-revisions");return data;},refetchInterval:PUBLIC_DATA_REFRESH_MS});
+  const { data: upcomingPriceRevisions = [] } = useQuery({
+    queryKey: ["public-price-revisions", tenantSlug],
+    queryFn: async () => {
+      const { data } = await apiRequest<{
+        data: {
+          target_type: string;
+          package_id: string | null;
+          new_amount: number;
+          effective_at: string;
+        }[];
+      }>("/api/public/price-revisions");
+      return data;
+    },
+    refetchInterval: PUBLIC_DATA_REFRESH_MS,
+  });
+  const { data: activeOffers = [] } = useQuery({
+    queryKey: ["public-active-offers", tenantSlug],
+    queryFn: async () => {
+      const { data } = await apiRequest<{
+        data: {
+          id: string;
+          title: string;
+          description: string;
+          terms: string;
+          gift: string;
+          discount_type: "percent" | "fixed" | "deal";
+          discount_value: number;
+          service_id: string | null;
+          image_url: string | null;
+          starts_at: string;
+          expires_at: string;
+        }[];
+      }>("/api/public/offers");
+      return data;
+    },
+    refetchInterval: 10_000,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+  });
 
   const branches = branchesQuery.isError
-    ? (tenantSlug === "lush-beauty-salon" ? FALLBACK_PUBLIC_BRANCHES : [])
+    ? tenantSlug === "lush-beauty-salon"
+      ? FALLBACK_PUBLIC_BRANCHES
+      : []
     : (branchesQuery.data ?? (tenantSlug === "lush-beauty-salon" ? FALLBACK_PUBLIC_BRANCHES : []));
 
   const selectedBranch =
     branches.find((branch) => branch.id === selectedBranchId) ??
     branches.find((branch) => branch.name === selectedBranchName) ??
     branches[0];
+  const { data: retailItems = [] } = useQuery({
+    queryKey: ["public-retail", tenantSlug, selectedBranch?.id],
+    enabled: !!selectedBranch?.id,
+    queryFn: async () => {
+      const { data } = await apiRequest<{
+        data: {
+          id: string;
+          stock_qty: number;
+          retail_products: { id: string; name: string; category: string; price: number };
+        }[];
+      }>(`/api/public/retail?branchId=${encodeURIComponent(selectedBranch!.id)}`);
+      return data.filter((row) => row.stock_qty > 0);
+    },
+    refetchInterval: PUBLIC_DATA_REFRESH_MS,
+  });
 
   useEffect(() => {
     const sharedBranch = branches.find((item) => item.id === selectedBranchId);
@@ -253,7 +308,9 @@ function Home() {
   };
 
   const publicServices = servicesQuery.isError
-    ? (tenantSlug === "lush-beauty-salon" ? FALLBACK_PUBLIC_SERVICES : [])
+    ? tenantSlug === "lush-beauty-salon"
+      ? FALLBACK_PUBLIC_SERVICES
+      : []
     : (servicesQuery.data ?? (tenantSlug === "lush-beauty-salon" ? FALLBACK_PUBLIC_SERVICES : []));
   const homeServices = publicServices.slice(0, 4);
 
@@ -466,6 +523,125 @@ function Home() {
         </div>
       </section>
 
+      {activeOffers.length > 0 && (
+        <section className="mx-auto page-shell py-10">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="font-script text-3xl text-primary">A little something special</p>
+              <h2 className="mt-1 text-2xl font-semibold">Current offers</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Live salon offers update automatically. Choose an offer while booking.
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
+              <Sparkles className="size-3.5" /> Offers & deals
+            </span>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {activeOffers.map((offer) => {
+              const service = publicServices.find((item) => item.id === offer.service_id);
+              const discount = service
+                ? offer.discount_type === "percent"
+                  ? Math.round((service.amount * offer.discount_value) / 100)
+                  : offer.discount_type === "fixed"
+                    ? Math.min(service.amount, offer.discount_value)
+                    : 0
+                : null;
+              return (
+                <article
+                  key={offer.id}
+                  className="rounded-2xl border border-primary/25 bg-card p-5 shadow-sm transition-shadow hover:shadow-md"
+                >
+                  {offer.image_url && (
+                    <img
+                      src={offer.image_url}
+                      alt={`${offer.title} offer`}
+                      className="mb-4 h-48 w-full rounded-xl object-cover"
+                      loading="lazy"
+                    />
+                  )}
+                  <p className="inline-flex rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary">
+                    Limited time offer
+                  </p>
+                  <h2 className="mt-2 text-xl font-semibold">{offer.title}</h2>
+                  {!!offer.description &&
+                    offer.description.toLowerCase() !== offer.gift.toLowerCase() && (
+                      <p className="mt-2 text-sm text-muted-foreground">{offer.description}</p>
+                    )}
+                  <p className="mt-3 font-semibold text-primary">
+                    {offer.discount_type === "percent"
+                      ? `${offer.discount_value}% off`
+                      : offer.discount_type === "fixed"
+                        ? `Rs. ${offer.discount_value.toLocaleString()} off`
+                        : offer.gift}
+                  </p>
+                  {offer.service_id && (
+                    <p className="mt-1 text-sm font-medium">
+                      Service: {service?.name ?? "Selected service"}
+                    </p>
+                  )}
+                  {service && discount !== null && offer.discount_type !== "deal" && (
+                    <p className="mt-2 text-sm">
+                      <span className="text-muted-foreground line-through">
+                        {formatPrice(service.amount)}
+                      </span>{" "}
+                      <span className="font-semibold">
+                        → {formatPrice(service.amount - discount)}
+                      </span>
+                    </p>
+                  )}
+                  {!offer.service_id && offer.discount_type !== "deal" && (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Final price depends on the service you choose.
+                    </p>
+                  )}
+                  {offer.terms && (
+                    <p className="mt-2 whitespace-pre-wrap text-xs text-muted-foreground">
+                      Terms: {offer.terms}
+                    </p>
+                  )}
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Valid {new Date(offer.starts_at).toLocaleDateString()} –{" "}
+                    {new Date(offer.expires_at).toLocaleString()}
+                  </p>
+                  <Link
+                    to="/booking"
+                    search={offer.service_id ? { service: offer.service_id } : {}}
+                    className="mt-4 inline-flex min-h-10 items-center justify-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground"
+                  >
+                    Book this offer
+                  </Link>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+      {retailItems.length > 0 && (
+        <section className="mx-auto page-shell pb-12">
+          <div className="mb-5 flex items-end justify-between">
+            <div>
+              <p className="font-script text-3xl text-primary">Salon essentials</p>
+              <h2 className="mt-1 text-2xl">Available at {selectedBranch?.name}</h2>
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {retailItems.map((row) => (
+              <article key={row.id} className="rounded-2xl border border-border bg-card p-5">
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                  {row.retail_products.category || "Salon product"}
+                </p>
+                <h3 className="mt-2 font-semibold">{row.retail_products.name}</h3>
+                <p className="mt-2 font-medium text-primary">
+                  {formatPrice(row.retail_products.price)}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">In stock at this branch</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* SERVICES */}
       <section className="mx-auto page-shell py-20">
         <Reveal>
@@ -608,7 +784,9 @@ function Home() {
               <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 {bridalPackages.slice(0, 4).map((pkg, index) => {
                   const hasDiscount = isDiscountValid(pkg);
-                  const priceRevision=upcomingPriceRevisions.find(item=>item.target_type==="bridal_package"&&item.package_id===pkg.id);
+                  const priceRevision = upcomingPriceRevisions.find(
+                    (item) => item.target_type === "bridal_package" && item.package_id === pkg.id,
+                  );
 
                   const finalPrice = hasDiscount ? Number(pkg.discounted_price) : Number(pkg.price);
 
@@ -671,7 +849,15 @@ function Home() {
                               </span>
                             )}
                           </div>
-                          {priceRevision&&<p className="mt-2 rounded-lg bg-amber-500/10 px-2.5 py-2 text-[11px] text-amber-800">Price updates {new Date(priceRevision.effective_at).toLocaleDateString("en-PK",{timeZone:"Asia/Karachi"})} — book at current rate.</p>}
+                          {priceRevision && (
+                            <p className="mt-2 rounded-lg bg-amber-500/10 px-2.5 py-2 text-[11px] text-amber-800">
+                              Price updates{" "}
+                              {new Date(priceRevision.effective_at).toLocaleDateString("en-PK", {
+                                timeZone: "Asia/Karachi",
+                              })}{" "}
+                              — book at current rate.
+                            </p>
+                          )}
 
                           {hasDiscount && pkg.offer_expiry_date && (
                             <p className="mt-1.5 flex items-center gap-1 text-[10px] text-destructive">
@@ -974,8 +1160,8 @@ function Home() {
                     </h3>
 
                     <p className="mt-3 text-sm leading-7 text-muted-foreground">
-                      Visit your nearest {salonName} location for personalised beauty services
-                      and a welcoming salon experience.
+                      Visit your nearest {salonName} location for personalised beauty services and a
+                      welcoming salon experience.
                     </p>
 
                     <div className="mt-7 space-y-5">
@@ -1213,8 +1399,8 @@ function Home() {
           </h2>
 
           <p className="mt-4 max-w-xl text-sm leading-6 text-white/85">
-            Book your appointment with {salonName} and let our team create a look you will
-            always remember.
+            Book your appointment with {salonName} and let our team create a look you will always
+            remember.
           </p>
 
           <div className="mt-7 flex flex-wrap justify-center gap-3">

@@ -60,6 +60,12 @@ export function Header() {
           >
             My bookings
           </Link>
+          <Link
+            to="/profile"
+            className="rounded-full px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Profile
+          </Link>
           <a
             href={waLink()}
             target="_blank"
@@ -106,6 +112,13 @@ export function Header() {
             className="block rounded-lg border-b border-border/60 px-3 py-3 text-sm text-foreground transition-colors duration-200 hover:bg-primary/10 hover:text-primary"
           >
             My bookings
+          </Link>
+          <Link
+            to="/profile"
+            onClick={() => setOpen(false)}
+            className="block rounded-lg px-3 py-3 text-sm text-foreground transition-colors duration-200 hover:bg-primary/10 hover:text-primary"
+          >
+            Profile
           </Link>
         </nav>
       )}

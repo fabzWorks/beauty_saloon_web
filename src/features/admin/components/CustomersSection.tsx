@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, Pencil, Trash2, Eye, X, Save, Users, Phone, FileText } from "lucide-react";
 
-import { apiRequest, getActiveTenantSlug, PUBLIC_DATA_REFRESH_MS } from "@/infrastructure/api/client";
+import {
+  apiRequest,
+  getActiveTenantSlug,
+  PUBLIC_DATA_REFRESH_MS,
+} from "@/infrastructure/api/client";
 import type { Tables } from "@/infrastructure/supabase/types";
 import { SalonLoader } from "@/shared/components/SalonLoader";
 
@@ -46,6 +50,8 @@ export function CustomersSection({ initialCustomerId }: CustomersSectionProps) {
   const tenantSlug = getActiveTenantSlug();
 
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const pageSize = 12;
   const [modal, setModal] = useState<ModalType>(null);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [form, setForm] = useState<CustomerForm>(EMPTY_FORM);
@@ -53,9 +59,9 @@ export function CustomersSection({ initialCustomerId }: CustomersSectionProps) {
   const openedCustomerId = useRef<string | null>(null);
 
   const customersQuery = useQuery({
-      queryKey: ["admin-customers", tenantSlug],
+    queryKey: ["admin-customers", tenantSlug],
     queryFn: async () => {
-      const {data} = await apiRequest<{data: Customer[]}>('/api/admin/customers');
+      const { data } = await apiRequest<{ data: Customer[] }>("/api/admin/customers");
       return data;
     },
     refetchInterval: PUBLIC_DATA_REFRESH_MS,
@@ -63,7 +69,7 @@ export function CustomersSection({ initialCustomerId }: CustomersSectionProps) {
   const bookingHistoryQuery = useQuery({
     queryKey: ["admin-customer-booking-history", tenantSlug],
     queryFn: async () => {
-      const {data} = await apiRequest<{data: CustomerBooking[]}>('/api/bookings');
+      const { data } = await apiRequest<{ data: CustomerBooking[] }>("/api/bookings");
       return data;
     },
     refetchInterval: PUBLIC_DATA_REFRESH_MS,
@@ -98,14 +104,20 @@ export function CustomersSection({ initialCustomerId }: CustomersSectionProps) {
       };
 
       if (modal === "edit" && selectedCustomer) {
-        await apiRequest(`/api/admin/customers/${encodeURIComponent(selectedCustomer.id)}`, {method: 'PATCH', body: JSON.stringify(customerData)});
+        await apiRequest(`/api/admin/customers/${encodeURIComponent(selectedCustomer.id)}`, {
+          method: "PATCH",
+          body: JSON.stringify(customerData),
+        });
       } else {
-        await apiRequest('/api/admin/customers', {method: 'POST', body: JSON.stringify(customerData)});
+        await apiRequest("/api/admin/customers", {
+          method: "POST",
+          body: JSON.stringify(customerData),
+        });
       }
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({
-      queryKey: ["admin-customers", tenantSlug],
+        queryKey: ["admin-customers", tenantSlug],
       });
 
       setModal(null);
@@ -116,7 +128,7 @@ export function CustomersSection({ initialCustomerId }: CustomersSectionProps) {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      await apiRequest(`/api/admin/customers/${encodeURIComponent(id)}`, {method: 'DELETE'});
+      await apiRequest(`/api/admin/customers/${encodeURIComponent(id)}`, { method: "DELETE" });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -131,9 +143,16 @@ export function CustomersSection({ initialCustomerId }: CustomersSectionProps) {
       (booking) => booking.phone.replace(/\D/g, "") === phone.replace(/\D/g, ""),
     ).length;
   const selectedCustomerBookings = selectedCustomer
-    ? (bookingHistoryQuery.data ?? []).filter(
-        (booking) => booking.phone.replace(/\D/g, "") === selectedCustomer.phone.replace(/\D/g, ""),
-      ).sort((a, b) => b.booking_date.localeCompare(a.booking_date) || b.created_at.localeCompare(a.created_at))
+    ? (bookingHistoryQuery.data ?? [])
+        .filter(
+          (booking) =>
+            booking.phone.replace(/\D/g, "") === selectedCustomer.phone.replace(/\D/g, ""),
+        )
+        .sort(
+          (a, b) =>
+            b.booking_date.localeCompare(a.booking_date) ||
+            b.created_at.localeCompare(a.created_at),
+        )
     : [];
 
   const filteredCustomers = customers.filter((customer) => {
@@ -145,6 +164,12 @@ export function CustomersSection({ initialCustomerId }: CustomersSectionProps) {
       customer.name.toLowerCase().includes(value) || customer.phone.toLowerCase().includes(value)
     );
   });
+  const pageCount = Math.max(1, Math.ceil(filteredCustomers.length / pageSize));
+  const pagedCustomers = filteredCustomers.slice((page - 1) * pageSize, page * pageSize);
+  useEffect(() => setPage(1), [search]);
+  useEffect(() => {
+    if (page > pageCount) setPage(pageCount);
+  }, [page, pageCount]);
 
   function openAddModal() {
     setSelectedCustomer(null);
@@ -313,7 +338,7 @@ export function CustomersSection({ initialCustomerId }: CustomersSectionProps) {
                 </thead>
 
                 <tbody className="divide-y divide-[#EEF0EC]">
-                  {filteredCustomers.map((customer) => (
+                  {pagedCustomers.map((customer) => (
                     <tr key={customer.id} className="hover:bg-[#FAFBF9]">
                       <td className="px-7 py-4">
                         <p className="font-medium text-[#29483D]">{customer.name}</p>
@@ -356,7 +381,7 @@ export function CustomersSection({ initialCustomerId }: CustomersSectionProps) {
 
             {/* MOBILE CUSTOMER CARDS */}
             <div className="divide-y divide-[#EEF0EC] md:hidden">
-              {filteredCustomers.map((customer) => (
+              {pagedCustomers.map((customer) => (
                 <div key={customer.id} className="p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div>
@@ -397,6 +422,38 @@ export function CustomersSection({ initialCustomerId }: CustomersSectionProps) {
               ))}
             </div>
           </>
+        )}
+        {filteredCustomers.length > pageSize && (
+          <nav
+            aria-label="Customer pages"
+            className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EEF0EC] px-5 py-4 md:px-7"
+          >
+            <p className="text-sm text-[#68766D]">
+              Showing {(page - 1) * pageSize + 1}–
+              {Math.min(page * pageSize, filteredCustomers.length)} of {filteredCustomers.length}
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPage((value) => Math.max(1, value - 1))}
+                disabled={page === 1}
+                className="rounded-full border px-4 py-2 text-sm disabled:opacity-40"
+              >
+                Previous
+              </button>
+              <span className="min-w-16 text-center text-sm">
+                {page} / {pageCount}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPage((value) => Math.min(pageCount, value + 1))}
+                disabled={page === pageCount}
+                className="rounded-full border px-4 py-2 text-sm disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          </nav>
         )}
       </div>
 
@@ -441,13 +498,19 @@ export function CustomersSection({ initialCustomerId }: CustomersSectionProps) {
                   <div className="rounded-xl bg-[#F7F9F6] p-3">
                     <p className="text-xs text-[#89938C]">Confirmed</p>
                     <p className="mt-1 text-xl font-semibold text-[#267447]">
-                      {selectedCustomerBookings.filter((booking) => booking.status === "confirmed").length}
+                      {
+                        selectedCustomerBookings.filter((booking) => booking.status === "confirmed")
+                          .length
+                      }
                     </p>
                   </div>
                   <div className="rounded-xl bg-[#F7F9F6] p-3">
                     <p className="text-xs text-[#89938C]">Pending</p>
                     <p className="mt-1 text-xl font-semibold text-amber-700">
-                      {selectedCustomerBookings.filter((booking) => booking.status === "pending").length}
+                      {
+                        selectedCustomerBookings.filter((booking) => booking.status === "pending")
+                          .length
+                      }
                     </p>
                   </div>
                 </div>
@@ -468,7 +531,9 @@ export function CustomersSection({ initialCustomerId }: CustomersSectionProps) {
 
                 {selectedCustomer.email && (
                   <div>
-                    <p className="text-xs font-medium uppercase tracking-wide text-[#9A8B70]">Email</p>
+                    <p className="text-xs font-medium uppercase tracking-wide text-[#9A8B70]">
+                      Email
+                    </p>
                     <p className="mt-1 break-all text-[#29483D]">{selectedCustomer.email}</p>
                   </div>
                 )}
@@ -497,20 +562,29 @@ export function CustomersSection({ initialCustomerId }: CustomersSectionProps) {
                   ) : (
                     <ul className="mt-2 max-h-[38vh] space-y-2 overflow-y-auto">
                       {selectedCustomerBookings.map((booking) => (
-                        <li key={booking.reference} className="rounded-xl border border-[#E9EDE8] bg-[#F7F9F6] p-3 text-sm">
+                        <li
+                          key={booking.reference}
+                          className="rounded-xl border border-[#E9EDE8] bg-[#F7F9F6] p-3 text-sm"
+                        >
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div className="min-w-0">
                               <p className="font-medium text-[#29483D]">{booking.service_name}</p>
-                              <p className="mt-1 text-xs text-[#89938C]">{booking.booking_date} · {booking.slot || "Time not set"}</p>
+                              <p className="mt-1 text-xs text-[#89938C]">
+                                {booking.booking_date} · {booking.slot || "Time not set"}
+                              </p>
                             </div>
-                            <span className="rounded-full bg-white px-2.5 py-1 text-xs capitalize text-[#68766D]">{booking.status}</span>
+                            <span className="rounded-full bg-white px-2.5 py-1 text-xs capitalize text-[#68766D]">
+                              {booking.status}
+                            </span>
                           </div>
                           <div className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-[#E9EDE8] pt-2 text-xs text-[#68766D]">
                             <span>Ref: {booking.reference}</span>
                             {booking.branch_name && <span>{booking.branch_name}</span>}
                           </div>
                           <div className="mt-1 flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs text-[#89938C]">
-                            <span>{booking.plan} · {booking.method_name}</span>
+                            <span>
+                              {booking.plan} · {booking.method_name}
+                            </span>
                             <span>Rs. {booking.total_amount.toLocaleString()} total</span>
                           </div>
                         </li>

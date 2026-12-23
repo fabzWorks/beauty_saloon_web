@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   CalendarDays,
   ChevronLeft,
@@ -9,9 +9,19 @@ import {
   Users,
   CalendarCheck,
   CircleDot,
+  Phone,
+  CreditCard,
 } from "lucide-react";
 import type { BookingRow } from "@/features/booking/api/bookings.functions";
 import { SalonLoader } from "@/shared/components/SalonLoader";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/ui/dialog";
+import { pkr } from "@/features/booking/model/payments";
 
 function formatDate(date: Date) {
   const y = date.getFullYear();
@@ -53,9 +63,16 @@ export function AppointmentCalendar({
 }) {
   const [currentMonth, setCurrentMonth] = useState(() => new Date());
   const [selectedDate, setSelectedDate] = useState(() => formatDate(new Date()));
+  const [activeBooking, setActiveBooking] = useState<BookingRow | null>(null);
 
   const year = currentMonth.getFullYear();
   const month = currentMonth.getMonth();
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Karachi",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
 
   const monthName = currentMonth.toLocaleDateString("en-US", {
     month: "long",
@@ -76,7 +93,12 @@ export function AppointmentCalendar({
 
   const monthBookings = bookings.filter((b) => {
     const date = new Date(`${b.booking_date}T00:00:00`);
-    return date.getFullYear() === year && date.getMonth() === month;
+    return (
+      date.getFullYear() === year &&
+      date.getMonth() === month &&
+      b.booking_date >= today &&
+      (b.status === "pending" || b.status === "confirmed")
+    );
   });
 
   const bookingCounts = useMemo(() => {
@@ -90,9 +112,14 @@ export function AppointmentCalendar({
   const selectedBookings = useMemo(
     () =>
       bookings
-        .filter((b) => b.booking_date === selectedDate)
+        .filter(
+          (b) =>
+            b.booking_date === selectedDate &&
+            b.booking_date >= today &&
+            (b.status === "pending" || b.status === "confirmed"),
+        )
         .sort((a, b) => a.slot.localeCompare(b.slot)),
-    [bookings, selectedDate],
+    [bookings, selectedDate, today],
   );
 
   const confirmedCount = monthBookings.filter((b) => b.status === "confirmed").length;
@@ -104,8 +131,6 @@ export function AppointmentCalendar({
     setCurrentMonth(next);
     setSelectedDate(formatDate(next));
   };
-
-  const today = formatDate(new Date());
 
   return (
     <section className="relative space-y-6 overflow-hidden rounded-3xl border border-pink-100 bg-white p-4 shadow-sm sm:p-6 lg:p-7">
@@ -301,7 +326,11 @@ export function AppointmentCalendar({
                 <CalendarDays className="h-7 w-7" />
               </div>
               <p className="font-semibold text-gray-800">A little free time!</p>
-              <p className="mt-1 text-sm text-gray-500">No appointments booked for this day.</p>
+              <p className="mt-1 text-sm text-gray-500">
+                {selectedDate < today
+                  ? "Past and cancelled bookings are kept in Bookings → History."
+                  : "No active appointments booked for this day."}
+              </p>
             </div>
           ) : (
             <div className="max-h-[520px] flex-1 space-y-3 overflow-y-auto pr-1">
@@ -309,9 +338,12 @@ export function AppointmentCalendar({
                 const status = getStatus(String(booking.status));
 
                 return (
-                  <div
+                  <button
                     key={booking.id}
+                    type="button"
+                    onClick={() => setActiveBooking(booking)}
                     className="rounded-2xl border border-white bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md"
+                    aria-label={`View booking details for ${booking.customer_name}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -348,7 +380,7 @@ export function AppointmentCalendar({
                       </span>
                       <span className={`h-2 w-2 rounded-full ${status.dot}`} />
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -360,6 +392,66 @@ export function AppointmentCalendar({
           </div>
         </div>
       </div>
+      <Dialog
+        open={activeBooking !== null}
+        onOpenChange={(open) => !open && setActiveBooking(null)}
+      >
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+          {activeBooking && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{activeBooking.customer_name}</DialogTitle>
+                <DialogDescription>Booking details · {activeBooking.reference}</DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Detail label="Status" value={getStatus(activeBooking.status).label} />
+                <Detail label="Service" value={activeBooking.service_name} />
+                <Detail
+                  label="Date"
+                  value={new Date(`${activeBooking.booking_date}T00:00:00`).toLocaleDateString(
+                    "en-PK",
+                    { weekday: "long", day: "numeric", month: "long", year: "numeric" },
+                  )}
+                />
+                <Detail label="Time" value={activeBooking.slot} />
+                <Detail label="Branch" value={activeBooking.branch_name || "—"} />
+                <Detail
+                  label="Location"
+                  value={activeBooking.branch_address || "Address not provided"}
+                />
+                <Detail
+                  label="Customer phone"
+                  value={activeBooking.phone || "—"}
+                  icon={<Phone className="size-4" />}
+                />
+                <Detail
+                  label="Payment"
+                  value={`${activeBooking.method_name || "Not selected"} · ${activeBooking.payment_status || "pending"}`}
+                  icon={<CreditCard className="size-4" />}
+                />
+                <Detail label="Total" value={pkr(activeBooking.total_amount)} />
+                <Detail label="Amount due" value={pkr(activeBooking.amount_due)} />
+                {!!activeBooking.cancellation_reason && (
+                  <Detail label="Cancellation reason" value={activeBooking.cancellation_reason} />
+                )}
+                {!!activeBooking.notes && <Detail label="Notes" value={activeBooking.notes} />}
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </section>
+  );
+}
+
+function Detail({ label, value, icon }: { label: string; value: string; icon?: ReactNode }) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-3">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-1 flex items-start gap-2 text-sm font-medium">
+        {icon}
+        <span>{value}</span>
+      </p>
+    </div>
   );
 }

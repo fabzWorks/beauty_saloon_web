@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Pencil, Trash2, Eye, X, Save, MapPin, Power, Phone } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Eye, X, Save, MapPin, Power, Phone, AlertTriangle } from "lucide-react";
 
 import { apiRequest } from "@/infrastructure/api/client";
 import type { Tables } from "@/infrastructure/supabase/types";
@@ -326,6 +326,7 @@ export function BranchesSection() {
                         >
                           <Power className="size-4" />
                         </button>
+                        <button type="button" title="Emergency closure with customer alternatives" onClick={async()=>{const startsOn=window.prompt("Closure starts on (YYYY-MM-DD)");if(!startsOn)return;const endsOn=window.prompt("Closure ends on (YYYY-MM-DD)",startsOn);if(!endsOn)return;const reason=window.prompt("Emergency closure reason");if(!reason?.trim())return;try{const result=await apiRequest<{data:{affected:number;notified:number;failures:number;priorityCustomers:number}}>(`/api/bookings/branches/${encodeURIComponent(branch.id)}/closures`,{method:"POST",body:JSON.stringify({startsOn,endsOn,reason:reason.trim()})});await queryClient.invalidateQueries({queryKey:["bookings"]});await queryClient.invalidateQueries({queryKey:["public-branches"]});window.alert(`Branch closure saved. ${result.data.notified} affected bookings were moved to history with alternate slots. Priority regular customers: ${result.data.priorityCustomers}.${result.data.failures?` ${result.data.failures} bookings need admin follow-up.`:""}`);}catch(error){window.alert((error as Error).message);}}} className="rounded-lg p-2 text-amber-700 hover:bg-amber-50" aria-label={`Set emergency closure for ${branch.name}`}><AlertTriangle className="size-4"/></button>
                         <button
                           type="button"
                           title="Delete branch"

@@ -27,6 +27,8 @@ import {
 } from "@/features/catalog/api/public-services";
 import { useSalonBranding } from "@/features/salon/model/useSalonBranding";
 import { PUBLIC_DATA_REFRESH_MS } from "@/infrastructure/api/client";
+import { apiRequest } from "@/infrastructure/api/client";
+import { supabase } from "@/infrastructure/supabase/client";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
@@ -135,6 +137,39 @@ function ContactPage() {
       setForm((current) => ({ ...current, service: services[0]! }));
     }
   }, [services, form.service]);
+
+  useEffect(() => {
+    let active = true;
+    const loadCustomerDetails = async () => {
+      const { data } = await supabase.auth.getSession();
+      if (!active || !data.session) return;
+      const user = data.session.user;
+      const metadata = user.user_metadata ?? {};
+      const metadataName = [metadata.full_name, metadata.name, metadata.display_name]
+        .find((value): value is string => typeof value === "string" && value.trim().length > 0)?.trim() ?? "";
+      const metadataPhone = user.phone ?? [metadata.phone, metadata.mobile, metadata.phone_number]
+        .find((value): value is string => typeof value === "string" && value.trim().length > 0)?.trim() ?? "";
+      setForm((current) => ({
+        ...current,
+        name: current.name || metadataName,
+        phone: current.phone || metadataPhone,
+      }));
+      try {
+        const { data: profile } = await apiRequest<{ data: { name: string; phone: string } }>("/api/customer/profile");
+        if (!active) return;
+        setForm((current) => ({
+          ...current,
+          name: current.name || profile.name,
+          phone: current.phone || profile.phone,
+        }));
+      } catch (error) {
+        console.warn("Could not load saved customer contact details", error);
+      }
+    };
+    void loadCustomerDetails();
+    const { data: listener } = supabase.auth.onAuthStateChange(() => { void loadCustomerDetails(); });
+    return () => { active = false; listener.subscription.unsubscribe(); };
+  }, []);
 
   const branchDirections = selectedBranch.mapDirections;
   const branchMap = selectedBranch.mapEmbed;
