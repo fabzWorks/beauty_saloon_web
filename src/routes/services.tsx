@@ -126,6 +126,7 @@ function ServicesPage() {
                           {item.price}
                         </span>
                       </div>
+                      {item.upcomingPriceAt&&<p className="mt-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-800">Price updates on {new Date(item.upcomingPriceAt).toLocaleString("en-PK",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Karachi"})} — book now at current rate.</p>}
                       <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                         <Clock className="size-3.5" aria-hidden /> {item.duration}
                       </p>

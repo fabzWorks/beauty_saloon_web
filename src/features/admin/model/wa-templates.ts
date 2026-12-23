@@ -17,6 +17,8 @@ export const DEFAULT_TEMPLATES: Record<BookingStatus, string> = {
     "Hi {name}! We received your Lush Beauty Salon booking {reference} for {service} on {date} at {slot}. Please confirm the details and we'll lock your slot.",
   confirmed:
     "Hi {name}! Your Lush Beauty Salon booking {reference} for {service} on {date} at {slot} is confirmed. See you soon!",
+  completed:
+    "Hi {name}! Thank you for visiting Lush Beauty Salon for {service}. We hope you loved your appointment.",
   cancelled:
     "Hi {name}, your Lush Beauty Salon booking {reference} for {service} on {date} has been cancelled. Reply here if you'd like to rebook.",
 };

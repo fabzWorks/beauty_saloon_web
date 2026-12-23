@@ -42,7 +42,7 @@ export function groupPublicServices(services: PublicService[]): ServiceCategory[
 }
 
 export async function fetchPublicServices(): Promise<PublicService[]> {
-  const {data} = await apiRequest<{data: {id: string; name: string; category: string; category_note: string | null; price: string; amount: number; duration: string; image_key: string | null; summary: string; includes: string[] | null}[]}>('/api/public/services');
+  const [{data},{data:revisions}] = await Promise.all([apiRequest<{data: {id: string; name: string; category: string; category_note: string | null; price: string; amount: number; duration: string; image_key: string | null; summary: string; includes: string[] | null}[]}>('/api/public/services'),apiRequest<{data:{target_type:string;service_id:string|null;new_amount:number;effective_at:string}[]}>('/api/public/price-revisions')]);
 
   return data.map((row) => ({
     id: row.id,
@@ -55,5 +55,6 @@ export async function fetchPublicServices(): Promise<PublicService[]> {
     image: resolveServiceImage(row.image_key, row.id),
     summary: row.summary,
     includes: row.includes ?? [],
+    ...(revisions.find(revision=>revision.target_type==='service'&&revision.service_id===row.id)?{upcomingPriceAt:revisions.find(revision=>revision.target_type==='service'&&revision.service_id===row.id)!.effective_at,upcomingPriceAmount:revisions.find(revision=>revision.target_type==='service'&&revision.service_id===row.id)!.new_amount}:{}),
   }));
 }

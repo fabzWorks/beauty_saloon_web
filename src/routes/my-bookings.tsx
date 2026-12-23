@@ -1,6 +1,7 @@
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { CalendarDays, Clock3, LogOut, MapPin, RefreshCw, Sparkles } from "lucide-react";
 import { listCustomerBookings } from "@/features/booking/api/bookings.functions";
 import { getActiveTenantSlug } from "@/infrastructure/api/client";
@@ -8,6 +9,7 @@ import type { BookingStatus } from "@/features/booking/api/bookings.functions";
 import { pkr } from "@/features/booking/model/payments";
 import { supabase } from "@/infrastructure/supabase/client";
 import { SalonLoader } from "@/shared/components/SalonLoader";
+import { apiRequest } from "@/infrastructure/api/client";
 
 export const Route = createFileRoute("/my-bookings")({
   ssr: false,
@@ -38,6 +40,7 @@ export const Route = createFileRoute("/my-bookings")({
 const STATUS_STYLES: Record<BookingStatus, string> = {
   pending: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
   confirmed: "bg-whatsapp/15 text-whatsapp",
+  completed: "bg-primary/15 text-primary",
   cancelled: "bg-destructive/15 text-destructive",
 };
 
@@ -52,6 +55,10 @@ function formatBookingDate(value: string) {
 }
 
 function MyBookingsPage() {
+  const [reviewingId,setReviewingId]=useState<string|null>(null);
+  const [rating,setRating]=useState(5);
+  const [comment,setComment]=useState("");
+  const [reviewMessage,setReviewMessage]=useState("");
   const { user } = Route.useRouteContext();
   const navigate = useNavigate();
   const fetchBookings = useServerFn(listCustomerBookings);
@@ -203,10 +210,30 @@ function MyBookingsPage() {
               {booking.branch_address && (
                 <p className="mt-3 text-xs text-muted-foreground">{booking.branch_address}</p>
               )}
+              {booking.payment_status && <p className="mt-3 text-sm">Payment: <span className="font-medium">{booking.payment_status}</span>{booking.refund_status && booking.refund_status !== "none" ? ` · Refund ${booking.refund_status}: ${pkr(booking.refund_amount ?? 0)}` : ""}</p>}
+              {booking.cancellation_reason && <p className="mt-2 rounded-xl bg-muted p-3 text-sm">Cancelled {booking.cancelled_at ? new Date(booking.cancelled_at).toLocaleString() : ""}: {booking.cancellation_reason}{booking.refund_reference ? ` · Refund ref ${booking.refund_reference}` : ""}</p>}
+              {booking.proof_image_url && <figure className="mt-4"><img src={booking.proof_image_url} alt="Timestamped salon handover proof" className="max-h-72 rounded-xl object-cover"/><figcaption className="mt-1 text-xs text-muted-foreground">Handover proof · {booking.proof_captured_at ? new Date(booking.proof_captured_at).toLocaleString() : ""}</figcaption></figure>}
+              {booking.status === "completed" && <div className="mt-4"><button type="button" onClick={()=>{setReviewingId(reviewingId===booking.id?null:booking.id);setReviewMessage("");}} className="rounded-full border border-primary px-4 py-2 text-sm font-medium text-primary">Leave Verified Review</button>{reviewingId===booking.id&&<form className="mt-3 grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-[120px_1fr_auto]" onSubmit={async event=>{event.preventDefault();setReviewMessage("");try{await apiRequest(`/api/customer/services/${encodeURIComponent(booking.service_id)}/review`,{method:"PUT",body:JSON.stringify({rating,comment,bookingId:booking.id})});setReviewMessage("Verified review saved. Thank you!");setReviewingId(null);}catch(error){setReviewMessage((error as Error).message);}}}><label className="text-sm">Rating<select value={rating} onChange={event=>setRating(Number(event.target.value))} className="mt-1 block h-10 rounded-lg border bg-background px-2">{[5,4,3,2,1].map(value=><option key={value}>{value}</option>)}</select></label><label className="text-sm">Your review<textarea required minLength={1} maxLength={1000} value={comment} onChange={event=>setComment(event.target.value)} className="mt-1 block min-h-10 w-full rounded-lg border bg-background p-2"/></label><button className="self-end rounded-full bg-primary px-4 py-2 text-sm text-primary-foreground">Submit review</button></form>}{reviewMessage&&<p className="mt-2 text-sm text-primary">{reviewMessage}</p>}</div>}
+              <CustomerSubstitutions bookingId={booking.id}/>
+              <CustomerPayment booking={booking}/>
+              {!!booking.alternate_options?.length && <div className="mt-4"><p className="text-sm font-medium">Alternative available slots</p><div className="mt-2 flex flex-wrap gap-2">{booking.alternate_options.map(option=><Link key={`${option.branch_id}-${option.booking_date}-${option.slot}`} to="/booking" search={{branch:option.branch_id,date:option.booking_date,slot:option.slot,service:booking.service_id}} className="rounded-xl border border-border px-3 py-2 text-sm hover:border-primary">{option.branch_name} · {option.booking_date} · {option.slot}</Link>)}</div></div>}
             </article>
           ))}
         </div>
       )}
     </section>
   );
+}
+
+function CustomerSubstitutions({bookingId}:{bookingId:string}) {
+  const [message,setMessage]=useState("");
+  const query=useQuery({queryKey:["booking-substitutions",bookingId],queryFn:()=>apiRequest<{data:{id:string;substitution_type:string;original_label:string;suggested_label:string;price_delta:number;reason:string;status:string}[]}>(`/api/customer/bookings/${encodeURIComponent(bookingId)}/substitutions`)});
+  if(!query.data?.data.length) return null;
+  return <div className="mt-4 space-y-2">{query.data.data.map(item=><div key={item.id} className="rounded-xl border border-border p-3"><p className="text-sm font-medium">{item.original_label} → {item.suggested_label} · {item.status}</p><p className="text-xs text-muted-foreground">{item.reason} · Rs. {item.price_delta} change</p>{item.status==="pending"&&<div className="mt-2 flex gap-2"><button type="button" onClick={async()=>{try{await apiRequest(`/api/customer/substitutions/${item.id}/respond`,{method:"PATCH",body:JSON.stringify({approve:true})});await query.refetch();setMessage("Option approved.");}catch(error){setMessage((error as Error).message);}}} className="rounded-full bg-primary px-3 py-1 text-xs text-primary-foreground">Approve</button><button type="button" onClick={async()=>{try{await apiRequest(`/api/customer/substitutions/${item.id}/respond`,{method:"PATCH",body:JSON.stringify({approve:false})});await query.refetch();setMessage("Option declined. You can choose a new slot.");}catch(error){setMessage((error as Error).message);}}} className="rounded-full border px-3 py-1 text-xs">Decline</button></div>}</div>)}{!!message&&<p className="text-xs text-muted-foreground">{message} <Link to="/booking" className="text-primary underline">Reschedule</Link></p>}</div>;
+}
+
+function CustomerPayment({booking}:{booking:import("@/features/booking/api/bookings.functions").BookingRow}) {
+  const [method,setMethod]=useState("easypaisa"); const [reference,setReference]=useState(""); const [message,setMessage]=useState(""); const [saving,setSaving]=useState(false);
+  if(booking.status!=="confirmed"||booking.payment_status!=="unpaid") return null;
+  return <form className="mt-4 rounded-xl border border-primary/25 bg-primary/5 p-4" onSubmit={async event=>{event.preventDefault();setSaving(true);setMessage("");try{await apiRequest(`/api/bookings/mine/${encodeURIComponent(booking.id)}/payment`,{method:"PATCH",body:JSON.stringify({methodId:method,transactionId:reference})});setMessage("Payment reference submitted for salon verification.");}catch(error){setMessage((error as Error).message);}finally{setSaving(false);}}}><p className="font-medium">Payment unlocked after slot confirmation</p><div className="mt-2 flex flex-wrap gap-2"><select value={method} onChange={event=>setMethod(event.target.value)} className="min-h-10 rounded-lg border bg-background px-3"><option value="easypaisa">EasyPaisa</option><option value="jazzcash">JazzCash</option><option value="bank">Bank transfer</option></select><input required minLength={4} maxLength={120} value={reference} onChange={event=>setReference(event.target.value)} placeholder="Transaction reference" className="min-h-10 flex-1 rounded-lg border bg-background px-3"/><button disabled={saving} className="rounded-full bg-primary px-4 text-sm text-primary-foreground">{saving?"Sending…":"Submit payment"}</button></div>{message&&<p className="mt-2 text-sm">{message}</p>}</form>;
 }

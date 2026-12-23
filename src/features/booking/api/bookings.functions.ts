@@ -2,8 +2,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/infrastructure/supabase/auth-middleware";
 
-export type BookingStatus = "pending" | "confirmed" | "cancelled";
-export type BookingRow = {id: string; reference: string; customer_name: string; phone: string; service_id: string; service_name: string; booking_date: string; slot: string; plan: string; method_name: string; amount_due: number; total_amount: number; status: BookingStatus; branch_name: string | null; branch_address: string | null; branch_phone: string | null; whatsapp_sent: boolean; notes: string | null; created_at: string};
+export type BookingStatus = "pending" | "confirmed" | "completed" | "cancelled";
+export type BookingRow = {id: string; reference: string; customer_name: string; phone: string; service_id: string; service_name: string; booking_date: string; slot: string; plan: string; method_name: string; amount_due: number; total_amount: number; status: BookingStatus; branch_name: string | null; branch_address: string | null; branch_phone: string | null; whatsapp_sent: boolean; notes: string | null; created_at: string; slot_confirmed_at?: string | null; payment_status?: string; proof_image_url?: string | null; proof_captured_at?: string | null; cancellation_reason?: string | null; cancelled_at?: string | null; alternate_options?: {branch_id:string;branch_name:string;booking_date:string;slot:string}[]; refund_amount?: number; refund_status?: string; refund_reason?: string | null; refund_reference?: string | null; refunded_at?: string | null};
 const apiBase = import.meta.env.VITE_API_BASE_URL || process.env["API_BASE_URL"] || process.env["VITE_API_BASE_URL"] || "http://localhost:4000";
 const defaultTenantSlug = import.meta.env.VITE_TENANT_SLUG || process.env["VITE_TENANT_SLUG"] || "lush-beauty-salon";
 async function callApi<T>(path: string, token?: string, init: RequestInit = {}, tenantSlug = defaultTenantSlug): Promise<T> {
@@ -106,12 +106,16 @@ export const updateBooking = createServerFn({ method: "POST" })
       status?: BookingStatus;
       whatsappSent?: boolean;
       notes?: string;
+      cancellationReason?: string;
+      refundReference?: string;
+      paymentStatus?: "verified";
+  proofImageUrl?: string;
       tenantSlug: string;
     }) => input,
   )
   .handler(async ({ data, context }) => {
     try {
-      await callApi(`/api/bookings/${encodeURIComponent(data.id)}`, context.accessToken, {method: "PATCH", body: JSON.stringify({status: data.status, whatsappSent: data.whatsappSent, notes: data.notes})}, data.tenantSlug);
+      await callApi(`/api/bookings/${encodeURIComponent(data.id)}`, context.accessToken, {method: "PATCH", body: JSON.stringify({status: data.status, whatsappSent: data.whatsappSent, notes: data.notes, cancellationReason: data.cancellationReason, refundReference: data.refundReference, paymentStatus: data.paymentStatus, proofImageUrl:data.proofImageUrl})}, data.tenantSlug);
       return {ok: true as const, error: null};
     } catch (error) {
       return {ok: false as const, error: (error as Error).message};

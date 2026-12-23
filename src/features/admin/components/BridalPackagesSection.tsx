@@ -13,6 +13,7 @@ import {
   Power,
   Gift,
   MapPin,
+  CalendarClock,
 } from "lucide-react";
 
 import { apiRequest } from "@/infrastructure/api/client";
@@ -653,6 +654,7 @@ export function BridalPackagesSection() {
                           >
                             <Pencil className="size-4" />
                           </button>
+                          <button type="button" title="Schedule price update" onClick={async()=>{const next=window.prompt("New package price in PKR",String(item.price));if(next===null||!/^\d+$/.test(next.trim())) return;const date=window.prompt("Effective date and time (PKT), format YYYY-MM-DDTHH:mm","");if(!date||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(date)) return;try{await apiRequest("/api/admin/price-revisions",{method:"POST",body:JSON.stringify({targetType:"bridal_package",packageId:item.id,newAmount:Number(next),effectiveAt:new Date(`${date}:00+05:00`).toISOString()})});window.alert("Package price update scheduled. Previous customers will be notified.");}catch(error){window.alert((error as Error).message);}}} className="rounded-lg p-2 text-[#68766D] hover:bg-[#EAF0EB]"><CalendarClock className="size-4" /></button>
                           <button
                             type="button"
                             title="Change status"

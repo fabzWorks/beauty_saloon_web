@@ -23,8 +23,11 @@ import {
 import { waLink } from "@/features/salon/model/config";
 import { SalonLoader } from "@/shared/components/SalonLoader";
 import type { UseMutationResult } from "@tanstack/react-query";
+import { apiRequest } from "@/infrastructure/api/client";
+import { SalonImageUpload } from "@/shared/components/SalonImageUpload";
+import { getActiveTenantSlug } from "@/infrastructure/api/client";
 
-type BookingUpdateVariables = { id: string; status?: BookingStatus; whatsappSent?: boolean };
+type BookingUpdateVariables = { id: string; status?: BookingStatus; whatsappSent?: boolean; cancellationReason?:string;refundReference?:string;paymentStatus?:"verified";proofImageUrl?:string };
 type BookingMutation = UseMutationResult<
   Awaited<ReturnType<typeof updateBooking>>,
   Error,
@@ -34,6 +37,7 @@ type BookingMutation = UseMutationResult<
 const STATUS_STYLES: Record<BookingStatus, string> = {
   pending: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
   confirmed: "bg-whatsapp/15 text-whatsapp",
+  completed: "bg-primary/15 text-primary",
   cancelled: "bg-destructive/15 text-destructive",
 };
 
@@ -293,6 +297,7 @@ export function BookingsSection({
               selected={booking.id === selectedBookingId}
               busy={mutation.isPending && mutation.variables?.id === booking.id}
               onUpdate={(vars) => mutation.mutate({ id: booking.id, ...vars })}
+              onRefresh={onRefresh}
             />
           ))}
         </div>
@@ -307,14 +312,18 @@ function BookingCard({
   busy,
   selected,
   onUpdate,
+  onRefresh,
 }: {
   booking: BookingRow;
   template: string;
   busy: boolean;
   selected: boolean;
-  onUpdate: (vars: { status?: BookingStatus; whatsappSent?: boolean }) => void;
+  onUpdate: (vars: { status?: BookingStatus; whatsappSent?: boolean; cancellationReason?:string;refundReference?:string;paymentStatus?:"verified";proofImageUrl?:string }) => void;
+  onRefresh:()=>void;
 }) {
   const message = renderTemplate(template || DEFAULT_TEMPLATES[booking.status], booking);
+  const cancelWithReason=()=>{const reason=window.prompt("Required cancellation reason");if(reason?.trim()) onUpdate({status:"cancelled",cancellationReason:reason.trim()});};
+  const propose=async(type:"product"|"staff")=>{const suggested=window.prompt(`Suggested ${type} replacement`);if(!suggested?.trim()) return;const original=type==="staff"?"Assigned staff member":"Selected product";try{await apiRequest(`/api/admin/bookings/${encodeURIComponent(booking.id)}/substitutions`,{method:"POST",body:JSON.stringify({substitutionType:type,originalLabel:original,suggestedLabel:suggested.trim(),reason:"Please approve this option before your appointment."})});window.alert("Option sent to the customer for approval.");}catch(error){window.alert((error as Error).message);}};
 
   return (
     <article
@@ -379,14 +388,13 @@ function BookingCard({
           href={waLink(message, booking.phone)}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={() => onUpdate({ whatsappSent: true })}
           className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#25D366] px-4 text-sm font-medium text-white hover:bg-[#1EBA59]"
         >
           <MessageCircle className="size-4" />
           WhatsApp customer
         </a>
 
-        {booking.status !== "confirmed" && (
+        {booking.status === "pending" && (
           <button
             type="button"
             disabled={busy}
@@ -398,15 +406,15 @@ function BookingCard({
           </button>
         )}
 
-        {booking.status !== "pending" && (
+        {booking.status === "confirmed" && (
           <button
             type="button"
             disabled={busy}
-            onClick={() => onUpdate({ status: "pending" })}
+            onClick={() => onUpdate({ status: "completed" })}
             className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#E9EDE8] px-4 text-sm font-medium hover:bg-[#F5F7F4] disabled:opacity-60"
           >
             <Clock className="size-4" />
-            Mark pending
+            Mark completed
           </button>
         )}
 
@@ -414,13 +422,20 @@ function BookingCard({
           <button
             type="button"
             disabled={busy}
-            onClick={() => onUpdate({ status: "cancelled" })}
+            onClick={cancelWithReason}
             className="inline-flex min-h-10 items-center gap-2 rounded-full border border-red-100 px-4 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-60"
           >
             <XCircle className="size-4" />
             Cancel
           </button>
         )}
+        {booking.status === "confirmed" && <button type="button" disabled={busy} onClick={()=>onUpdate({paymentStatus:"verified"})} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#D5E7D9] px-4 text-sm font-medium text-[#267447]">Mark payment verified</button>}
+        {booking.refund_status === "pending" && <button type="button" disabled={busy} onClick={()=>{const reference=window.prompt("Required payment provider refund reference");if(reference?.trim()) onUpdate({refundReference:reference.trim()});}} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-amber-200 px-4 text-sm font-medium text-amber-700">Mark refunded</button>}
+        {booking.status === "confirmed" && !booking.whatsapp_sent && <a href={waLink(message,booking.phone)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#25D366] px-4 text-sm font-medium text-[#1EBA59]">Send WhatsApp fallback</a>}
+        {booking.status === "confirmed" && !booking.whatsapp_sent && <button type="button" onClick={async()=>{try{await apiRequest(`/api/bookings/${encodeURIComponent(booking.id)}/whatsapp/retry`,{method:"POST"});onRefresh();}catch(error){window.alert((error as Error).message);}}} className="inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm">Retry API WhatsApp</button>}
+        {booking.status === "pending" && <><button type="button" onClick={()=>void propose("staff")} className="rounded-full border px-4 text-sm">Suggest staff</button><button type="button" onClick={()=>void propose("product")} className="rounded-full border px-4 text-sm">Suggest product</button></>}
+        {booking.payment_status && <span className="self-center text-xs">Payment: {booking.payment_status}{booking.refund_status === "pending" ? ` · Refund Rs. ${pkr(booking.refund_amount??0)} pending` : ""}</span>}
+        {(booking.status === "confirmed" || booking.status === "completed") && <div className="min-w-60"><SalonImageUpload tenantSlug={getActiveTenantSlug()} folder="bookings" value={booking.proof_image_url??""} label="Timestamped handover proof" onChange={proofImageUrl=>proofImageUrl&&onUpdate({proofImageUrl})}/></div>}
 
         {busy && (
           <span className="inline-flex items-center gap-2 text-xs text-[#89938C]">

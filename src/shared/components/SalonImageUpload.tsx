@@ -5,7 +5,7 @@ import { apiRequest } from "@/infrastructure/api/client";
 
 type Props = {
   tenantSlug: string;
-  folder: "branding" | "services" | "staff" | "packages" | "events" | "gallery" | "tour";
+  folder: "branding" | "services" | "staff" | "packages" | "events" | "gallery" | "tour" | "bookings";
   value: string;
   onChange: (url: string) => void;
   label: string;

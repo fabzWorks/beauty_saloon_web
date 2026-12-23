@@ -12,6 +12,7 @@ import { GallerySection } from "@/features/admin/components/GallerySection";
 import { NotificationsSection } from "@/features/admin/components/NotificationsSection";
 import { DashboardSection } from "@/features/admin/components/DashboardSection";
 import { BookingsSection } from "@/features/admin/components/BookingsSection";
+import { RetailSection } from "@/features/admin/components/RetailSection";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import type { User } from "@supabase/supabase-js";
@@ -33,6 +34,7 @@ import {
   Bell,
   ExternalLink,
   Images,
+  ShoppingBag,
 } from "lucide-react";
 
 import { supabase } from "@/infrastructure/supabase/client";
@@ -85,12 +87,17 @@ type AdminSection =
   | "expenses"
   | "monthly-analytics"
   | "settings"
+  | "retail"
   | "notifications";
 
 type BookingUpdateVariables = {
   id: string;
   status?: BookingStatus;
   whatsappSent?: boolean;
+  cancellationReason?: string;
+  refundReference?: string;
+  paymentStatus?: "verified";
+  proofImageUrl?: string;
 };
 
 const NAV_ITEMS: {
@@ -108,6 +115,7 @@ const NAV_ITEMS: {
   { id: "branches", label: "Branches", icon: MapPin },
   { id: "customers", label: "Customers", icon: Users },
   { id: "staff", label: "Staff", icon: UserRoundCheck },
+  { id: "retail", label: "Retail Stock", icon: ShoppingBag },
   { id: "gallery", label: "Portfolio Gallery", icon: Images },
   { id: "settings", label: "Settings", icon: Settings },
 ];
@@ -551,6 +559,8 @@ function AdminPage() {
           )}
 
           {section === "staff" && <StaffSection />}
+
+          {section === "retail" && <RetailSection />}
 
           {section === "gallery" && <GallerySection />}
 

@@ -216,6 +216,7 @@ function Home() {
     },
     refetchInterval: PUBLIC_DATA_REFRESH_MS,
   });
+  const {data:upcomingPriceRevisions=[]}=useQuery({queryKey:["public-price-revisions",tenantSlug],queryFn:async()=>{const {data}=await apiRequest<{data:{target_type:string;package_id:string|null;new_amount:number;effective_at:string}[]}>("/api/public/price-revisions");return data;},refetchInterval:PUBLIC_DATA_REFRESH_MS});
 
   const branches = branchesQuery.isError
     ? (tenantSlug === "lush-beauty-salon" ? FALLBACK_PUBLIC_BRANCHES : [])
@@ -607,6 +608,7 @@ function Home() {
               <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 {bridalPackages.slice(0, 4).map((pkg, index) => {
                   const hasDiscount = isDiscountValid(pkg);
+                  const priceRevision=upcomingPriceRevisions.find(item=>item.target_type==="bridal_package"&&item.package_id===pkg.id);
 
                   const finalPrice = hasDiscount ? Number(pkg.discounted_price) : Number(pkg.price);
 
@@ -669,6 +671,7 @@ function Home() {
                               </span>
                             )}
                           </div>
+                          {priceRevision&&<p className="mt-2 rounded-lg bg-amber-500/10 px-2.5 py-2 text-[11px] text-amber-800">Price updates {new Date(priceRevision.effective_at).toLocaleDateString("en-PK",{timeZone:"Asia/Karachi"})} — book at current rate.</p>}
 
                           {hasDiscount && pkg.offer_expiry_date && (
                             <p className="mt-1.5 flex items-center gap-1 text-[10px] text-destructive">

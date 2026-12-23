@@ -36,8 +36,6 @@ import { PUBLIC_DATA_REFRESH_MS } from "@/infrastructure/api/client";
 import { getActiveTenantSlug } from "@/infrastructure/api/client";
 import { formatLongDate, isPastDay, toKey } from "@/features/booking/model/calendar";
 import {
-  PAYMENT_METHODS,
-  PAYMENT_PLANS,
   payableAmount,
   pkr,
 } from "@/features/booking/model/payments";
@@ -45,9 +43,11 @@ import type { PaymentPlan } from "@/features/booking/model/payments";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 
 export const Route = createFileRoute("/booking")({
-  validateSearch: (search: Record<string, unknown>): { service?: string; branch?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { service?: string; branch?: string; date?: string; slot?: string } => ({
     ...(typeof search["service"] === "string" ? { service: search["service"] } : {}),
     ...(typeof search["branch"] === "string" ? { branch: search["branch"] } : {}),
+    ...(typeof search["date"] === "string" ? { date: search["date"] } : {}),
+    ...(typeof search["slot"] === "string" ? { slot: search["slot"] } : {}),
   }),
 
   head: () => ({
@@ -91,7 +91,7 @@ function makeReference(seed: string) {
 function BookingPage() {
   const { salonName, tenantSlug } = useSalonBranding();
   const { selectedBranchId, selectBranch } = useSelectedBranch();
-  const { service: serviceParam, branch: branchParam } = Route.useSearch();
+  const { service: serviceParam, branch: branchParam, date: dateParam, slot: slotParam } = Route.useSearch();
   const navigate = useNavigate({ from: "/booking" });
   const servicesQuery = useQuery({
     queryKey: [...PUBLIC_SERVICES_QUERY_KEY, tenantSlug],
@@ -162,15 +162,14 @@ function BookingPage() {
     FALLBACK_PUBLIC_BRANCHES[0]!;
 
   const [plan, setPlan] = useState<PaymentPlan>("advance50");
-  const [methodId, setMethodId] = useState<string>(PAYMENT_METHODS[0]!.id);
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [txId, setTxId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [noSlotsOpen, setNoSlotsOpen] = useState(false);
   const [noSlotsNoticeKey, setNoSlotsNoticeKey] = useState<string | null>(null);
+  useEffect(()=>{if(dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)){const parsed=new Date(`${dateParam}T12:00:00`);if(!Number.isNaN(parsed.getTime())){setSelected(parsed);setCursor(new Date(parsed.getFullYear(),parsed.getMonth(),1));}}if(slotParam)setSlot(slotParam);},[dateParam,slotParam]);
 
   const saveBooking = useServerFn(createBooking);
   const saveCustomerBooking = useServerFn(createCustomerBooking);
@@ -179,11 +178,7 @@ function BookingPage() {
     services.find((service) => service.id === serviceId) ??
     services[0] ??
     FALLBACK_PUBLIC_SERVICES[0]!;
-  const method = PAYMENT_METHODS.find((m) => m.id === methodId)!;
-
   const due = payableAmount(svc.amount, plan);
-
-  const needsTx = plan !== "onplace" && method.needsReference && method.id !== "cash";
 
   const days = useMemo(() => {
     const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
@@ -203,16 +198,17 @@ function BookingPage() {
 
   const selectedKey = toKey(selected);
   const availabilityQuery = useQuery({
-    queryKey: ["booking-availability", selectedKey, selectedBranch.id],
+    queryKey: ["booking-availability", selectedKey, selectedBranch.id, serviceId],
     queryFn: () =>
-      apiRequest<{ slots: { time: string; available: boolean }[] }>(
-        `/api/public/availability?date=${encodeURIComponent(selectedKey)}&branchId=${encodeURIComponent(selectedBranch.id)}`,
+      apiRequest<{ slots: { time: string; available: boolean }[]; nearby_rescue_slots: {branch_id:string;branch_name:string;amount:number;slots:{time:string;available:boolean}[]}[] }>(
+                `/api/public/availability?date=${encodeURIComponent(selectedKey)}&branchId=${encodeURIComponent(selectedBranch.id)}&serviceId=${encodeURIComponent(serviceId)}`,
       ),
-    enabled: Boolean(selectedBranch.id),
+    enabled: Boolean(selectedBranch.id && serviceId),
     refetchInterval: 30_000,
     refetchIntervalInBackground: false,
   });
   const availableSlots = availabilityQuery.data?.slots ?? [];
+  const nearbyRescue = availabilityQuery.data?.nearby_rescue_slots ?? [];
   const summary = {
     open: availableSlots.filter((item) => item.available).length,
     full: availableSlots.length > 0 && availableSlots.every((item) => !item.available),
@@ -226,13 +222,13 @@ function BookingPage() {
       setSlot(null);
   }, [availabilityQuery.data, availableSlots, slot]);
   useEffect(() => {
-    if (!availabilityQuery.isSuccess || availabilityQuery.isFetching || summary.open > 0) return;
+    if (!availabilityQuery.isSuccess || availabilityQuery.isFetching || summary.open > 0 || nearbyRescue.length > 0) return;
     const key = `${selectedKey}:${selectedBranch.id}`;
     if (noSlotsNoticeKey !== key) {
       setNoSlotsNoticeKey(key);
       setNoSlotsOpen(true);
     }
-  }, [availabilityQuery.isSuccess, availabilityQuery.isFetching, summary.open, selectedKey, selectedBranch.id, noSlotsNoticeKey]);
+  }, [availabilityQuery.isSuccess, availabilityQuery.isFetching, summary.open, nearbyRescue.length, selectedKey, selectedBranch.id, noSlotsNoticeKey]);
 
   const waMessage = `Hi ${salonName}!
 
@@ -270,10 +266,6 @@ Please confirm this appointment.`;
       return setError("Please pick a time slot.");
     }
 
-    if (needsTx && txId.trim().length < 4) {
-      return setError("Enter the transaction ID / TID of your transfer.");
-    }
-
     setError(null);
     setSaving(true);
 
@@ -294,9 +286,9 @@ Please confirm this appointment.`;
         bookingDate: selectedKey,
         slot,
         plan,
-        methodId,
-        methodName: method.name,
-        transactionId: txId.trim(),
+        methodId: "cash",
+        methodName: "Payment after confirmation",
+        transactionId: "",
         amountDue: due,
         totalAmount: svc.amount,
         branchName: selectedBranch.name,
@@ -335,8 +327,8 @@ Please confirm this appointment.`;
         date: selected.toISOString(),
         slot,
         plan,
-        methodId,
-        txId: txId.trim(),
+        methodId: "cash",
+        txId: "",
         branchName: selectedBranch.name,
         branchAddress: selectedBranch.address,
         branchPhone: selectedBranch.phone,
@@ -496,6 +488,11 @@ Please confirm this appointment.`;
                   </button>
                 );
               })}
+              {summary.open === 0 && nearbyRescue.length > 0 && <div className="mt-4 rounded-2xl border border-primary/30 bg-primary/5 p-4">
+                <p className="font-medium">Available at a nearby branch</p>
+                <p className="mt-1 text-sm text-muted-foreground">Same service and price. Tap a slot to switch branch.</p>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">{nearbyRescue.flatMap((option) => option.slots.map((nearbySlot) => <button key={`${option.branch_id}-${nearbySlot.time}`} type="button" onClick={() => {setBranchName(option.branch_name);selectBranch(option.branch_id);setSlot(nearbySlot.time);setNoSlotsOpen(false);}} className="rounded-xl border border-border bg-background p-3 text-left hover:border-primary"><span className="block text-sm font-semibold">{option.branch_name} · {nearbySlot.time}</span><span className="text-xs text-muted-foreground">Same service · {pkr(option.amount)}</span></button>))}</div>
+              </div>}
             </div>
           </div>
         </div>
@@ -640,102 +637,11 @@ Please confirm this appointment.`;
             </div>
           ) : (
             <div className="mt-6">
-              <h3 className="text-lg">Payment plan</h3>
-
-              <div className="mt-3 grid gap-2">
-                {PAYMENT_PLANS.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setPlan(p.id)}
-                    className={[
-                      "rounded-xl border px-4 py-3 text-left text-sm transition-colors",
-                      plan === p.id
-                        ? "border-primary bg-accent/60"
-                        : "border-border hover:border-primary",
-                    ].join(" ")}
-                  >
-                    <span className="flex items-center justify-between gap-3 font-medium">
-                      {p.label}
-
-                      <span className="text-primary">
-                        {p.id === "onplace" ? "Rs. 0 now" : pkr(payableAmount(svc.amount, p.id))}
-                      </span>
-                    </span>
-
-                    <span className="mt-1 block text-xs text-muted-foreground">
-                      {p.description}
-                    </span>
-                  </button>
-                ))}
+              <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm">
+                <p className="inline-flex items-center gap-2 font-medium"><BadgeCheck className="size-4 text-primary" />Payment is locked until the branch confirms your slot.</p>
+                <p className="mt-2 text-xs text-muted-foreground">Your booking request is free to submit. Once the salon confirms the branch and time, your account will show the available payment methods and amount.</p>
+                <p className="mt-3 font-medium">Service total: {pkr(svc.amount)}</p>
               </div>
-
-              <h3 className="mt-6 text-lg">Payment method</h3>
-
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                {PAYMENT_METHODS.map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setMethodId(m.id)}
-                    className={[
-                      "rounded-xl border px-4 py-3 text-left text-sm transition-colors",
-                      methodId === m.id
-                        ? "border-primary bg-accent/60"
-                        : "border-border hover:border-primary",
-                    ].join(" ")}
-                  >
-                    <span className="font-medium">{m.name}</span>
-
-                    <span className="mt-1 block text-xs text-muted-foreground">{m.account}</span>
-                  </button>
-                ))}
-              </div>
-
-              <div className="mt-4 rounded-xl bg-muted/60 p-4 text-sm">
-                <p className="inline-flex items-center gap-2 font-medium">
-                  <BadgeCheck className="size-4 text-primary" aria-hidden />
-                  {method.name}
-                </p>
-
-                <p className="mt-1 text-xs text-muted-foreground">{method.note}</p>
-
-                <dl className="mt-3 grid gap-1 text-xs">
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-muted-foreground">Account</dt>
-                    <dd className="font-medium">{method.account}</dd>
-                  </div>
-
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-muted-foreground">Title</dt>
-                    <dd className="font-medium">{method.accountTitle}</dd>
-                  </div>
-
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-muted-foreground">Amount to send now</dt>
-                    <dd className="font-medium text-primary">
-                      {plan === "onplace" ? "Rs. 0 — pay at the salon" : pkr(due)}
-                    </dd>
-                  </div>
-
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-muted-foreground">Balance at salon</dt>
-                    <dd className="font-medium">{pkr(svc.amount - due)}</dd>
-                  </div>
-                </dl>
-              </div>
-
-              {needsTx && (
-                <label className="mt-4 block text-sm">
-                  Transaction ID / TID
-                  <input
-                    value={txId}
-                    onChange={(e) => setTxId(e.target.value)}
-                    placeholder="e.g. 3491827364"
-                    className="mt-1 w-full min-h-11 rounded-xl border border-input bg-background px-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/30"
-                  />
-                </label>
-              )}
 
               {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
 
@@ -749,12 +655,11 @@ Please confirm this appointment.`;
 
                 {saving
                   ? "Saving booking…"
-                  : `Confirm booking · ${plan === "onplace" ? "Pay on place" : pkr(due)}`}
+                  : "Request booking confirmation"}
               </button>
 
               <p className="mt-3 text-xs text-muted-foreground">
-                Payments are verified manually by our team. You'll get a booking reference to share
-                on WhatsApp along with your transaction ID.
+                The branch will confirm your slot first. Payment options unlock after confirmation.
               </p>
             </div>
           )}

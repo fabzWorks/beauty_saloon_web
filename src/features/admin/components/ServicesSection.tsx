@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Pencil, Trash2, Eye, X, Save, Scissors, Power } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Eye, X, Save, Scissors, Power, CalendarClock } from "lucide-react";
 
 import { apiRequest } from "@/infrastructure/api/client";
 import type { Tables } from "@/infrastructure/supabase/types";
@@ -43,6 +43,7 @@ const inputClass =
 
 export function ServicesSection() {
   const queryClient = useQueryClient();
+  useEffect(()=>{void apiRequest("/api/admin/price-revisions/apply-due",{method:"POST"}).then(()=>queryClient.invalidateQueries({queryKey:["admin-services"]})).catch(error=>console.warn("Due price revisions could not be applied",error));},[queryClient]);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -342,6 +343,7 @@ export function ServicesSection() {
                         >
                           <Pencil className="size-4" />
                         </button>
+                        <button type="button" title="Schedule price update" onClick={async()=>{const next=window.prompt("New price in PKR",String(service.amount));if(next===null||!/^\d+$/.test(next.trim())) return;const date=window.prompt("Effective date and time (PKT), format YYYY-MM-DDTHH:mm","");if(!date||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(date)) return;try{await apiRequest("/api/admin/price-revisions",{method:"POST",body:JSON.stringify({targetType:"service",serviceId:service.id,newAmount:Number(next),effectiveAt:new Date(`${date}:00+05:00`).toISOString()})});window.alert("Price update scheduled. Favorites will be notified.");}catch(error){window.alert((error as Error).message);}}} className="rounded-lg p-2 text-[#68766D] hover:bg-[#EAF0EB] hover:text-[#29483D]"><CalendarClock className="size-4"/></button>
                         <button
                           type="button"
                           title={service.is_active ? "Deactivate" : "Activate"}

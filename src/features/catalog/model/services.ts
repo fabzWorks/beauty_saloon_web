@@ -17,6 +17,8 @@ export type ServiceItem = {
   image: string;
   summary: string;
   includes: string[];
+  upcomingPriceAt?: string;
+  upcomingPriceAmount?: number;
 };
 
 export type ServiceCategory = {
